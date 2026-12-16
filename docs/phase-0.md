@@ -20,7 +20,7 @@ Run `scripts/make-fake-camera.sh`. Build a page that picks a folder read-only, f
 - the `._` file, `.Trashes` and `README.TXT` are ignored
 - `MOV_0003` and `MOV_0011` are spotted as the same footage
 - the two different clips called `MOV_0001` are both kept
-- the half-second clip is flagged "Oops?", and the 1970 date is ignored
+- the 0.4-second clip is flagged "Oops?", and the 2000-01-01 date is ignored
 - importing again copies nothing new
 - the source folder is byte-for-byte unchanged
 
