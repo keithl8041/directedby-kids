@@ -55,7 +55,7 @@ Transcribe a noisy clip of children talking, with the model running in a worker.
 
 **Pass:** Keith reads the transcript beside the clip and judges it good enough to find a key line. Record model size, time taken, and whether it needed WebGPU.
 
-**Built (not yet committed with tests).** The test page is `/lab/speech.html`. Run `node scripts/fetch-models.ts --model all --device all` first: it downloads the pinned Whisper files into `models/` (git-ignored) and checks each SHA-256. The dev server serves that folder at `/model-host/`, standing in for the model host. In production the models and the 27 MB runtime WebAssembly (over Cloudflare's 25 MiB asset limit) come from `https://assets.directedby.kids/`, which doesn't exist yet. Code is in `src/speech/`; it runs in a worker. `scripts/make-speech-clip.sh` makes `fake-speech/speech.mp4`: two synthetic voices (espeak-ng, a test tool only) over pink noise, no real children.
+**Built.** The test page is `/lab/speech.html`. Run `node scripts/fetch-models.ts --model all --device all` first: it downloads the pinned Whisper files into `models/` (git-ignored) and checks each SHA-256. The dev server serves that folder at `/model-host/`, standing in for the model host. In production the models and the 27 MB runtime WebAssembly (over Cloudflare's 25 MiB asset limit) come from `https://assets.directedby.kids/`, which doesn't exist yet. Code is in `src/speech/`; it runs in a worker. `scripts/make-speech-clip.sh` makes `fake-speech/speech.mp4`: two synthetic voices (espeak-ng, a test tool only) over pink noise, no real children.
 
 Results on the fake clip (24.5 s), headless Chromium on Linux, processor only (no WebGPU here):
 
@@ -65,14 +65,38 @@ Results on the fake clip (24.5 s), headless Chromium on Linux, processor only (n
 | base.en | 77 MB | 2.0 s | 4.9 s | - | "candy bear" for "teddy bear", otherwise right |
 | small.en | 249 MB | 3.4 s | 13.8 s | 8.7 s | "candy bear", otherwise right |
 
-Times are lines, not words, and are accurate to about a second. Threads need cross-origin isolation, so `public/_headers` now also sends `Cross-Origin-Embedder-Policy: require-corp`. The site tests pass with it; the lab browser tests have not been re-run with it yet.
+Times are lines, not words, and are accurate to about a second. Threads need cross-origin isolation, so `public/_headers` also sends `Cross-Origin-Embedder-Policy: require-corp`. Every browser test passes with it.
 
-Still to do: an automated browser test (`tests/e2e/lab-speech.spec.ts`), unit tests for `resample.ts` and `transcript.ts`, CI steps (install espeak-ng, fetch the tiny model), WebGPU on a real laptop, and Keith's noisy clip of children.
+Results on the same clip in real Chrome on Keith's Windows desktop (Ryzen 7 9800X3D, GeForce RTX 5080), 4 threads. Seconds; "sound" is getting the sound out of the clip.
+
+| Model | Ran on | Load | Sound | Listening | Transcript |
+|---|---|---|---|---|---|
+| tiny.en | Processor | 1.0 | 1.1 | 0.9 | First line garbled ("Tandy Mayor"), "Lord" for "Look", the rest right |
+| base.en | Processor | 0.8 | 1.1 | 1.5 | "Tandy Mare", "Ound him", otherwise right |
+| small.en | Processor | 1.6 | 1.3 | 3.9 | "candy bear", otherwise right |
+| tiny.en | Graphics card | 0.8 | 1.3 | 2.2 | Worse than on the processor: line 3 garbled |
+| base.en | Graphics card | 1.0 | 1.3 | 1.1 | "candy bear", "Ound him", otherwise right |
+| small.en | Graphics card | 2.0 | 1.1 | 1.2 | "candy bear", otherwise right |
+
+WebGPU works. It makes small.en about three times faster but doesn't help the tiny model. A desktop this fast is far quicker than a typical school laptop, so these times are a best case.
+
+Tests: `tests/unit/speech.test.ts` covers resampling and transcript clean-up. `tests/e2e/lab-speech.spec.ts` runs the tiny model on the clip and checks threads are used, most words are heard, "found him" is found near the right time, clicking a line moves the video, and nothing goes to another site. CI makes the clip (espeak-ng) and fetches the tiny model, so it runs there too.
+
+Still to do: Keith's noisy clip of children.
+
+### Deployed
+
+- **https://directedby.kids** is the real site's build: a "coming soon" page with a link to the test pages. Deploy with `npm run deploy`.
+- **https://lab.directedby.kids** has the lab pages, on their own Worker (`wrangler.lab.jsonc`), so the real build still never contains them. Deploy with `npm run deploy:lab`.
+- The speech page can't run there yet. Its models and runtime need the model host, `assets.directedby.kids`, which needs R2 turned on in the Cloudflare dashboard. The runtime is 27 MB, over the 25 MiB Workers asset limit, so the lab build leaves it out.
+- Cloudflare adds a bot-check script to every page. Our CSP blocks it, so it never runs, but each page logs an error. Turn it off in the dashboard: directedby.kids, Security, Bots.
 
 ## Keith does
 
 - [ ] Put your full legal name in `LICENSE`
-- [ ] Connect the repo and `directedby.kids` to Cloudflare
+- [x] Connect the repo and `directedby.kids` to Cloudflare
+- [ ] Turn off Cloudflare's bot check for directedby.kids (Security, Bots), so no script is added to our pages
+- [ ] Decide whether to turn on R2 for the model host, `assets.directedby.kids`
 - [ ] Create a Claude Console API key with a low spending limit. Type it into the test page only, never into a chat or file.
 - [ ] Put about 10 phone clips in `private-clips/`, at least one with children talking over noise. On iPhone, set Camera > Formats to Most Compatible first.
 - [ ] Copy the **contents** of `fake-cs8/` to an empty USB stick, including hidden files
@@ -89,10 +113,10 @@ Automated tests can't cover the USB steps. They are the main thing only a person
 | Browser accepts the `DCIM` folder | | | | |
 | Import rules | | | Automated: yes | All 8 rules pass in headless Chromium on Linux, from a folder handle and from the folder picker. Not yet tried from a real USB stick. |
 | Stick pulled out mid-copy, then carry on | | | Automated: yes | Simulated read error partway through a clip: finished clips kept, no partial file left, Carry on finishes. A real unplug may fail differently. |
-| Export, all four shapes | | | Automated: yes | Linux, headless Chromium: H.264 at 30 fps, length exact to the frame, 18 fps clip repeats frames. Sound was Opus, not AAC (no AAC encoder on Linux). Check AAC on Mac and Windows. |
+| Export, all four shapes | | | Automated: yes | Linux, headless Chromium: H.264 at 30 fps, length exact to the frame, 18 fps clip repeats frames. Sound was Opus, not AAC (no AAC encoder on Linux). Windows (Chromium, Keith's desktop): all four shapes pass, and AAC is available. Check AAC on a Mac. |
 | Sync at start, middle and end | | | Automated: yes | Every flash and beep matched; worst gap 0 ms in all four shapes and the 5-minute film. |
 | 5-minute export: time and memory | | | Linux: yes | 16:9, 51 shots, 9,000 frames: 610 s (encode 461 s, render 143 s) with software WebGL and encoding. Peak memory across all Chromium processes 1.95 GB; page heap 16 MB. File 207 MB. Expect much faster with a real GPU. |
 | AI plan, 5 runs: valid count and cost | | | Not yet | Page built and tested against a stand-in API. Needs Keith's key and `private-clips/`. |
-| Transcript useful? | | | | Fake clip: yes with base or small. Needs Keith's real clip. |
+| Transcript useful? | | | | Fake clip: yes with base or small, on Linux and Windows, processor or graphics card. Needs Keith's real clip. |
 
 **Finish by** writing a short summary: what worked, what didn't, and which parts of `SPEC.md` should change. Then stop and wait for Keith.
