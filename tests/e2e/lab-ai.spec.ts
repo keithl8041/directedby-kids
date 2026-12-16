@@ -144,6 +144,45 @@ test("sends stills and the key only to Anthropic, and repairs or retries bad pla
   // And the key isn't in the page's own storage.
   const stored = await page.evaluate(async () => JSON.stringify({ local: { ...localStorage }, session: { ...sessionStorage }, cookie: document.cookie }));
   expect(stored).not.toContain(KEY);
+  // Nor in IndexedDB, the Cache API, or text files in private file storage.
+  const deep = await page.evaluate(async () => {
+    const out: string[] = [];
+    const text = async (v: unknown): Promise<string> =>
+      v instanceof Blob ? (v.size < 1_000_000 ? await v.text() : "") : JSON.stringify(v, (_k, x: unknown) => (x instanceof Blob || ArrayBuffer.isView(x) ? undefined : x)) ?? "";
+    for (const info of await indexedDB.databases()) {
+      if (!info.name) continue;
+      const db = await new Promise<IDBDatabase>((ok, fail) => {
+        const r = indexedDB.open(info.name as string);
+        r.onsuccess = () => ok(r.result);
+        r.onerror = () => fail(r.error);
+      });
+      for (const name of db.objectStoreNames) {
+        const all = await new Promise<unknown[]>((ok, fail) => {
+          const r = db.transaction(name).objectStore(name).getAll();
+          r.onsuccess = () => ok(r.result);
+          r.onerror = () => fail(r.error);
+        });
+        out.push(`idb:${info.name}/${name}`);
+        for (const v of all) out.push(await text(v));
+      }
+      db.close();
+    }
+    for (const name of await caches.keys()) {
+      const cache = await caches.open(name);
+      for (const req of await cache.keys()) out.push(req.url, await text(await (await cache.match(req))?.blob()));
+    }
+    async function walk(dir: FileSystemDirectoryHandle, path: string) {
+      for await (const [name, handle] of (dir as unknown as { entries(): AsyncIterable<[string, FileSystemHandle]> }).entries()) {
+        out.push(`${path}/${name}`);
+        if (handle.kind === "directory") await walk(handle as FileSystemDirectoryHandle, `${path}/${name}`);
+        else out.push(await text(await (handle as FileSystemFileHandle).getFile()));
+      }
+    }
+    await walk(await navigator.storage.getDirectory(), "opfs:");
+    return out;
+  });
+  expect(deep.some((s) => s.startsWith("idb:")), "IndexedDB was really read").toBe(true);
+  expect(deep.join("\n")).not.toContain(KEY);
 });
 
 test("gives up after one retry and leaves things untouched", async ({ page }) => {
