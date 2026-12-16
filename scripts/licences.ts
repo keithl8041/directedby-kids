@@ -4,7 +4,7 @@
 // WebAssembly fetched at run time from the model host is listed in scripts/reviewed-wasm.json too.
 // Run with: npm run licences
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
-import { join, relative } from "node:path";
+import { join, relative, sep } from "node:path";
 
 const ALLOWED = new Set([
   "MIT", "ISC", "BSD-2-Clause", "BSD-3-Clause", "Apache-2.0", "MPL-2.0",
@@ -87,7 +87,7 @@ function findWasm(dir: string, out: string[] = []): string[] {
     if (entry === "node_modules") continue;
     const full = join(dir, entry);
     if (statSync(full).isDirectory()) findWasm(full, out);
-    else if (entry.endsWith(".wasm")) out.push(relative(root, full));
+    else if (entry.endsWith(".wasm")) out.push(relative(root, full).split(sep).join("/"));
   }
   return out;
 }

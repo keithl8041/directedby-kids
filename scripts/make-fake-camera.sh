@@ -8,6 +8,9 @@ out="${1:-fake-cs8}"
 dir="$out/DCIM/100MEDIA"
 mkdir -p "$dir"
 n=0
+# Windows ffmpeg builds have no fontconfig setup and crash in drawtext, so name a font there.
+font=""
+[ -f /c/Windows/Fonts/arial.ttf ] && font="fontfile='C\:/Windows/Fonts/arial.ttf':"
 
 # clip <label> <width> <height> <fps> <seconds> <extra video filter> <picture source>
 clip() {
@@ -21,7 +24,7 @@ clip() {
     -f lavfi -i "$7=size=$2x$3:rate=$4" \
     -f lavfi -i "aevalsrc=0.4*sin(2*PI*$((330 + n * 40))*t)*lt(mod(t\,1)\,0.1):s=48000:c=mono" \
     -t "$5" -map 0:v -map 1:a \
-    -vf "$6,drawbox=x=iw-$((fs*3)):y=$fs:w=$((fs*2)):h=$((fs*2)):color=white:t=fill:enable='lt(mod(t,1),0.1)',drawtext=text='Clip $n  $1':fontsize=$fs:fontcolor=white:box=1:boxcolor=black@0.7:boxborderw=12:x=(w-tw)/2:y=h*0.42,drawtext=text='%{pts\:hms}  frame %{n}':fontsize=$fs:fontcolor=white:box=1:boxcolor=black@0.7:boxborderw=12:x=(w-tw)/2:y=h*0.54" \
+    -vf "$6,drawbox=x=iw-$((fs*3)):y=$fs:w=$((fs*2)):h=$((fs*2)):color=white:t=fill:enable='lt(mod(t,1),0.1)',drawtext=${font}text='Clip $n  $1':fontsize=$fs:fontcolor=white:box=1:boxcolor=black@0.7:boxborderw=12:x=(w-tw)/2:y=h*0.42,drawtext=${font}text='%{pts\:hms}  frame %{n}':fontsize=$fs:fontcolor=white:box=1:boxcolor=black@0.7:boxborderw=12:x=(w-tw)/2:y=h*0.54" \
     -c:v libx264 -preset veryfast -crf 24 -pix_fmt yuv420p -r "$4" \
     -c:a aac -b:a 96k -ac 1 -movflags +faststart -metadata creation_time="$date" "$f"
   touch -d "$date" "$f"   # file date matches the date inside the file
