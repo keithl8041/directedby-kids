@@ -120,3 +120,26 @@ Automated tests can't cover the USB steps. They are the main thing only a person
 | Transcript useful? | | | | Fake clip: yes with base or small, on Linux and Windows, processor or graphics card. Needs Keith's real clip. |
 
 **Finish by** writing a short summary: what worked, what didn't, and which parts of `SPEC.md` should change. Then stop and wait for Keith.
+
+## Summary (draft)
+
+This is a draft. It can't be final until Keith has done the USB stick tests, tried exports on a Mac, made 5 AI runs with his key, and checked a real clip of children talking.
+
+**What worked**
+- **Import.** All 8 rules pass from a folder and from the file picker, on Linux and on Windows. A simulated cable pull keeps finished clips and carries on. Still unproven: a real stick on a Mac and on Windows.
+- **Render and export.** One WebGL renderer serves preview and export. All four shapes are exact to the frame, with sound and picture in sync. An 18 fps clip gets repeated frames. A 5-minute film exported in 610 s using software rendering and 1.95 GB of memory. Windows Chromium has AAC; Linux falls back to Opus and says so.
+- **AI plan.** Against a stand-in API: bad JSON is retried once, bad plans are repaired, and the key goes only to `api.anthropic.com`. The key isn't in any other request, URL, cookie, local or session storage, IndexedDB, the Cache API or private file storage. Real runs and costs are still to do.
+- **Speech to text.** Whisper runs in a worker, in the browser, with no upload. On the fake noisy clip, base and small catch nearly every word and tiny garbles some. WebGPU works and makes small about three times faster.
+- **Deploy.** It's an assets-only Worker with the full security headers and cross-origin isolation, live at directedby.kids, with the lab on lab.directedby.kids.
+
+**What didn't, or isn't proven**
+- Cloudflare adds a bot-check script to every page. The CSP blocks it, but the setting should be turned off (rule 6).
+- There's no model host yet. R2 isn't turned on, so speech only works on the dev server. The speech runtime alone (27 MB) is over the Workers 25 MiB file limit, so R2 is needed whatever happens, as SPEC 7 already expects.
+- Every number comes from a fast desktop or a Linux server. Nothing yet comes from a typical school laptop, which matters most for speech and export times.
+
+**Proposed changes to SPEC.md**
+1. **5.6:** add `safetyMessage` (a plain sentence when Claude won't use a clip), or drop it from the code.
+2. **5.x model names:** `claude-haiku-5-5` doesn't exist. Compare against `claude-haiku-4-5-20251001`, or whichever Haiku is current when phase 1 starts.
+3. **7, Security:** add `Cross-Origin-Opener-Policy: same-origin` and `Cross-Origin-Embedder-Policy: require-corp`. Speech needs them for threads. Every model and sound on the R2 host must then be sent with CORS (or CORP) headers.
+4. **7, Cloudflare:** say the lab may run on `lab.directedby.kids` as a separate Worker during phase 0, and that zone bot checks must stay off. Production currently deploys from this branch; the spec says `main`. Also: redirect `www`, which isn't done yet.
+5. **5.5:** a speech default worth testing on real laptops is base on the processor, or small when WebGPU is available.
