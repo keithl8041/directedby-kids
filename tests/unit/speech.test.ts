@@ -81,6 +81,13 @@ describe("cleanChunks", () => {
     expect(line?.endSec).toBeGreaterThanOrEqual(line?.startSec ?? 0);
   });
 
+  it("keeps lines in order when Whisper jumps back in time", () => {
+    const lines = cleanChunks([chunk(1, 5, "Hello."), chunk(14, 18, "Found him."), chunk(8.44, 9, "Hello."), chunk(8.5, 10, "Where did he go?")], 24);
+    expect(lines.map((l) => l.text)).toEqual(["Hello.", "Found him.", "Where did he go?"]);
+    expect(lines.map((l) => l.startSec)).toEqual([1, 14, 18]);
+    expect(lines[2]?.endSec).toBeGreaterThanOrEqual(18);
+  });
+
   it("shortens very long lines", () => {
     const [line] = cleanChunks([chunk(0, 1, "a".repeat(1000))], 5);
     expect(line?.text).toHaveLength(300);

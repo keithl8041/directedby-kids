@@ -18,9 +18,14 @@ export function cleanChunks(chunks: RawChunk[], durationSec: number): Transcript
     let text = c.text.replace(INLINE_LABEL, " ").replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim();
     if (!text) continue;
     if (text.length > MAX_LINE) text = `${text.slice(0, MAX_LINE - 1)}…`;
-    const start = clamp(c.timestamp[0] ?? lines.at(-1)?.endSec ?? 0, 0, durationSec);
-    const end = clamp(c.timestamp[1] ?? durationSec, start, durationSec);
     const previous = lines.at(-1);
+    // Whisper sometimes jumps back in time, often to repeat itself. Drop repeats of earlier
+    // lines, and keep everything else in order, starting no earlier than the line before.
+    const raw = clamp(c.timestamp[0] ?? previous?.endSec ?? 0, 0, durationSec);
+    const wentBack = previous !== undefined && raw < previous.startSec;
+    if (wentBack && lines.some((l) => l.text === text)) continue;
+    const start = wentBack ? previous.endSec : raw;
+    const end = clamp(c.timestamp[1] ?? durationSec, start, durationSec);
     // Whisper sometimes repeats itself when it hears noise. Drop exact repeats.
     if (previous && previous.text === text) {
       previous.endSec = Math.max(previous.endSec, end);
