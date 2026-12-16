@@ -1,0 +1,11 @@
+// The phase 0 lab pages, on their own Worker so they never ship with the real site.
+// Assets only: there is no Worker script. Build with `npm run build:lab`.
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "directedby-kids-lab",
+  "compatibility_date": "2026-12-16",
+  "assets": {
+    "directory": "./dist-lab/"
+  },
+  "routes": [{ "pattern": "lab.directedby.kids", "custom_domain": true }]
+}

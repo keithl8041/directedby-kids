@@ -1,6 +1,6 @@
 import { defineConfig } from "vitest/config";
 import react from "@vitejs/plugin-react";
-import { createReadStream, statSync } from "node:fs";
+import { createReadStream, readdirSync, statSync } from "node:fs";
 import { join, normalize, sep } from "node:path";
 import type { Plugin } from "vite";
 import { formatCsp, parseCsp, siteHeaders } from "./scripts/headers.ts";
@@ -56,17 +56,36 @@ function modelHost(): Plugin {
   };
 }
 
-export default defineConfig({
-  plugins: [react(), modelHost()],
+/**
+ * `vite build --mode lab` builds only the phase 0 lab pages into dist-lab/, for the separate
+ * lab Worker (wrangler.lab.jsonc). The production build never includes them.
+ */
+function labBuild(): Plugin {
+  return {
+    name: "lab-build",
+    apply: "build",
+    generateBundle() {
+      // Visiting the lab site's root goes to the list of test pages.
+      this.emitFile({ type: "asset", fileName: "_redirects", source: "/ /lab/ 302\n" });
+    },
+  };
+}
+
+const labPages = () => Object.fromEntries(readdirSync("lab").filter((f) => f.endsWith(".html")).map((f) => [f.slice(0, -5), join("lab", f)]));
+
+export default defineConfig(({ mode }) => ({
+  plugins: [react(), modelHost(), ...(mode === "lab" ? [labBuild()] : [])],
   server: { headers: devHeaders() },
   // Scan the lab pages too, so the dev server doesn't find their packages late and reload mid-test.
   optimizeDeps: { entries: ["index.html", "lab/*.html"], include: ["@huggingface/transformers"] },
-  build: {
-    // Only index.html is built. lab/ is reachable on the dev server and never shipped.
-    sourcemap: false,
-  },
+  build: mode === "lab"
+    ? { outDir: "dist-lab", sourcemap: false, rollupOptions: { input: labPages() } }
+    : {
+        // Only index.html is built. lab/ is reachable on the dev server and never shipped.
+        sourcemap: false,
+      },
   test: {
     include: ["src/**/*.test.{ts,tsx}", "tests/unit/**/*.test.ts"],
     globalSetup: ["tests/global-setup.ts"],
   },
-});
+}));
