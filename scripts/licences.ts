@@ -22,6 +22,8 @@ const pkgs = new Map<string, Pkg>();
 for (const [path, entry] of Object.entries(lock.packages)) {
   if (!path || entry.dev || entry.devOptional || entry.link) continue;
   const name = path.slice(path.lastIndexOf("node_modules/") + "node_modules/".length);
+  // Type definitions only. Nothing from them reaches the browser.
+  if (name.startsWith("@types/")) continue;
   const dir = join(root, path);
   if (!existsSync(dir)) throw new Error(`${name} is not installed. Run npm ci first.`);
   pkgs.set(`${name}@${entry.version}`, { name, version: entry.version ?? "?", path: dir });

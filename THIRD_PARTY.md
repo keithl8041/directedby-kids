@@ -9,10 +9,15 @@ Only what ships to the browser is listed. Build and test tools (Vite, TypeScript
 | react | 19.3.1 | MIT | Interface | No |
 | react-dom | 19.3.1 | MIT | Interface | No |
 | scheduler | 0.28.0 | MIT | Part of react-dom | No |
+| mediabunny | 1.66.8 | MPL-2.0 | Reading video files; later, decoding and encoding | No |
 
 Sounds are listed in `sounds/manifest.json`.
 
 ## Licence texts
+
+### Mediabunny (MPL-2.0)
+
+Copyright (c) Vanilagy. Used unmodified. Mediabunny is licensed under the Mozilla Public License 2.0, a copy of which is at https://mozilla.org/MPL/2.0/. Its source code is available at https://github.com/Vanilagy/mediabunny. If we ever change a Mediabunny file, the changed file must stay under MPL-2.0 and its source must be published.
 
 ### React, react-dom, scheduler (MIT)
 

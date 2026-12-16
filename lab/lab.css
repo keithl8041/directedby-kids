@@ -1,0 +1,9 @@
+[hidden] { display: none !important; }
+body { font: 16px/1.4 system-ui, sans-serif; margin: 1rem 2rem; }
+button, .button { min-height: 48px; padding: 0 1rem; font: inherit; display: inline-flex; align-items: center; gap: .5rem; border: 2px solid #333; border-radius: 8px; background: #fff; cursor: pointer; }
+.button input { max-width: 14rem; }
+table { border-collapse: collapse; margin-top: 1rem; }
+th, td { border: 1px solid #ccc; padding: .25rem .5rem; text-align: left; vertical-align: top; }
+tr[data-status="problem"] { background: #fee; }
+tr[data-status="oops"], tr[data-status="repeat"], tr[data-status="already"] { background: #f4f4f4; }
+body.dragging { outline: 6px dashed #36c; outline-offset: -6px; }

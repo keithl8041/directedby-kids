@@ -24,6 +24,10 @@ Run `scripts/make-fake-camera.sh`. Build a page that picks a folder read-only, f
 - importing again copies nothing new
 - the source folder is byte-for-byte unchanged
 
+**Built.** The test page is `/lab/import.html` on the dev server (`npm run dev`, then open http://localhost:5173/lab/import.html). The logic is in `src/import/` so phase 1 can reuse it. Every rule above has an automated test: unit tests on the card in Node (`tests/unit/inspect.test.ts`), and browser tests (`tests/e2e/lab-import.spec.ts`) that run the page against a copy of the card, including a cable pulled out mid-copy. What only a person can check is the real USB stick on a Mac and Windows: see the results table.
+
+**How to run the USB test.** Plug in the stick, open the page in Chrome or Edge and press **From my camera**. Choose the stick itself. If the browser refuses it, choose `DCIM` instead, and note which one worked. Check the table against the list above, then press **Copy 11 clips**. For the cable test: press **Delete all copied clips**, import again, and pull the stick out while a big clip (MOV_0001, 0002 or 0008) is copying. Plug it back in and press **Carry on**. The browser may ask for permission again.
+
 ### 3. Render and export
 Join the normal fake clips into one film with one WebGL filter, and export an MP4 for each of the four shapes.
 
@@ -61,8 +65,8 @@ Automated tests can't cover the USB steps. They are the main thing only a person
 |---|---|---|---|---|
 | Browser accepts the drive itself | | | | |
 | Browser accepts the `DCIM` folder | | | | |
-| Import rules | | | | |
-| Stick pulled out mid-copy, then carry on | | | | |
+| Import rules | | | Automated: yes | All 8 rules pass in headless Chromium on Linux, from a folder handle and from the folder picker. Not yet tried from a real USB stick. |
+| Stick pulled out mid-copy, then carry on | | | Automated: yes | Simulated read error partway through a clip: finished clips kept, no partial file left, Carry on finishes. A real unplug may fail differently. |
 | Export, all four shapes | | | | |
 | Sync at start, middle and end | | | | |
 | 5-minute export: time and memory | | | | |

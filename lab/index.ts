@@ -1,5 +1,7 @@
 // Add each phase 0 test page here as it is built.
-const pages: { href: string; label: string }[] = [];
+const pages: { href: string; label: string }[] = [
+  { href: "./import.html", label: "2. Import from a camera or folder" },
+];
 
 const list = document.getElementById("pages");
 for (const page of pages) {

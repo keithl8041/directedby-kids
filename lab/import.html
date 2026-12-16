@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en-GB">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Lab: import</title>
+    <link rel="stylesheet" href="./lab.css" />
+  </head>
+  <body>
+    <p><a href="./">Lab</a></p>
+    <h1>Import test (phase 0, step 2)</h1>
+
+    <section id="ways-in">
+      <button id="camera" type="button">From my camera</button>
+      <button id="camera-again" type="button" hidden>Get new clips from my camera</button>
+      <label class="button">From this laptop <input id="files" type="file" multiple accept="video/*,.mp4,.mov,.m4v,.webm,.avi" /></label>
+      <label class="button">A folder on this laptop <input id="folder" type="file" webkitdirectory /></label>
+      <p id="drop">Or drop files or a folder anywhere on this page.</p>
+    </section>
+
+    <p id="status" role="status"></p>
+    <p id="ordering"></p>
+    <p id="room"></p>
+
+    <section id="actions">
+      <button id="copy" type="button" disabled>Copy clips</button>
+      <button id="cancel" type="button" hidden>Cancel</button>
+      <button id="carry-on" type="button" hidden>Carry on</button>
+      <progress id="progress" max="1" value="0" hidden></progress>
+    </section>
+
+    <table id="clips">
+      <thead>
+        <tr><th>Copy?</th><th>Clip</th><th>Length</th><th>Shape</th><th>fps</th><th>Date</th><th>Size</th><th>Note</th><th>Copy</th></tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+
+    <details id="ignored-box">
+      <summary>Ignored (<span id="ignored-count">0</span>)</summary>
+      <ul id="ignored"></ul>
+    </details>
+
+    <h2>Copied clips in this browser</h2>
+    <p><button id="refresh-library" type="button">Refresh</button> <button id="clear-library" type="button">Delete all copied clips (lab only)</button></p>
+    <ul id="library"></ul>
+    <video id="player" controls hidden width="480"></video>
+
+    <script type="module" src="./import.ts"></script>
+  </body>
+</html>

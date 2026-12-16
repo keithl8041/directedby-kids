@@ -37,8 +37,8 @@ Ask Keith before adding a server component, sending anything new to the AI, addi
 Keep this list correct.
 
 - `npm run dev`: dev server with the production security headers (relaxed only for hot reload). Lab pages are at `/lab/`.
-- `npm test`: unit tests (Vitest).
-- `npm run test:e2e`: builds, serves `dist/` through `wrangler dev` so `_headers` applies, and runs Playwright. Set `PW_CHROMIUM_PATH` to use an installed Chromium.
+- `npm test`: unit tests (Vitest). Builds `fake-cs8/` first if it's missing (needs ffmpeg).
+- `npm run test:e2e`: Playwright. The `site` project serves `dist/` through `wrangler dev` so `_headers` applies; the `lab` project runs the lab pages on the Vite dev server. Set `PW_CHROMIUM_PATH` to use an installed Chromium.
 - `npm run typecheck`: strict TypeScript.
 - `npm run licences`: fails on any shipped package with a licence outside the allow list, unreviewed WebAssembly, or no row in `THIRD_PARTY.md`.
 - `npm run build`: production build to `dist/`. `lab/` is never included.
