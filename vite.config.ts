@@ -59,6 +59,8 @@ function modelHost(): Plugin {
 export default defineConfig({
   plugins: [react(), modelHost()],
   server: { headers: devHeaders() },
+  // Scan the lab pages too, so the dev server doesn't find their packages late and reload mid-test.
+  optimizeDeps: { entries: ["index.html", "lab/*.html"], include: ["@huggingface/transformers"] },
   build: {
     // Only index.html is built. lab/ is reachable on the dev server and never shipped.
     sourcemap: false,

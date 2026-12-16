@@ -2,7 +2,7 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, statSync, readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
-import { join, relative } from "node:path";
+import { join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
 export const repoRoot = fileURLToPath(new URL("..", import.meta.url));
@@ -23,7 +23,7 @@ export function snapshot(dir: string): Record<string, string> {
       const full = join(d, name);
       const st = statSync(full);
       if (st.isDirectory()) walk(full);
-      else out[relative(dir, full)] = `${createHash("sha256").update(readFileSync(full)).digest("hex")} ${st.mtimeMs}`;
+      else out[relative(dir, full).split(sep).join("/")] = `${createHash("sha256").update(readFileSync(full)).digest("hex")} ${st.mtimeMs}`;
     }
   })(dir);
   return out;
