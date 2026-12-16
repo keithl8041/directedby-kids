@@ -1,0 +1,16 @@
+node_modules/
+dist/
+.wrangler/
+.dev.vars*
+.env*
+test-results/
+playwright-report/
+.DS_Store
+
+# Test footage: generated, or private. Never commit video of children.
+fake-cs8/
+private-clips/
+*.mp4
+*.MP4
+*.mov
+*.MOV
