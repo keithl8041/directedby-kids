@@ -34,4 +34,14 @@ Ask Keith before adding a server component, sending anything new to the AI, addi
 
 ## Commands
 
-Create these when scaffolding, and keep this list correct: `npm run dev`, `npm test`, `npm run test:e2e`, `npm run typecheck`, `npm run licences`, `npm run build`, `npm run deploy`.
+Keep this list correct.
+
+- `npm run dev`: dev server with the production security headers (relaxed only for hot reload). Lab pages are at `/lab/`.
+- `npm test`: unit tests (Vitest).
+- `npm run test:e2e`: builds, serves `dist/` through `wrangler dev` so `_headers` applies, and runs Playwright. Set `PW_CHROMIUM_PATH` to use an installed Chromium.
+- `npm run typecheck`: strict TypeScript.
+- `npm run licences`: fails on any shipped package with a licence outside the allow list, unreviewed WebAssembly, or no row in `THIRD_PARTY.md`.
+- `npm run build`: production build to `dist/`. `lab/` is never included.
+- `npm run deploy`: build and deploy with Wrangler. Needs Cloudflare access.
+
+Security headers live in `public/_headers`. The dev server and tests read the same file.

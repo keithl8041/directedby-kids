@@ -1,0 +1,10 @@
+// Assets-only Worker: there is no Worker script. Clips, stills and keys never reach Cloudflare.
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "directedby-kids",
+  "compatibility_date": "2026-12-16",
+  "assets": {
+    "directory": "./dist/",
+    "not_found_handling": "single-page-application"
+  }
+}
