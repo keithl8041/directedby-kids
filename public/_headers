@@ -4,7 +4,7 @@
 # wasm-unsafe-eval lets WebAssembly compile (video, speech and narrator models). It does not allow JS eval.
 /*
   Content-Security-Policy: default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' blob: data:; media-src 'self' blob:; font-src 'self'; connect-src 'self' https://assets.directedby.kids https://api.anthropic.com; worker-src 'self' blob:; manifest-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; object-src 'none'; upgrade-insecure-requests
-  Permissions-Policy: microphone=(self), camera=(), geolocation=(), usb=(), serial=(), hid=(), bluetooth=(), payment=(), display-capture=(), interest-cohort=()
+  Permissions-Policy: microphone=(self), camera=(), geolocation=(), usb=(), serial=(), hid=(), payment=(), display-capture=()
   Referrer-Policy: no-referrer
   X-Content-Type-Options: nosniff
   X-Frame-Options: DENY

@@ -1,0 +1,132 @@
+/// <reference lib="webworker" />
+// Renders and encodes a film. Picture and sound go into one MP4 written
+// straight to private storage, so a long film doesn't have to fit in memory.
+import {
+  ALL_FORMATS, AudioSample, AudioSampleSource, BlobSource, CanvasSource, Input, Mp4OutputFormat, Output,
+  QUALITY_HIGH, StreamTarget, VideoSampleSink, getFirstEncodableAudioCodec, getFirstEncodableVideoCodec,
+} from "mediabunny";
+import { FPS, OUTPUT_SIZE, filterFor, sourceTimeForFrame, timeline } from "../film/film.ts";
+import { Renderer } from "./renderer.ts";
+import type { ExportMessage, ExportReport, ExportRequest } from "./export-types.ts";
+
+const scope = self as unknown as DedicatedWorkerGlobalScope;
+const post = (m: ExportMessage) => scope.postMessage(m);
+/** Ask for a moment just after the frame time, so rounding never picks the frame before. */
+const EPSILON = 1e-4;
+
+async function storedFile(storedName: string): Promise<File> {
+  const dir = await (await navigator.storage.getDirectory()).getDirectoryHandle("clips");
+  return (await dir.getFileHandle(storedName)).getFile();
+}
+
+async function run(req: ExportRequest) {
+  const started = performance.now();
+  const { film } = req;
+  const { width, height } = OUTPUT_SIZE[film.shape];
+  const plan = timeline(film);
+  const clips = new Map(req.clips.map((c) => [c.id, c]));
+
+  const videoCodec = await getFirstEncodableVideoCodec(["avc", "vp9", "av1"], { width, height, frameRate: FPS });
+  if (!videoCodec) throw new Error("This laptop can't make video files.");
+  const audioCodec = req.audio
+    ? await getFirstEncodableAudioCodec(["aac", "opus"], { numberOfChannels: req.audio.channels.length, sampleRate: req.audio.sampleRate })
+    : null;
+  const notes: string[] = [];
+  if (videoCodec !== "avc") notes.push(`This laptop can't make H.264 video, so the film uses ${videoCodec.toUpperCase()}. It plays in Chrome and Edge but may not play everywhere.`);
+  if (req.audio && audioCodec !== "aac") notes.push(audioCodec ? "This laptop can't make AAC sound, so the film uses Opus sound. It plays in Chrome and Edge but may not play on every TV or phone." : "This laptop can't make sound files, so the film has no sound.");
+
+  const exportsDir = await (await navigator.storage.getDirectory()).getDirectoryHandle("exports", { create: true });
+  const writable = await (await exportsDir.getFileHandle(req.outputName, { create: true })).createWritable();
+  const output = new Output({ format: new Mp4OutputFormat({ fastStart: false }), target: new StreamTarget(writable, { chunked: true }) });
+
+  const canvas = new OffscreenCanvas(width, height);
+  const renderer = new Renderer(canvas, width, height);
+  const video = new CanvasSource(canvas, { codec: videoCodec, quality: QUALITY_HIGH, keyFrameInterval: 2 });
+  output.addVideoTrack(video, { frameRate: FPS });
+  const audio = audioCodec ? new AudioSampleSource({ codec: audioCodec, quality: QUALITY_HIGH }) : null;
+  if (audio) output.addAudioTrack(audio);
+  await output.start();
+
+  const distinctSourceFrames: number[] = [];
+  const timing = { decodeMs: 0, renderMs: 0, encodeMs: 0, audioMs: 0 };
+  let mark = performance.now();
+  const lap = (key: keyof typeof timing) => {
+    const now = performance.now();
+    timing[key] += now - mark;
+    mark = now;
+  };
+  try {
+    for (const shot of plan.shots) {
+      const clip = clips.get(shot.clipId);
+      if (!clip) throw new Error(`Missing clip ${shot.clipId}`);
+      const input = new Input({ source: new BlobSource(await storedFile(clip.storedName)), formats: ALL_FORMATS });
+      try {
+        const track = await input.getPrimaryVideoTrack();
+        if (!track) throw new Error(`No video in ${shot.clipId}`);
+        const sink = new VideoSampleSink(track);
+        const frames = Array.from({ length: shot.endFrame - shot.startFrame }, (_, k) => shot.startFrame + k);
+        const times = frames.map((f) => sourceTimeForFrame(shot, f) + EPSILON);
+        const chosen = filterFor(film, shot);
+        const seen = new Set<number>();
+        let k = 0;
+        mark = performance.now();
+        for await (const sample of sink.samplesAtTimestamps(times)) {
+          lap("decodeMs");
+          const frame = frames[k++] as number;
+          if (sample) {
+            seen.add(sample.timestamp);
+            const vf = sample.toVideoFrame();
+            renderer.render(vf, {
+              sourceWidth: track.displayWidth, sourceHeight: track.displayHeight,
+              filterId: chosen?.id, strength: chosen?.strength, time: frame / FPS,
+            });
+            vf.close();
+            sample.close();
+          }
+          lap("renderMs");
+          await video.add(frame / FPS, 1 / FPS);
+          lap("encodeMs");
+          if (frame % 15 === 0) post({ type: "progress", frame, frameCount: plan.frameCount });
+        }
+        distinctSourceFrames.push(seen.size);
+      } finally {
+        input.dispose();
+      }
+    }
+
+    mark = performance.now();
+    if (audio && req.audio) {
+      const { sampleRate, channels } = req.audio;
+      const total = Math.min(channels[0]?.length ?? 0, Math.round(plan.durationSec * sampleRate));
+      const chunk = sampleRate; // one second at a time
+      for (let at = 0; at < total; at += chunk) {
+        const n = Math.min(chunk, total - at);
+        const planar = new Float32Array(n * channels.length);
+        channels.forEach((ch, i) => planar.set(ch.subarray(at, at + n), i * n));
+        const sample = new AudioSample({ data: planar, format: "f32-planar", numberOfChannels: channels.length, sampleRate, timestamp: at / sampleRate });
+        await audio.add(sample);
+        sample.close();
+      }
+    }
+    await output.finalize();
+    lap("audioMs");
+  } catch (e) {
+    await output.cancel().catch(() => undefined);
+    await exportsDir.removeEntry(req.outputName).catch(() => undefined);
+    throw e;
+  }
+
+  post({
+    type: "done",
+    report: {
+      outputName: req.outputName, videoCodec, audioCodec, fallbackNote: notes.length ? notes.join(" ") : null,
+      width, height, frameCount: plan.frameCount, durationSec: plan.durationSec,
+      seconds: (performance.now() - started) / 1000, distinctSourceFrames,
+      timing: Object.fromEntries(Object.entries(timing).map(([k, v]) => [k, Math.round(v)])) as ExportReport["timing"],
+    },
+  });
+}
+
+scope.onmessage = (event: MessageEvent<ExportRequest>) => {
+  run(event.data).catch((e: unknown) => post({ type: "error", message: e instanceof Error ? e.message : String(e) }));
+};

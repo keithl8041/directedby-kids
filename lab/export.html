@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en-GB">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Lab: render and export</title>
+    <link rel="stylesheet" href="./lab.css" />
+  </head>
+  <body>
+    <p><a href="./">Lab</a></p>
+    <h1>Render and export test (phase 0, step 3)</h1>
+    <p>Uses clips already copied on the <a href="./import.html">import page</a>. Leaves out "Oops?" and cut-off clips.</p>
+
+    <p id="clips-summary"></p>
+    <p>
+      <label>Shape
+        <select id="shape">
+          <option>16:9</option><option>9:16</option><option>4:3</option><option>1:1</option>
+        </select>
+      </label>
+      <label>Filter <select id="filter"></select></label>
+      <label>Strength <input id="strength" type="range" min="0" max="1" step="0.05" value="1" /></label>
+      <label><input id="one-clip" type="checkbox" checked /> Filter on one clip only (the first)</label>
+      <label>Use
+        <select id="length">
+          <option value="0">all of each clip</option>
+          <option value="3">3 s of each clip</option>
+          <option value="1.5">1.5 s of each clip</option>
+        </select>
+      </label>
+    </p>
+    <p>
+      <button id="make" type="button">Make My Movie</button>
+      <button id="make-all" type="button">Make all four shapes</button>
+      <button id="make-long" type="button">5-minute test</button>
+      <button id="cancel" type="button" hidden>Cancel</button>
+    </p>
+    <p id="status" role="status"></p>
+    <progress id="progress" max="1" value="0" hidden></progress>
+
+    <table id="results">
+      <thead><tr><th>Shape</th><th>Size</th><th>Video</th><th>Sound</th><th>Length</th><th>Took</th><th>Peak memory (page)</th><th>Note</th><th>File</th></tr></thead>
+      <tbody></tbody>
+    </table>
+    <video id="player" controls hidden width="480"></video>
+
+    <script type="module" src="./export.ts"></script>
+  </body>
+</html>

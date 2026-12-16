@@ -7,3 +7,6 @@ th, td { border: 1px solid #ccc; padding: .25rem .5rem; text-align: left; vertic
 tr[data-status="problem"] { background: #fee; }
 tr[data-status="oops"], tr[data-status="repeat"], tr[data-status="already"] { background: #f4f4f4; }
 body.dragging { outline: 6px dashed #36c; outline-offset: -6px; }
+.still { display: inline-block; margin: 0 .5rem .5rem 0; }
+.still figcaption { font-size: 14px; }
+pre { white-space: pre-wrap; max-width: 60rem; }

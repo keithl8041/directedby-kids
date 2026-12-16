@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en-GB">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Lab: AI plan</title>
+    <link rel="stylesheet" href="./lab.css" />
+  </head>
+  <body>
+    <p><a href="./">Lab</a></p>
+    <h1>AI plan test (phase 0, step 4)</h1>
+
+    <section id="grown-up">
+      <h2>For the grown-up</h2>
+      <p>This page sends still pictures from the clips, each clip's length and shape, and the story text to Anthropic, the company that makes Claude. No video is sent. Nothing goes to Directed by Kids.</p>
+      <p>The key's owner pays for each request. Set a low spending limit on the key in the Claude Console. The key stays in this tab only, and is forgotten when you close it.</p>
+      <p>
+        <label>API key <input id="key" type="password" autocomplete="off" spellcheck="false" size="40" /></label>
+        <button id="check" type="button">Check key</button>
+        <button id="forget" type="button">Forget key</button>
+      </p>
+      <p id="key-status" role="status"></p>
+    </section>
+
+    <section>
+      <h2>Settings</h2>
+      <p>
+        <label>Model <select id="model"></select></label>
+        <label>Effort
+          <select id="effort"><option>low</option><option selected>medium</option><option>high</option></select>
+        </label>
+        <label><input id="fallback" type="checkbox" checked /> Server-side fallback (Sonnet only)</label>
+      </p>
+      <p><label>Story (optional)<br /><textarea id="story" rows="3" cols="60" maxlength="500"></textarea></label></p>
+    </section>
+
+    <section>
+      <h2>Clips and stills</h2>
+      <p id="clips-summary"></p>
+      <p><button id="make-stills" type="button">Make stills</button></p>
+      <p>These are the exact pictures that will be sent. Press Remove on any you don't want to send.</p>
+      <div id="stills"></div>
+    </section>
+
+    <section>
+      <h2>Ask</h2>
+      <p>
+        <button id="ask" type="button" disabled>Ask for a first cut</button>
+        <button id="ask-five" type="button" disabled>Ask 5 times</button>
+      </p>
+      <p id="ask-status" role="status"></p>
+      <table id="runs">
+        <thead><tr><th>Run</th><th>Model</th><th>Valid?</th><th>Attempts</th><th>Input tokens</th><th>Output tokens</th><th>Cost (USD)</th><th>Seconds</th><th>Repairs</th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <h3>Latest plan</h3>
+      <p id="summary"></p>
+      <ol id="plan-shots"></ol>
+      <h3>Go film more</h3>
+      <ul id="film-more"></ul>
+      <details><summary>Raw plan</summary><pre id="raw"></pre></details>
+    </section>
+
+    <script type="module" src="./ai.ts"></script>
+  </body>
+</html>

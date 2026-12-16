@@ -37,10 +37,18 @@ Join the normal fake clips into one film with one WebGL filter, and export an MP
 - the 18 fps clip has repeated frames, not blended ones
 - a 5-minute export finishes without running out of memory. Record the time taken and peak memory.
 
+**Built.** The test page is `/lab/export.html`. Import the fake card first on `/lab/import.html`, because it uses the copied clips. The film model is in `src/film/` and the renderer and exporter in `src/render/`. The same WebGL renderer draws each frame for both preview and export. Clips of another shape sit on a blurred copy of themselves. `tests/e2e/lab-export.spec.ts` exports all four shapes and checks the codecs, the length, the flashes against the beeps, the repeated frames in the 18 fps clip, and the black-and-white filter on one clip. The 5-minute test runs only with `LONG_EXPORT=1`, because it takes about 10 minutes.
+
+**AAC.** Chromium on Linux has no AAC encoder, so the page falls back to Opus inside the MP4 and says so. Chrome on Mac and Windows should have AAC; check it there. Mediabunny's AAC add-on is labelled MPL-2.0 but is built from libavcodec, which is LGPL, so I left it out (rule 7).
+
 ### 4. AI plan
 Pull stills from the clips in `private-clips/`, and call Claude straight from the browser using a key typed into the page. Return the `EditPlan` from SPEC 5.6 and validate it.
 
 **Pass:** five runs give five plans that are valid after the repair rules. Record tokens and cost per run for `claude-sonnet-5-5` and `claude-haiku-5-5`. Confirm the key goes nowhere except `api.anthropic.com`.
+
+**Built.** The test page is `/lab/ai.html`. Import clips first on `/lab/import.html`; to use `private-clips/`, choose that folder with **From my laptop**. The page makes up to 3 stills per clip (40 per film, 512 px), shows them before anything is sent, and lets you remove any. The key lives only in the password box and is cleared by **Forget key**. Plans are checked and repaired by `src/ai/editPlan.ts`. Each run shows tokens and cost. `tests/e2e/lab-ai.spec.ts` uses a stand-in for the API and checks that every request goes to `api.anthropic.com` and that the key is in no other request, no URL, and not in local storage, session storage or cookies. It does not yet check IndexedDB. Real runs need Keith's key.
+
+I added one field to the plan, `safetyMessage`, so Claude can say plainly when it won't use a clip. SPEC 5.6 should gain it, or I will take it out.
 
 ### 5. Speech to text
 Transcribe a noisy clip of children talking, with the model running in a worker.
@@ -67,10 +75,10 @@ Automated tests can't cover the USB steps. They are the main thing only a person
 | Browser accepts the `DCIM` folder | | | | |
 | Import rules | | | Automated: yes | All 8 rules pass in headless Chromium on Linux, from a folder handle and from the folder picker. Not yet tried from a real USB stick. |
 | Stick pulled out mid-copy, then carry on | | | Automated: yes | Simulated read error partway through a clip: finished clips kept, no partial file left, Carry on finishes. A real unplug may fail differently. |
-| Export, all four shapes | | | | |
-| Sync at start, middle and end | | | | |
-| 5-minute export: time and memory | | | | |
-| AI plan, 5 runs: valid count and cost | | | | |
+| Export, all four shapes | | | Automated: yes | Linux, headless Chromium: H.264 at 30 fps, length exact to the frame, 18 fps clip repeats frames. Sound was Opus, not AAC (no AAC encoder on Linux). Check AAC on Mac and Windows. |
+| Sync at start, middle and end | | | Automated: yes | Every flash and beep matched; worst gap 0 ms in all four shapes and the 5-minute film. |
+| 5-minute export: time and memory | | | Linux: yes | 16:9, 51 shots, 9,000 frames: 610 s (encode 461 s, render 143 s) with software WebGL and encoding. Peak memory across all Chromium processes 1.95 GB; page heap 16 MB. File 207 MB. Expect much faster with a real GPU. |
+| AI plan, 5 runs: valid count and cost | | | Not yet | Page built and tested against a stand-in API. Needs Keith's key and `private-clips/`. |
 | Transcript useful? | | | | |
 
 **Finish by** writing a short summary: what worked, what didn't, and which parts of `SPEC.md` should change. Then stop and wait for Keith.
