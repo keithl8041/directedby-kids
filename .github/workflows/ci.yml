@@ -19,8 +19,15 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      # Builds the fake CS-8 card that the import tests use.
-      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg fonts-dejavu-core
+      # ffmpeg builds the fake CS-8 card. espeak-ng makes the synthetic speech clip (a test tool, never shipped).
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg fonts-dejavu-core espeak-ng
+      - run: bash scripts/make-speech-clip.sh
+      # The tiny speech model for the speech test. Pinned and hash-checked, so the cache key is the model list.
+      - uses: actions/cache@v4
+        with:
+          path: models/
+          key: speech-models-tiny-wasm-${{ hashFiles('src/speech/models.ts') }}
+      - run: node scripts/fetch-models.ts --model tiny --device wasm
       - run: npm run typecheck
       - run: npm test
       - run: npm run licences
