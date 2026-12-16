@@ -10,3 +10,8 @@ body.dragging { outline: 6px dashed #36c; outline-offset: -6px; }
 .still { display: inline-block; margin: 0 .5rem .5rem 0; }
 .still figcaption { font-size: 14px; }
 pre { white-space: pre-wrap; max-width: 60rem; }
+
+.side-by-side { display: flex; gap: 1rem; align-items: flex-start; flex-wrap: wrap; }
+.side-by-side ol { flex: 1; min-width: 18rem; margin: 0; }
+button.line { text-align: left; font: inherit; background: none; border: none; padding: 0.2rem; cursor: pointer; white-space: pre-wrap; }
+button.line:hover { text-decoration: underline; }

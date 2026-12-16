@@ -3,6 +3,7 @@ const pages: { href: string; label: string }[] = [
   { href: "./import.html", label: "2. Import from a camera or folder" },
   { href: "./export.html", label: "3. Render and export" },
   { href: "./ai.html", label: "4. AI plan" },
+  { href: "./speech.html", label: "5. Speech to text" },
 ];
 
 const list = document.getElementById("pages");

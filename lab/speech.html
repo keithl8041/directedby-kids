@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en-GB">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Lab: speech to text</title>
+    <link rel="stylesheet" href="./lab.css" />
+  </head>
+  <body>
+    <p><a href="./">Lab</a></p>
+    <h1>Speech to text test (phase 0, step 5)</h1>
+    <p>Turns what people say in a clip into words with times, on this computer. The sound never leaves the browser. Copy clips on the <a href="./import.html">import page</a> first.</p>
+
+    <section>
+      <h2>1. Get the speech model</h2>
+      <p>
+        <label>Model <select id="model"></select></label>
+        <label>Run on <select id="device"><option value="wasm">The processor</option><option value="webgpu">The graphics card</option></select></label>
+        <button id="get" type="button">Get the speech model</button>
+      </p>
+      <p><progress id="progress" max="1" value="0" hidden></progress> <span id="load-status" role="status"></span></p>
+    </section>
+
+    <section>
+      <h2>2. Listen to a clip</h2>
+      <p>
+        <label>Clip <select id="clip"></select></label>
+        <button id="listen" type="button" disabled>Turn speech into words</button>
+        <span id="listen-status" role="status"></span>
+      </p>
+      <div class="side-by-side">
+        <video id="player" controls playsinline width="480"></video>
+        <ol id="lines"></ol>
+      </div>
+    </section>
+
+    <section>
+      <h2>Results</h2>
+      <table>
+        <thead>
+          <tr><th>Clip</th><th>Model</th><th>Ran on</th><th>Download</th><th>Threads</th><th>Load time</th><th>Clip length</th><th>Sound out</th><th>Listening</th><th>Speed</th><th>Lines</th></tr>
+        </thead>
+        <tbody id="results"></tbody>
+      </table>
+    </section>
+    <script type="module" src="./speech.ts"></script>
+  </body>
+</html>

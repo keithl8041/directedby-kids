@@ -2,6 +2,7 @@
 # connect-src: this site, the sound and model host, and the Claude API. Nothing else.
 # assets.directedby.kids is a placeholder for the R2 host until it exists.
 # wasm-unsafe-eval lets WebAssembly compile (video, speech and narrator models). It does not allow JS eval.
+# COEP with COOP makes the page cross-origin isolated, so speech to text can use several threads.
 /*
   Content-Security-Policy: default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' blob: data:; media-src 'self' blob:; font-src 'self'; connect-src 'self' https://assets.directedby.kids https://api.anthropic.com; worker-src 'self' blob:; manifest-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; object-src 'none'; upgrade-insecure-requests
   Permissions-Policy: microphone=(self), camera=(), geolocation=(), usb=(), serial=(), hid=(), payment=(), display-capture=()
@@ -9,6 +10,7 @@
   X-Content-Type-Options: nosniff
   X-Frame-Options: DENY
   Cross-Origin-Opener-Policy: same-origin
+  Cross-Origin-Embedder-Policy: require-corp
   Strict-Transport-Security: max-age=31536000; includeSubDomains
   Cache-Control: no-cache
 

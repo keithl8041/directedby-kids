@@ -55,6 +55,20 @@ Transcribe a noisy clip of children talking, with the model running in a worker.
 
 **Pass:** Keith reads the transcript beside the clip and judges it good enough to find a key line. Record model size, time taken, and whether it needed WebGPU.
 
+**Built (not yet committed with tests).** The test page is `/lab/speech.html`. Run `node scripts/fetch-models.ts --model all --device all` first: it downloads the pinned Whisper files into `models/` (git-ignored) and checks each SHA-256. The dev server serves that folder at `/model-host/`, standing in for the model host. In production the models and the 27 MB runtime WebAssembly (over Cloudflare's 25 MiB asset limit) come from `https://assets.directedby.kids/`, which doesn't exist yet. Code is in `src/speech/`; it runs in a worker. `scripts/make-speech-clip.sh` makes `fake-speech/speech.mp4`: two synthetic voices (espeak-ng, a test tool only) over pink noise, no real children.
+
+Results on the fake clip (24.5 s), headless Chromium on Linux, processor only (no WebGPU here):
+
+| Model | Download | Load | Listening, 1 thread | Listening, 2 threads | Transcript |
+|---|---|---|---|---|---|
+| tiny.en | 41.5 MB | 1.5 s | 2.8 s | 2.1 s | First line garbled, the rest right |
+| base.en | 77 MB | 2.0 s | 4.9 s | - | "candy bear" for "teddy bear", otherwise right |
+| small.en | 249 MB | 3.4 s | 13.8 s | 8.7 s | "candy bear", otherwise right |
+
+Times are lines, not words, and are accurate to about a second. Threads need cross-origin isolation, so `public/_headers` now also sends `Cross-Origin-Embedder-Policy: require-corp`. The site tests pass with it; the lab browser tests have not been re-run with it yet.
+
+Still to do: an automated browser test (`tests/e2e/lab-speech.spec.ts`), unit tests for `resample.ts` and `transcript.ts`, CI steps (install espeak-ng, fetch the tiny model), WebGPU on a real laptop, and Keith's noisy clip of children.
+
 ## Keith does
 
 - [ ] Put your full legal name in `LICENSE`
@@ -79,6 +93,6 @@ Automated tests can't cover the USB steps. They are the main thing only a person
 | Sync at start, middle and end | | | Automated: yes | Every flash and beep matched; worst gap 0 ms in all four shapes and the 5-minute film. |
 | 5-minute export: time and memory | | | Linux: yes | 16:9, 51 shots, 9,000 frames: 610 s (encode 461 s, render 143 s) with software WebGL and encoding. Peak memory across all Chromium processes 1.95 GB; page heap 16 MB. File 207 MB. Expect much faster with a real GPU. |
 | AI plan, 5 runs: valid count and cost | | | Not yet | Page built and tested against a stand-in API. Needs Keith's key and `private-clips/`. |
-| Transcript useful? | | | | |
+| Transcript useful? | | | | Fake clip: yes with base or small. Needs Keith's real clip. |
 
 **Finish by** writing a short summary: what worked, what didn't, and which parts of `SPEC.md` should change. Then stop and wait for Keith.

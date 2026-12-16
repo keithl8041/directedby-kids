@@ -1,0 +1,4 @@
+{
+  "sharp": "Node-only image library. Transformers.js's browser build never imports it; it appears there only in a type comment.",
+  "onnxruntime-node": "Node-only runtime. Transformers.js's browser build imports onnxruntime-web instead."
+}

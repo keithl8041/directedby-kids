@@ -1,5 +1,8 @@
 import { defineConfig } from "vitest/config";
 import react from "@vitejs/plugin-react";
+import { createReadStream, statSync } from "node:fs";
+import { join, normalize, sep } from "node:path";
+import type { Plugin } from "vite";
 import { formatCsp, parseCsp, siteHeaders } from "./scripts/headers.ts";
 
 /**
@@ -20,8 +23,41 @@ function devHeaders(): Record<string, string> {
   return headers;
 }
 
+/**
+ * Serves models/ at /model-host/ on the dev server, standing in for the real model host.
+ * Fill models/ with `node scripts/fetch-models.ts`. Never part of the build.
+ */
+function modelHost(): Plugin {
+  const root = join(process.cwd(), "models");
+  const types: Record<string, string> = { ".json": "application/json", ".wasm": "application/wasm" };
+  return {
+    name: "model-host",
+    apply: "serve",
+    configureServer(server) {
+      server.middlewares.use("/model-host", (req, res) => {
+        const path = normalize(join(root, decodeURIComponent((req.url ?? "/").split("?")[0] ?? "/")));
+        let size = -1;
+        try {
+          if (path.startsWith(root + sep)) size = statSync(path).isFile() ? statSync(path).size : -1;
+        } catch {
+          size = -1;
+        }
+        if (size < 0) {
+          res.statusCode = 404;
+          res.end("Not found. Run: node scripts/fetch-models.ts");
+          return;
+        }
+        res.setHeader("Content-Type", types[path.slice(path.lastIndexOf("."))] ?? "application/octet-stream");
+        res.setHeader("Content-Length", String(size));
+        res.setHeader("Cache-Control", "no-cache");
+        createReadStream(path).pipe(res);
+      });
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), modelHost()],
   server: { headers: devHeaders() },
   build: {
     // Only index.html is built. lab/ is reachable on the dev server and never shipped.

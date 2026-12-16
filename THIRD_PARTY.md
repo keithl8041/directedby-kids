@@ -2,7 +2,7 @@
 
 Add a row in the same commit that adds the component. Include the licence text where the licence requires it. `npm run licences` fails if a shipped package is missing from this table.
 
-Only what ships to the browser is listed. Build and test tools (Vite, TypeScript, Vitest, Playwright, Wrangler) are not shipped.
+Only what ships to the browser is listed. Build and test tools (Vite, TypeScript, Vitest, Playwright, Wrangler, espeak-ng for test clips) are not shipped. Node-only packages that a shipped package lists but browsers never load are in `scripts/not-shipped.json`, with the reason.
 
 | Component | Version | Licence | Used for | Changed? |
 |---|---|---|---|---|
@@ -18,18 +18,46 @@ Only what ships to the browser is listed. Build and test tools (Vite, TypeScript
 | json-schema-to-ts | 3.1.1 | MIT | Types for @anthropic-ai/sdk (not bundled) | No |
 | ts-algebra | 2.0.0 | MIT | Types for json-schema-to-ts (not bundled) | No |
 | @babel/runtime | 7.29.20 | MIT | Dependency of json-schema-to-ts (not bundled) | No |
+| @huggingface/transformers | 4.3.2 | Apache-2.0 | Speech to text (runs Whisper in a worker) | No |
+| @huggingface/jinja | 0.5.13 | MIT | Part of @huggingface/transformers | No |
+| @huggingface/tokenizers | 0.2.0 | Apache-2.0 | Part of @huggingface/transformers | No |
+| onnxruntime-web | 1.31.0-dev.20260914-8d85527a0 | MIT | Runs the speech model. Its WebAssembly is served from the model host | No |
+| onnxruntime-common | 1.30.0 | MIT | Part of onnxruntime-web | No |
+| flatbuffers | 25.9.23 | Apache-2.0 | Part of onnxruntime-web | No |
+| guid-typescript | 1.0.9 | ISC | Part of onnxruntime-web | No |
+| long | 5.3.2 | Apache-2.0 | Part of onnxruntime-web | No |
+| platform | 1.3.6 | MIT | Part of onnxruntime-web | No |
+| protobufjs | 7.6.6 | BSD-3-Clause | Part of onnxruntime-web | No |
+| @protobufjs/aspromise | 1.1.2 | BSD-3-Clause | Part of protobufjs | No |
+| @protobufjs/base64 | 1.1.2 | BSD-3-Clause | Part of protobufjs | No |
+| @protobufjs/codegen | 2.0.5 | BSD-3-Clause | Part of protobufjs | No |
+| @protobufjs/eventemitter | 1.1.1 | BSD-3-Clause | Part of protobufjs | No |
+| @protobufjs/fetch | 1.1.1 | BSD-3-Clause | Part of protobufjs | No |
+| @protobufjs/float | 1.0.2 | BSD-3-Clause | Part of protobufjs | No |
+| @protobufjs/path | 1.1.2 | BSD-3-Clause | Part of protobufjs | No |
+| @protobufjs/pool | 1.1.0 | BSD-3-Clause | Part of protobufjs | No |
+| @protobufjs/utf8 | 1.1.2 | BSD-3-Clause | Part of protobufjs | No |
+| Whisper tiny.en, base.en, small.en (ONNX, onnx-community) | pinned in `src/speech/models.ts` | Apache-2.0 (model cards); OpenAI's Whisper release is MIT | Speech model weights, served from the model host | No |
 
 Sounds are listed in `sounds/manifest.json`.
 
 ## Licence texts
 
-### Apache-2.0 (@anthropic-ai/sdk, @opentelemetry/api)
+### Apache-2.0 (@anthropic-ai/sdk, @opentelemetry/api, @huggingface/transformers, @huggingface/tokenizers, flatbuffers, long, Whisper ONNX weights)
 
-Licensed under the Apache License, Version 2.0. A copy is at https://www.apache.org/licenses/LICENSE-2.0. Copyright Anthropic, PBC (@anthropic-ai/sdk) and The OpenTelemetry Authors (@opentelemetry/api). Neither package ships a NOTICE file.
+Licensed under the Apache License, Version 2.0. A copy is at https://www.apache.org/licenses/LICENSE-2.0. Copyright Anthropic, PBC (@anthropic-ai/sdk), The OpenTelemetry Authors (@opentelemetry/api), Hugging Face (@huggingface/transformers, @huggingface/tokenizers), Google Inc. (flatbuffers), Daniel Wirtz (long), and OpenAI (Whisper weights). None of these packages ships a NOTICE file.
+
+### ONNX Runtime (MIT)
+
+Copyright (c) Microsoft Corporation. onnxruntime-web and onnxruntime-common, including the WebAssembly build, which was checked by hand: see `scripts/reviewed-wasm.json`. The runtime's own third-party notices are at https://github.com/microsoft/onnxruntime/blob/main/ThirdPartyNotices.txt.
+
+### BSD-3-Clause (protobufjs and @protobufjs/*)
+
+Copyright (c) 2016, Daniel Wirtz. All rights reserved. Redistribution and use in source and binary forms, with or without modification, are permitted provided that the copyright notice, this list of conditions and the disclaimer are retained. The full text is in each package's LICENSE file.
 
 ### MIT and Unlicense packages
 
-standardwebhooks (MIT per its package.json; the package ships no licence file. Repository: github.com/standard-webhooks/standard-webhooks), @stablelib/base64 (Copyright (C) 2016 Dmitry Chestnykh), fast-sha256 (Unlicense, public domain), json-schema-to-ts and ts-algebra (Copyright (c) 2020 Thomas Aribart), @babel/runtime (Copyright (c) 2014-present Sebastian McKenzie and other contributors). The MIT licence text is the one given for React below, with each holder's own copyright line.
+standardwebhooks (MIT per its package.json; the package ships no licence file. Repository: github.com/standard-webhooks/standard-webhooks), @stablelib/base64 (Copyright (C) 2016 Dmitry Chestnykh), fast-sha256 (Unlicense, public domain), json-schema-to-ts and ts-algebra (Copyright (c) 2020 Thomas Aribart), @huggingface/jinja (Copyright (c) Hugging Face), platform (Copyright 2014-2020 Benjamin Tan, Copyright 2011-2013 John-David Dalton), guid-typescript (ISC), @babel/runtime (Copyright (c) 2014-present Sebastian McKenzie and other contributors). The MIT licence text is the one given for React below, with each holder's own copyright line.
 
 ### Mediabunny (MPL-2.0)
 

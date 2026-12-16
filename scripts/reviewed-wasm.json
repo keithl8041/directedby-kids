@@ -1,1 +1,6 @@
-{}
+{
+  "node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.asyncify.wasm": "onnxruntime-web 1.31.0-dev.20260914-8d85527a0. Checked 2026-12-16: ONNX Runtime (MIT) built with Emscripten (musl MIT, libc++ Apache-2.0 with LLVM exception). No GPL or LGPL strings; ONNX Runtime's third-party notices list only MIT, BSD, Apache and MPL-2.0 (Eigen) parts. This is the one we serve.",
+  "node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.jsep.wasm": "onnxruntime-web 1.31.0-dev.20260914-8d85527a0. Checked 2026-12-16: ONNX Runtime (MIT) built with Emscripten (musl MIT, libc++ Apache-2.0 with LLVM exception). No GPL or LGPL strings; ONNX Runtime's third-party notices list only MIT, BSD, Apache and MPL-2.0 (Eigen) parts. Not served.",
+  "node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.jspi.wasm": "onnxruntime-web 1.31.0-dev.20260914-8d85527a0. Checked 2026-12-16: ONNX Runtime (MIT) built with Emscripten (musl MIT, libc++ Apache-2.0 with LLVM exception). No GPL or LGPL strings; ONNX Runtime's third-party notices list only MIT, BSD, Apache and MPL-2.0 (Eigen) parts. Not served.",
+  "node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.wasm": "onnxruntime-web 1.31.0-dev.20260914-8d85527a0. Checked 2026-12-16: ONNX Runtime (MIT) built with Emscripten (musl MIT, libc++ Apache-2.0 with LLVM exception). No GPL or LGPL strings; ONNX Runtime's third-party notices list only MIT, BSD, Apache and MPL-2.0 (Eigen) parts. Not served."
+}
