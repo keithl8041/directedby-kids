@@ -391,8 +391,12 @@ progress {
   margin: 0;
 }
 
-.shot {
+.film-row > li {
   flex: 0 0 150px;
+}
+
+.shot {
+  width: 100%;
   background: #fff;
   border: 3px solid var(--line);
   border-radius: 12px;
