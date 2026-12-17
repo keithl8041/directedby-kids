@@ -45,6 +45,10 @@ test("turns the noisy clip into timed lines, without sending the sound anywhere"
 
   const result = await page.evaluate(() => (window as unknown as { labSpeech: { results: { threads: number; lines: Line[]; durationSec: number }[] } }).labSpeech.results[0]);
   if (!result) throw new Error("no result");
+  // Shown in the report if anything below fails, since models can hear differently on other machines.
+  const transcript = result.lines.map((l) => `${l.startSec}-${l.endSec} ${l.text}`).join("\n");
+  await test.info().attach("transcript", { body: transcript, contentType: "text/plain" });
+  console.log(transcript);
   expect(result.threads).toBeGreaterThan(1); // cross-origin isolation lets it use threads
   expect(result.durationSec).toBeCloseTo(24.5, 0);
   expect(result.lines.length).toBeGreaterThanOrEqual(3);
@@ -67,7 +71,11 @@ test("turns the noisy clip into timed lines, without sending the sound anywhere"
   const found = expected.find((e) => e.text.startsWith("Found him"));
   const foundLine = result.lines.find((l) => /found him/i.test(l.text));
   expect(foundLine, "the key line is heard").toBeTruthy();
-  if (found && foundLine) expect(Math.abs(foundLine.startSec - found.start)).toBeLessThan(2.5);
+  // Whisper may join "found him" onto the line before, so check the line's time span covers it.
+  if (found && foundLine) {
+    expect(foundLine.startSec).toBeLessThan(found.end + 1);
+    expect(foundLine.endSec).toBeGreaterThan(found.start - 1);
+  }
 
   // Lines show as text, and clicking one moves the video there.
   await expect(page.locator("#lines button.line")).toHaveCount(result.lines.length);
