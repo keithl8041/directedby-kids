@@ -2,7 +2,9 @@
 // reorder by dragging or with buttons, and per clip: volume, mute and speed.
 import { useState } from "react";
 import { FPS, isClipShot, isTitle, shotSeconds, timeline, type ClipShot, type Shot, type Speed } from "../film/film.ts";
-import { deleteShot, duplicateShot, moveShot, setClipSettings, splitAt, trimShot, type Project } from "../project/project.ts";
+import {
+  LOUDER, deleteShot, duplicateShot, moveShot, setAllClipVolumes, setClipSettings, splitAt, trimShot, voicesLouder, type Project,
+} from "../project/project.ts";
 import { Thumb } from "./ClipsStep.tsx";
 import type { StepProps } from "./Editor.tsx";
 import { formatLength } from "./format.ts";
@@ -83,6 +85,10 @@ export function CutStep(props: StepProps) {
           ))}
         </ol>
         <div className="row">
+          <button type="button" aria-pressed={voicesLouder(project)}
+            onClick={() => edit((p) => setAllClipVolumes(p, voicesLouder(p) ? 1 : LOUDER))}>
+            🔊 Make voices louder
+          </button>
           <button type="button" onClick={() => {
             edit((p) => splitAt(p, time));
             if (nowShot) select(nowShot.index + 1);

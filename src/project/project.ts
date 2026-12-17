@@ -176,6 +176,18 @@ export function setClipSettings(p: Project, index: number, settings: ClipSetting
   return replaceShot(p, index, next);
 }
 
+/** Turns every clip's own sound up, or back to normal (SPEC 4.8: one "Make voices louder" button). */
+export const LOUDER = 1.8;
+export function setAllClipVolumes(p: Project, volume: number): Project {
+  return shots(p, p.film.shots.map((s) => (isClipShot(s) ? { ...s, volume: clamp(volume, 0, 2) } : s)));
+}
+
+/** True when every clip has been turned up with "Make voices louder". */
+export function voicesLouder(p: Project): boolean {
+  const clips = p.film.shots.filter(isClipShot);
+  return clips.length > 0 && clips.every((s) => (s.volume ?? 1) >= LOUDER);
+}
+
 /** The filter for the whole film, or none. */
 export function setFilmFilter(p: Project, filter: FilterChoice | null): Project {
   return film(p, { filter: filter ? { id: filter.id, strength: clamp(filter.strength, 0, 1) } : undefined });

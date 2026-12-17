@@ -7,6 +7,16 @@ import { duckCurve, schedule, talkingSpans } from "../film/sound.ts";
 
 export const MIX_SAMPLE_RATE = 48000;
 
+/**
+ * The last stage of every mix, in the preview and the export: a gentle limiter, so turning
+ * clips up (or "Make voices louder") never crackles.
+ */
+export function masterOut(ctx: BaseAudioContext): AudioNode {
+  const limiter = new DynamicsCompressorNode(ctx, { threshold: -6, knee: 6, ratio: 12, attack: 0.003, release: 0.25 });
+  limiter.connect(ctx.destination);
+  return limiter;
+}
+
 export type OpenSound = (source: SoundSource) => Promise<Blob>;
 
 /** One shot's sound from its clip, as one buffer covering the source range it plays. */
@@ -53,6 +63,7 @@ export async function mixFilm(film: Film, openClip: (clipId: string) => Promise<
   const plan = timeline(film);
   if (plan.frameCount === 0) return null;
   const ctx = new OfflineAudioContext(2, Math.ceil(plan.durationSec * MIX_SAMPLE_RATE), MIX_SAMPLE_RATE);
+  const out = masterOut(ctx);
   let anySound = false;
   for (const shot of plan.shots) {
     if (!isClipShot(shot) || shot.muted || (shot.volume ?? 1) === 0) continue;
@@ -61,7 +72,7 @@ export async function mixFilm(film: Film, openClip: (clipId: string) => Promise<
     anySound = true;
     const node = new AudioBufferSourceNode(ctx, { buffer, playbackRate: shot.speed ?? 1 });
     const gain = new GainNode(ctx, { gain: shot.volume ?? 1 });
-    node.connect(gain).connect(ctx.destination);
+    node.connect(gain).connect(out);
     node.start(shot.startFrame / FPS);
     node.stop(shot.endFrame / FPS);
   }
@@ -71,7 +82,7 @@ export async function mixFilm(film: Film, openClip: (clipId: string) => Promise<
     const curve = duckCurve(talkingSpans(film, plan.durationSec));
     const music = new GainNode(ctx, { gain: 1 });
     for (const p of curve) music.gain.linearRampToValueAtTime(p.gain, p.time);
-    music.connect(ctx.destination);
+    music.connect(out);
     const decoded = new Map<string, AudioBuffer>();
     for (const s of sounds) {
       const key = JSON.stringify(s.placement.source);
@@ -83,7 +94,7 @@ export async function mixFilm(film: Film, openClip: (clipId: string) => Promise<
       anySound = true;
       const node = new AudioBufferSourceNode(ctx, { buffer });
       const gain = new GainNode(ctx, { gain: s.placement.volume });
-      node.connect(gain).connect(s.isMusic ? music : ctx.destination);
+      node.connect(gain).connect(s.isMusic ? music : out);
       node.start(s.startSec, s.offsetSec, s.durationSec);
     }
   }

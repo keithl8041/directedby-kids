@@ -7,6 +7,7 @@ import {
   type Film, type FilmShape, type SoundSource, type TimedClipShot, type TimedShot, type Timeline,
 } from "../film/film.ts";
 import { duckCurve, schedule, talkingSpans } from "../film/sound.ts";
+import { masterOut } from "../render/audio.ts";
 import { Words } from "../render/compose.ts";
 import { Renderer } from "../render/renderer.ts";
 
@@ -29,6 +30,7 @@ export class Player {
   private words: Words;
   private shape: FilmShape;
   private audio = new AudioContext({ latencyHint: "interactive" });
+  private out = masterOut(this.audio);
   private slots: Slot[];
   private playingFrom: { film: number; clock: number } | null = null;
   private sounds: AudioScheduledSourceNode[] = [];
@@ -63,7 +65,7 @@ export class Player {
     // Sped-up and slowed-down sound changes pitch, the same as in the export.
     el.preservesPitch = false;
     const gain = new GainNode(this.audio);
-    this.audio.createMediaElementSource(el).connect(gain).connect(this.audio.destination);
+    this.audio.createMediaElementSource(el).connect(gain).connect(this.out);
     return { el, gain, url: "", shot: null };
   }
 
@@ -289,7 +291,7 @@ export class Player {
       if (at >= this.audio.currentTime) music.gain.linearRampToValueAtTime(p.gain, at);
       else music.gain.setValueAtTime(p.gain, this.audio.currentTime);
     }
-    music.connect(this.audio.destination);
+    music.connect(this.out);
     for (const s of items) {
       let buffer: AudioBuffer;
       try {
@@ -304,7 +306,7 @@ export class Player {
       if (late >= s.durationSec) continue;
       const node = new AudioBufferSourceNode(this.audio, { buffer });
       const gain = new GainNode(this.audio, { gain: s.placement.volume });
-      node.connect(gain).connect(s.isMusic ? music : this.audio.destination);
+      node.connect(gain).connect(s.isMusic ? music : this.out);
       node.start(when + late, s.offsetSec + late, s.durationSec - late);
       this.sounds.push(node);
     }

@@ -3,9 +3,9 @@ import { creditsText, isClipShot, isTitle, shotAt, sourceTimeForFrame, timeline,
 import { DUCK_GAIN, duckCurve, duckGainAt, schedule, talkingSpans } from "../../src/film/sound.ts";
 import { apply, canRedo, canUndo, redo, startHistory, undo } from "../../src/project/history.ts";
 import {
-  addClips, addSound, addTitle, cleanText, deleteShot, duplicateProject, duplicateShot, filmSeconds, moveShot,
+  LOUDER, addClips, addSound, addTitle, cleanText, deleteShot, duplicateProject, duplicateShot, filmSeconds, moveShot,
   newProject, readProject, removeClip, removeSound, rename, renameClip, setClipSettings, setCredits, setFilmFilter, setSound,
-  setTitle, splitAt, trimShot, type BinClip, type Project,
+  setAllClipVolumes, setTitle, splitAt, trimShot, voicesLouder, type BinClip, type Project,
 } from "../../src/project/project.ts";
 
 const clip = (n: number, durationSec = 5, width = 1920, height = 1080): BinClip => ({ clipId: `c${n}`, name: `Clip ${n}`, durationSec, width, height });
@@ -117,6 +117,14 @@ describe("speed, volume and look", () => {
     const [shot] = timeline(p.film).shots;
     if (!shot || !isClipShot(shot)) throw new Error("no shot");
     expect(sourceTimeForFrame(shot, 30)).toBe(0.5);
+  });
+
+  it("makes every clip's voices louder in one step, and back", () => {
+    let p = addTitle(withClips(1, 2), 0, "Hi");
+    p = setAllClipVolumes(p, LOUDER);
+    expect(voicesLouder(p)).toBe(true);
+    expect(p.film.shots.filter(isClipShot).map((s) => s.volume)).toEqual([LOUDER, LOUDER]);
+    expect(voicesLouder(setAllClipVolumes(p, 1))).toBe(false);
   });
 
   it("keeps volume between silent and twice as loud", () => {
