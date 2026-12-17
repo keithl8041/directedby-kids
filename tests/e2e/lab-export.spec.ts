@@ -153,3 +153,32 @@ test("a 5-minute film exports without running out of memory", async ({ page, bro
   info.annotations.push({ type: "export", description: summary });
   console.log(summary);
 });
+
+test("says plainly when there isn't room, and clears old films", async ({ page }) => {
+  test.setTimeout(8 * 60_000);
+  await importFakeCard(page);
+  await page.goto("/lab/export.html");
+  await expect(page.locator("body")).toHaveAttribute("data-ready", "true");
+  await page.getByRole("button", { name: "Make My Movie" }).click();
+  await expect(page.locator("#status")).toHaveText("Done.", { timeout: 5 * 60_000 });
+
+  // Coming back clears the film made last time: it can't be saved from here any more.
+  await page.reload();
+  await expect(page.locator("body")).toHaveAttribute("data-ready", "true");
+  const left = await page.evaluate(async () => {
+    const root = await navigator.storage.getDirectory();
+    const names: string[] = [];
+    for await (const name of (root as unknown as { keys(): AsyncIterable<string> }).keys()) names.push(name);
+    return names;
+  });
+  expect(left).not.toContain("exports");
+
+  // Shrink this site's storage to what it already uses, as on a nearly full laptop.
+  const cdp = await page.context().newCDPSession(page);
+  const { usage } = await page.evaluate(() => navigator.storage.estimate());
+  await cdp.send("Storage.overrideQuotaForOrigin", { origin: new URL(page.url()).origin, quotaSize: (usage ?? 0) + 1_000_000 });
+  await page.getByRole("button", { name: "Make My Movie" }).click();
+  await expect(page.locator("body")).toHaveAttribute("data-phase", "error", { timeout: 60_000 });
+  await expect(page.locator("#status")).toHaveText("There isn't enough room on this laptop to save your movie. Delete some files you don't need, then try again.");
+  await cdp.send("Storage.overrideQuotaForOrigin", { origin: new URL(page.url()).origin });
+});

@@ -2,6 +2,15 @@
 import type { Film } from "../film/film.ts";
 import { mixFilm } from "./audio.ts";
 import type { ExportClip, ExportMessage, ExportReport, ExportRequest } from "./export-types.ts";
+import { NO_ROOM } from "./space.ts";
+
+/** The film didn't fit. Its message is plain words, ready to show as it is. */
+export class NoRoomError extends Error {
+  constructor() {
+    super(NO_ROOM);
+    this.name = "NoRoomError";
+  }
+}
 
 export type ExportHandle = { done: Promise<ExportReport>; cancel: () => void };
 
@@ -32,7 +41,7 @@ export function exportFilm(
         const m = e.data;
         if (m.type === "progress") onProgress(m.frame / m.frameCount, "Making the film");
         else if (m.type === "done") resolve(m.report);
-        else reject(new Error(m.message));
+        else reject(m.noRoom ? new NoRoomError() : new Error(m.message));
       };
       worker.onerror = (e) => reject(new Error(e.message));
       worker.postMessage(req, channels.map((c) => c.buffer));
@@ -47,6 +56,12 @@ export function exportFilm(
       stop(new DOMException("Stopped", "AbortError"));
     },
   };
+}
+
+/** Deletes every exported film kept in private storage. Each one has already been offered for saving. */
+export async function clearExports(): Promise<void> {
+  const root = await navigator.storage.getDirectory();
+  await root.removeEntry("exports", { recursive: true }).catch(() => undefined);
 }
 
 export async function exportedFile(name: string): Promise<File> {

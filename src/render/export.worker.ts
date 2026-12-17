@@ -6,6 +6,7 @@ import {
   QUALITY_HIGH, StreamTarget, VideoSampleSink, getFirstEncodableAudioCodec, getFirstEncodableVideoCodec,
 } from "mediabunny";
 import { FPS, OUTPUT_SIZE, filterFor, sourceTimeForFrame, timeline } from "../film/film.ts";
+import { NO_ROOM, bytesNeeded, hasRoom, isQuotaError } from "./space.ts";
 import { Renderer } from "./renderer.ts";
 import type { ExportMessage, ExportReport, ExportRequest } from "./export-types.ts";
 
@@ -17,6 +18,12 @@ const EPSILON = 1e-4;
 async function storedFile(storedName: string): Promise<File> {
   const dir = await (await navigator.storage.getDirectory()).getDirectoryHandle("clips");
   return (await dir.getFileHandle(storedName)).getFile();
+}
+
+class NoRoom extends Error {
+  constructor() {
+    super(NO_ROOM);
+  }
 }
 
 async function run(req: ExportRequest) {
@@ -35,6 +42,7 @@ async function run(req: ExportRequest) {
   if (videoCodec !== "avc") notes.push(`This laptop can't make H.264 video, so the film uses ${videoCodec.toUpperCase()}. It plays in Chrome and Edge but may not play everywhere.`);
   if (req.audio && audioCodec !== "aac") notes.push(audioCodec ? "This laptop can't make AAC sound, so the film uses Opus sound. It plays in Chrome and Edge but may not play on every TV or phone." : "This laptop can't make sound files, so the film has no sound.");
 
+  if (!hasRoom(bytesNeeded(plan.durationSec, width, height), await navigator.storage.estimate().catch(() => ({})))) throw new NoRoom();
   const exportsDir = await (await navigator.storage.getDirectory()).getDirectoryHandle("exports", { create: true });
   const writable = await (await exportsDir.getFileHandle(req.outputName, { create: true })).createWritable();
   const output = new Output({ format: new Mp4OutputFormat({ fastStart: false }), target: new StreamTarget(writable, { chunked: true }) });
@@ -113,7 +121,7 @@ async function run(req: ExportRequest) {
   } catch (e) {
     await output.cancel().catch(() => undefined);
     await exportsDir.removeEntry(req.outputName).catch(() => undefined);
-    throw e;
+    throw isQuotaError(e) ? new NoRoom() : e;
   }
 
   post({
@@ -128,5 +136,7 @@ async function run(req: ExportRequest) {
 }
 
 scope.onmessage = (event: MessageEvent<ExportRequest>) => {
-  run(event.data).catch((e: unknown) => post({ type: "error", message: e instanceof Error ? e.message : String(e) }));
+  run(event.data).catch((e: unknown) =>
+    post({ type: "error", message: e instanceof Error ? e.message : String(e), noRoom: e instanceof NoRoom || isQuotaError(e) }),
+  );
 };

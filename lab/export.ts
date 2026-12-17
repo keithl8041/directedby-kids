@@ -5,7 +5,7 @@ import { readStoredClip } from "../src/import/clipstore.ts";
 import { comparePaths } from "../src/import/scan.ts";
 import { formatBytes, formatSeconds } from "../src/import/messages.ts";
 import { FILTERS } from "../src/render/filters.ts";
-import { exportFilm, exportedFile, type ExportHandle } from "../src/render/exporter.ts";
+import { NoRoomError, clearExports, exportFilm, exportedFile, type ExportHandle } from "../src/render/exporter.ts";
 import type { ExportReport } from "../src/render/export-types.ts";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -143,7 +143,8 @@ async function guard(fn: () => Promise<unknown>) {
     statusEl.textContent = "Done.";
     document.body.dataset.phase = "done";
   } catch (e) {
-    statusEl.textContent = e instanceof DOMException && e.name === "AbortError" ? "Stopped." : `Something went wrong: ${e instanceof Error ? e.message : String(e)}`;
+    statusEl.textContent =
+      e instanceof DOMException && e.name === "AbortError" ? "Stopped." : e instanceof NoRoomError ? e.message : `Something went wrong: ${e instanceof Error ? e.message : String(e)}`;
     document.body.dataset.phase = "error";
   } finally {
     for (const b of buttons) b.disabled = clips.length === 0;
@@ -161,6 +162,7 @@ window.addEventListener("beforeunload", (e) => {
   if (current) e.preventDefault();
 });
 
-void loadClips().then(() => {
+// Films from earlier visits can't be saved from this page any more, so they only take up room.
+void clearExports().then(loadClips).then(() => {
   document.body.dataset.ready = "true";
 });
