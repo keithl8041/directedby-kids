@@ -1,6 +1,6 @@
 // The sound library (SPEC 4.4). Files and their licences are listed in
-// public/sounds/manifest.json, made by scripts/make-sounds.ts.
-import manifest from "../../public/sounds/manifest.json";
+// src/sounds/manifest.json (the files are in public/sounds/), made by scripts/make-sounds.ts.
+import manifest from "./manifest.json";
 
 export type LibrarySound = {
   id: string;

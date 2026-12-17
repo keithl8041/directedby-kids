@@ -1,6 +1,6 @@
 // Makes the phase 1 sound library from code: simple synthesised effects and short
 // music loops. Because we make them, there's no licence question (SPEC 4.4).
-// Writes public/sounds/*.ogg (Opus) and public/sounds/manifest.json. Needs ffmpeg.
+// Writes public/sounds/*.ogg (Opus) and src/sounds/manifest.json. Needs ffmpeg.
 // Usage: node scripts/make-sounds.ts
 import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
@@ -247,5 +247,5 @@ try {
 } finally {
   rmSync(tmp, { recursive: true, force: true });
 }
-writeFileSync(join(out, "manifest.json"), JSON.stringify(manifest, null, 2) + "\n");
+writeFileSync(join(process.cwd(), "src", "sounds", "manifest.json"), JSON.stringify(manifest, null, 2) + "\n");
 console.log(`${manifest.length} sounds in public/sounds/`);

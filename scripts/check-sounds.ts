@@ -5,7 +5,7 @@ import { join } from "node:path";
 
 const dir = join(process.cwd(), "public", "sounds");
 type Entry = Record<string, unknown>;
-const manifest = JSON.parse(readFileSync(join(dir, "manifest.json"), "utf8")) as Entry[];
+const manifest = JSON.parse(readFileSync(join(process.cwd(), "src", "sounds", "manifest.json"), "utf8")) as Entry[];
 const problems: string[] = [];
 const ids = new Set<string>();
 
@@ -20,7 +20,7 @@ for (const [i, e] of manifest.entries()) {
   ids.add(name);
 }
 const listed = new Set(manifest.map((e) => e.file));
-for (const f of readdirSync(dir)) if (f !== "manifest.json" && !listed.has(f)) problems.push(`${f} isn't in manifest.json`);
+for (const f of readdirSync(dir)) if (!listed.has(f)) problems.push(`public/sounds/${f} isn't in src/sounds/manifest.json`);
 
 if (problems.length) {
   console.error(`Sound library check failed:\n  ${problems.join("\n  ")}`);

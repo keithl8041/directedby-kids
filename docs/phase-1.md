@@ -16,6 +16,7 @@ These are calls I made so the work could carry on. Each can be changed.
 - **The four filters:** Black and White, Old Film, Sunny and Dream. The other four come in phase 3.
 - **Transitions** aren't in the phase 1 list, so cuts only.
 - **Sound library: our own sounds,** made by `scripts/make-sounds.ts` from code, so there's no licence question. They're simple. A better library (for example CC0 packs) needs Keith's OK, as it adds files over 1 MB.
+- **The sound list is `src/sounds/manifest.json`,** not `sounds/manifest.json` as SPEC 4.4 says, because the app reads it at build time. The sound files are in `public/sounds/`. Proposed SPEC change: name that path.
 - **Music lowers under voiceover.** Talking in the clips themselves isn't detected yet.
 - **Preview** plays clips through hidden `<video>` elements and draws every frame with the same WebGL renderer, filters and titles as export. Export decodes frame by frame, so the two can differ by a frame at a cut, never in look.
 - **The editor runs on lab.directedby.kids** while it's being built. directedby.kids stays "coming soon" until Keith says otherwise, because phase 3 (privacy pages, the `.kids` checks) comes before a public launch.
