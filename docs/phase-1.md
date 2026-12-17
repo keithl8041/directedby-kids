@@ -34,3 +34,30 @@ These are calls I made so the work could carry on. Each can be changed.
 ## Progress
 
 Each step lists what was tested in a real browser and what wasn't.
+
+### 2026-12-17: first pass of every step
+
+Everything below was run in Chrome through Playwright, on the dev server and on the deployed lab site (lab.directedby.kids) with the real security headers. Tests: `tests/unit/project.test.ts` (edits, undo, sound timing), `tests/e2e/app-editor.spec.ts` and `tests/e2e/app-sound.spec.ts`.
+
+- **Films list:** new, open, rename, duplicate, delete with a check first. The browser is asked to keep the storage, and the page says plainly that clearing site data deletes films.
+- **Undo and redo:** always visible, also Ctrl+Z and Ctrl+Shift+Z. A slider or trim drag is one step. Text boxes keep their own undo.
+- **Autosave:** 0.4 s after each change and when leaving. Tested by reloading mid-edit.
+- **Clips:** From my camera (read-only folder access), Get new clips from my camera, From this laptop, drag and drop, all using the phase 0 importer. Watch them all before copying. Clips go into the film as each copy is checked, so a pulled cable keeps what's done. Help for a camera that doesn't show up, and a note for grown-ups on clearing the card. Up to 100 clips a film.
+- **Cut:** one row with Beginning, Middle and End labels. Trim handles show the frame being chosen. Split at the playhead, move by dragging or with buttons, copy, delete. Slow motion, speed up, volume, sound off.
+- **Look:** Black and White, Old Film, Sunny and Dream, for the whole film or one part, each with a strength slider. Old Film's flicker is 1.3 times a second and 4% bright, under the three-flashes rule.
+- **Words:** opening title, "words on their own" cards, captions, and the "Directed by" card with "directedby.kids" small underneath. Blank names read "Directed by kids". Four styles.
+- **Sound:** 16 effects and 4 songs, made by `scripts/make-sounds.ts` (884 KB). Voiceover with 3-2-1 and Try that again. Own music (MP3, WAV, M4A). Music lowers under voiceover. The export test checks a sound at 2 s, voiceover from 4 s and own music at 7 s land at those times.
+- **Premiere:** shape choice with the most common shape starred, Make My Movie with progress and Stop, a warning if the tab is closed, watch full screen, Save my movie (downloads "<film name>.mp4").
+
+**Checked by eye** from screenshots: the preview and the exported film both show the title card, a caption, the filters, and portrait and square clips on a blurred background.
+
+**Not tested yet:**
+- Real camera folder access (`showDirectoryPicker` can't be driven by Playwright). The same importer passed in phase 0.
+- Music getting quieter under voiceover is unit-tested, but not measured in an exported film.
+- How it feels to a 7-year-old. That's the "two children make a one-minute film" test.
+- Mac, and Edge.
+
+**Not done:**
+- The picture guide for plugging in the camera (SPEC 4.7 step 1) needs drawings.
+- Thumbnails of clips before they're copied. "Watch them all" plays them instead.
+- What happens when a browser won't save the film (the damaged-profile case from phase 0). Waiting for Keith's choice.

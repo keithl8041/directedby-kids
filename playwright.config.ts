@@ -27,7 +27,8 @@ export default defineConfig({
       use: {
         ...devices["Desktop Chrome"],
         ...launch(),
-        baseURL: `http://localhost:${labPort}`,
+        // APP_URL runs these tests against a deployed copy, e.g. https://lab.directedby.kids
+        baseURL: process.env.APP_URL ?? `http://localhost:${labPort}`,
         permissions: ["microphone"],
         launchOptions: {
           ...(executablePath ? { executablePath } : {}),

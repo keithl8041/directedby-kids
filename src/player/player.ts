@@ -127,6 +127,8 @@ export class Player {
     const t = Math.max(0, Math.min(sec, this.duration));
     if (this.playing) return this.play(t);
     this.current = t;
+    // Say where the playhead is straight away; the picture follows once the frame is ready.
+    this.onTime(t, false);
     await this.showStill(t);
   }
 

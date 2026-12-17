@@ -26,6 +26,8 @@ export const MIN_SHOT = 0.2;
 export const TITLE_SECONDS = 3;
 export const MAX_TEXT = 120;
 export const MAX_NAMES = 80;
+/** Clips per film (SPEC 4.1). */
+export const MAX_CLIPS = 100;
 
 export const newId = () => crypto.randomUUID();
 
@@ -66,7 +68,7 @@ export function setShape(p: Project, shape: FilmShape): Project {
  * clips yet takes the most common shape among them (SPEC 4.8).
  */
 export function addClips(p: Project, clips: BinClip[]): Project {
-  const fresh = clips.filter((c) => !binClip(p, c.clipId));
+  const fresh = clips.filter((c) => !binClip(p, c.clipId)).slice(0, Math.max(0, MAX_CLIPS - p.bin.length));
   if (!fresh.length) return p;
   const first = p.bin.length === 0;
   const next: Project = {

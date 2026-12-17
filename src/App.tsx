@@ -9,7 +9,29 @@ function filmFromHash(): string | null {
   return m?.[1] ?? null;
 }
 
+/**
+ * The editor is being built on lab.directedby.kids (the lab build) and the dev server.
+ * directedby.kids itself stays "coming soon" until the phase 3 checks are done (docs/phase-1.md).
+ */
+const EDITOR_LIVE = import.meta.env.MODE !== "production";
+
 export function App() {
+  return EDITOR_LIVE ? <EditorApp /> : <ComingSoon />;
+}
+
+function ComingSoon() {
+  return (
+    <main className="films">
+      <h1 className="brand">Directed by Kids</h1>
+      <p>A movie maker for young directors. Coming soon.</p>
+      <p>
+        <a className="button" href="https://lab.directedby.kids/">Try the editor while it's being built</a>
+      </p>
+    </main>
+  );
+}
+
+function EditorApp() {
   const [filmId, setFilmId] = useState(filmFromHash);
   useEffect(() => {
     const onHash = () => setFilmId(filmFromHash());

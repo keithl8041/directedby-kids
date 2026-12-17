@@ -36,6 +36,11 @@ describe("a new film", () => {
     expect(addClips(p, [clip(0, 3)])).toBe(p);
   });
 
+  it("stops at 100 clips", () => {
+    const p = addClips(newProject("Big"), Array.from({ length: 120 }, (_, i) => clip(i, 1)));
+    expect(p.bin).toHaveLength(100);
+  });
+
   it("takes the most common shape from its first clips", () => {
     const p = addClips(newProject("Tall"), [clip(0, 2, 1080, 1920), clip(1, 2, 1080, 1920), clip(2, 2)]);
     expect(p.film.shape).toBe("9:16");

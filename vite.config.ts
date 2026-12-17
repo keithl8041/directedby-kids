@@ -57,24 +57,17 @@ function modelHost(): Plugin {
 }
 
 /**
- * `vite build --mode lab` builds only the phase 0 lab pages into dist-lab/, for the separate
- * lab Worker (wrangler.lab.jsonc). The production build never includes them.
+ * `vite build --mode lab` builds the editor (at /) and the phase 0 lab pages (at /lab/) into
+ * dist-lab/, for the separate lab Worker (wrangler.lab.jsonc). The production build never
+ * includes the lab pages, and shows "coming soon" instead of the editor until launch.
  */
-function labBuild(): Plugin {
-  return {
-    name: "lab-build",
-    apply: "build",
-    generateBundle() {
-      // Visiting the lab site's root goes to the list of test pages.
-      this.emitFile({ type: "asset", fileName: "_redirects", source: "/ /lab/ 302\n" });
-    },
-  };
-}
-
-const labPages = () => Object.fromEntries(readdirSync("lab").filter((f) => f.endsWith(".html")).map((f) => [f.slice(0, -5), join("lab", f)]));
+const labPages = () => ({
+  index: "index.html",
+  ...Object.fromEntries(readdirSync("lab").filter((f) => f.endsWith(".html")).map((f) => [`lab-${f.slice(0, -5)}`, join("lab", f)])),
+});
 
 export default defineConfig(({ mode }) => ({
-  plugins: [react(), modelHost(), ...(mode === "lab" ? [labBuild()] : [])],
+  plugins: [react(), modelHost()],
   server: { headers: devHeaders() },
   // Scan the lab pages too, so the dev server doesn't find their packages late and reload mid-test.
   optimizeDeps: { entries: ["index.html", "lab/*.html"], include: ["@huggingface/transformers"] },

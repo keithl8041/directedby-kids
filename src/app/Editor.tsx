@@ -173,7 +173,8 @@ export function Editor({ filmId, onClose }: { filmId: string; onClose: () => voi
           {step === "clips" ? <ClipsStep {...props} /> : null}
           {step === "cut" ? <CutStep {...props} /> : null}
           {step === "magic" ? <MagicStep {...props} /> : null}
-          {step === "premiere" ? <PremiereStep {...props} /> : null}
+          {/* Kept alive on every step, so a film being made carries on while the directors keep editing. */}
+          <div hidden={step !== "premiere"}><PremiereStep {...props} visible={step === "premiere"} /></div>
         </div>
         {/* The player stays alive on every step, so it doesn't reload when the director moves around. */}
         <div hidden={step === "clips" || step === "premiere"}>

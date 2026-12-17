@@ -19,7 +19,7 @@ type Making = { phase: "idle" } | { phase: "making"; fraction: number; stage: st
 
 const SAFE_NAME = /[^\p{L}\p{N} _-]+/gu;
 
-export function PremiereStep({ project, edit, player }: StepProps) {
+export function PremiereStep({ project, edit, player, visible }: StepProps & { visible: boolean }) {
   const [making, setMaking] = useState<Making>({ phase: "idle" });
   const handle = useRef<ExportHandle | null>(null);
   const video = useRef<HTMLVideoElement>(null);
@@ -28,11 +28,14 @@ export function PremiereStep({ project, edit, player }: StepProps) {
   const missing = project.film.shots.some((s) => isClipShot(s) && !clipRecord(s.clipId));
 
   useEffect(() => {
-    player?.pause();
-    // Films made earlier have already been offered for saving. Clear them to free the space.
+    if (visible) player?.pause();
+  }, [visible, player]);
+
+  useEffect(() => {
+    // Films made earlier in another visit have already been offered for saving. Clear them to free the space.
     void clearExports();
     return () => handle.current?.cancel();
-  }, [player]);
+  }, []);
 
   useEffect(() => {
     if (making.phase !== "making") return;

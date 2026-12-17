@@ -8,7 +8,7 @@ import {
   cameraGoneText, finishedFilesText, finishedText, formatBytes, interruptedText, noRoomText, nothingFoundText, refusedFolderText,
 } from "../import/messages.ts";
 import { mergeScans, scanDirectory, scanFiles, type ScanResult } from "../import/scan.ts";
-import { addClips, placeClip, removeClip, renameClip, type BinClip } from "../project/project.ts";
+import { MAX_CLIPS, addClips, placeClip, removeClip, renameClip, type BinClip } from "../project/project.ts";
 import type { StepProps } from "./Editor.tsx";
 import { formatLength } from "./format.ts";
 import { clipRecord, clipUrl, thumbnail } from "./media.ts";
@@ -200,6 +200,17 @@ export function ClipsStep(props: StepProps) {
           </div>
           <p className="note">Or drag clips or a whole folder onto this page.</p>
         </div>
+        <details className="field">
+          <summary>Camera not showing up?</summary>
+          <ul>
+            <li>Try another cable. Lots of cables only charge and can't send clips.</li>
+            <li>Check the camera is switched on, then try another USB port.</li>
+            <li>If the camera has a USB setting, choose “storage” or “disk”.</li>
+            <li>Or put the memory card in a card reader.</li>
+            <li>Still stuck? A grown-up can copy the clips with Image Capture (Mac) or Photos or File Explorer (Windows), then use From this laptop.</li>
+          </ul>
+        </details>
+        {project.bin.length >= MAX_CLIPS ? <p className="message warn">This film has {MAX_CLIPS} clips, which is the most it can have. Take some out to add others.</p> : null}
         {say ? <p className="message" role="status">{say}</p> : null}
         <ImportView state={state} ticked={ticked} importer={imp} onCarryOn={() => void carryOn()} />
       </section>
@@ -264,6 +275,12 @@ function ImportView({ state, ticked, importer, onCarryOn }: { state: ImportState
         </>
       ) : null}
       {state.phase === "finished" ? <p className="message" role="status">{state.origin?.kind === "camera" ? finishedText : finishedFilesText} {state.copiedCount} added to your film.</p> : null}
+      {state.phase === "finished" && state.origin?.kind === "camera" ? (
+        <p className="note">
+          For grown-ups: we never delete anything from the camera, so its card will fill up. Once you've checked the clips play here,
+          you can delete them from the camera in Finder (Mac) or File Explorer (Windows).
+        </p>
+      ) : null}
       {state.phase === "interrupted" ? (
         <p className="message warn" role="alert">
           {interruptedText(state.copiedCount)} <button type="button" onClick={onCarryOn}>Carry on</button>
@@ -286,15 +303,67 @@ function ImportView({ state, ticked, importer, onCarryOn }: { state: ImportState
             ))}
           </ul>
           {state.phase === "choosing" && copyable.length ? (
-            <p>
+            <div className="row">
+              <WatchAll candidates={copyable} />
               <button type="button" className="main" disabled={!ticked.length || !room} onClick={() => void importer?.copy()}>
                 Copy {ticked.length} {ticked.length === 1 ? "clip" : "clips"}
               </button>
-            </p>
+            </div>
           ) : null}
         </>
       ) : null}
     </div>
+  );
+}
+
+/**
+ * Plays every clip found, one after another, before anything is copied. The camera has
+ * no screen, so this is the first time the directors see what they filmed (SPEC 4.8).
+ */
+function WatchAll({ candidates }: { candidates: Candidate[] }) {
+  const [at, setAt] = useState<number | null>(null);
+  const [src, setSrc] = useState<string | null>(null);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const current = at !== null ? candidates[at] : undefined;
+  useEffect(() => {
+    if (!current) return;
+    let url = "";
+    let live = true;
+    // Read straight from the camera: reading never changes anything on it.
+    void current.source.getFile().then((f) => {
+      if (!live) return;
+      url = URL.createObjectURL(f);
+      setSrc(url);
+    }, () => setAt((n) => (n === null ? null : n + 1)));
+    return () => {
+      live = false;
+      if (url) URL.revokeObjectURL(url);
+    };
+  }, [current]);
+  useEffect(() => {
+    if (at !== null && !dialog.current?.open) dialog.current?.showModal();
+    if (at !== null && at >= candidates.length) dialog.current?.close();
+  }, [at, candidates.length]);
+  return (
+    <>
+      <button type="button" onClick={() => setAt(0)}>▶ Watch them all</button>
+      <dialog ref={dialog} onClose={() => {
+        setAt(null);
+        setSrc(null);
+      }} aria-label="Watch your clips" style={{ maxWidth: "min(900px, 95vw)" }}>
+        {current ? (
+          <>
+            <p className="status">{current.name}: {(at ?? 0) + 1} of {candidates.length}</p>
+            {src ? <video key={src} src={src} autoPlay controls style={{ width: "100%", maxHeight: "65vh", background: "#000" }}
+              onEnded={() => setAt((n) => (n === null ? null : n + 1))} onError={() => setAt((n) => (n === null ? null : n + 1))} /> : null}
+          </>
+        ) : null}
+        <p className="row">
+          <button type="button" onClick={() => setAt((n) => (n === null ? null : n + 1))}>Next clip ▶</button>
+          <button type="button" onClick={() => dialog.current?.close()}>Close</button>
+        </p>
+      </dialog>
+    </>
   );
 }
 

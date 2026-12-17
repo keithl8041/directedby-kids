@@ -38,12 +38,13 @@ Keep this list correct.
 
 - `npm run dev`: dev server with the production security headers (relaxed only for hot reload). Lab pages are at `/lab/`.
 - `npm test`: unit tests (Vitest). Builds `fake-cs8/` first if it's missing (needs ffmpeg).
-- `npm run test:e2e`: Playwright. The speech test needs `fake-speech/` (`scripts/make-speech-clip.sh`, needs espeak-ng) and the tiny model (`node scripts/fetch-models.ts --model tiny --device wasm`), and skips without them. The `site` project serves `dist/` through `wrangler dev` so `_headers` applies; the `lab` project runs the lab pages on the Vite dev server. Set `PW_CHROMIUM_PATH` to use an installed Chromium. Set `LONG_EXPORT=1` to add the 5-minute export test (about 10 minutes).
+- `npm run test:e2e`: Playwright. The speech test needs `fake-speech/` (`scripts/make-speech-clip.sh`, needs espeak-ng) and the tiny model (`node scripts/fetch-models.ts --model tiny --device wasm`), and skips without them. The `site` project serves `dist/` through `wrangler dev` so `_headers` applies; the `lab` project runs the lab pages and the `app` project runs the editor, both on the Vite dev server. Set `APP_URL=https://lab.directedby.kids` to run the `app` tests against the deployed editor. Set `PW_CHROMIUM_PATH` to use an installed Chromium. Set `LONG_EXPORT=1` to add the 5-minute export test (about 10 minutes).
 - `npm run typecheck`: strict TypeScript.
 - `npm run licences`: fails on any shipped package with a licence outside the allow list, unreviewed WebAssembly, or no row in `THIRD_PARTY.md`.
-- `npm run build`: production build to `dist/`. `lab/` is never included.
+- `npm run build`: production build to `dist/`. `lab/` is never included, and the home page shows "coming soon" instead of the editor until launch. Fails if a library sound lacks its licence details (`scripts/check-sounds.ts`).
+- `npm run sounds`: remake the sound library in `public/sounds/` from `scripts/make-sounds.ts` (needs ffmpeg).
 - `npm run deploy`: build and deploy the real site to directedby.kids with Wrangler. Needs Cloudflare access.
 - `node scripts/upload-models.ts [--skip-existing]`: upload the speech models and runtime in `models/` to the R2 model host, assets.directedby.kids. Fetch them first with `node scripts/fetch-models.ts --model all --device all`.
-- `npm run build:lab` / `npm run deploy:lab`: build the lab pages into `dist-lab/` and deploy them to lab.directedby.kids, on a separate Worker (`wrangler.lab.jsonc`).
+- `npm run build:lab` / `npm run deploy:lab`: build the editor (at `/`) and the lab pages (at `/lab/`) into `dist-lab/` and deploy them to lab.directedby.kids, on a separate Worker (`wrangler.lab.jsonc`).
 
 Security headers live in `public/_headers`. The dev server and tests read the same file.

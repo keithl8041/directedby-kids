@@ -11,6 +11,9 @@ function watchErrors(page: Page): string[] {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(`page: ${e.message}`));
   page.on("console", (m) => {
+    // On the deployed site, Cloudflare's bot check adds an inline script that our CSP blocks
+    // (docs/phase-0.md). It's Cloudflare's, not ours, so don't count it there.
+    if (process.env.APP_URL && m.text().startsWith("Executing inline script violates")) return;
     if (m.type() === "error") errors.push(`console: ${m.text()}`);
   });
   return errors;
@@ -114,5 +117,23 @@ test("Make My Movie gives a film of the right length that can be saved", async (
   expect(duration).toBeCloseTo(24, 0);
   const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("link", { name: "💾 Save my movie" }).click()]);
   expect(download.suggestedFilename()).toBe("Film 1.mp4");
+  expect(errors).toEqual([]);
+});
+
+test("clips can be watched before copying, and nothing is copied until asked", async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.goto("/");
+  await page.getByRole("button", { name: /Make a new film/ }).click();
+  await page.getByTestId("files").setInputFiles(clips);
+  await expect(page.getByRole("button", { name: "Copy 3 clips" })).toBeVisible({ timeout: 60_000 });
+  await page.getByRole("button", { name: "▶ Watch them all" }).click();
+  const dialog = page.getByRole("dialog", { name: "Watch your clips" });
+  await expect(dialog.getByText("MOV_0001.MP4: 1 of 3")).toBeVisible();
+  await expect.poll(() => dialog.locator("video").evaluate((v: HTMLVideoElement) => v.currentTime), { timeout: 10_000 }).toBeGreaterThan(0.3);
+  await dialog.getByRole("button", { name: "Next clip ▶" }).click();
+  await expect(dialog.getByText("MOV_0002.MP4: 2 of 3")).toBeVisible();
+  await dialog.getByRole("button", { name: "Close" }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.getByTestId("bin")).toHaveCount(0);
   expect(errors).toEqual([]);
 });
