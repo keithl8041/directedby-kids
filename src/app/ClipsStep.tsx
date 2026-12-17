@@ -9,6 +9,7 @@ import {
 } from "../import/messages.ts";
 import { mergeScans, scanDirectory, scanFiles, type ScanResult } from "../import/scan.ts";
 import { MAX_CLIPS, addClips, placeClip, removeClip, renameClip, type BinClip } from "../project/project.ts";
+import { CameraGuide } from "./CameraGuide.tsx";
 import type { StepProps } from "./Editor.tsx";
 import { formatLength } from "./format.ts";
 import { clipRecord, clipUrl, thumbnail } from "./media.ts";
@@ -200,6 +201,7 @@ export function ClipsStep(props: StepProps) {
           </div>
           <p className="note">Or drag clips or a whole folder onto this page.</p>
         </div>
+        <CameraGuide />
         <details className="field">
           <summary>Camera not showing up?</summary>
           <ul>

@@ -546,3 +546,47 @@ dialog::backdrop {
     animation: none !important;
   }
 }
+
+/* Camera guide */
+details summary {
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  font-weight: 700;
+  cursor: pointer;
+  color: var(--purple-dark);
+}
+
+.guide-steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+  list-style: none;
+  padding: 0;
+}
+
+.guide-steps li {
+  display: grid;
+  gap: 6px;
+  text-align: center;
+  font-weight: 600;
+}
+
+.guide-steps svg, .guide-window svg {
+  width: 100%;
+  max-height: 150px;
+}
+
+.guide-window {
+  display: grid;
+  grid-template-columns: minmax(200px, 320px) 1fr;
+  gap: 12px;
+  align-items: center;
+  margin-top: 8px;
+}
+
+@media (max-width: 700px) {
+  .guide-window {
+    grid-template-columns: 1fr;
+  }
+}

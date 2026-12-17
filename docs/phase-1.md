@@ -58,6 +58,6 @@ Everything below was run in Chrome through Playwright, on the dev server and on 
 - Mac, and Edge.
 
 **Not done:**
-- The picture guide for plugging in the camera (SPEC 4.7 step 1) needs drawings.
+- The picture guide (SPEC 4.7 step 1) is our own simple drawings, with Mac and Windows folder windows. The drive name in it ("NO NAME", "USB Drive") is a guess until the real camera arrives.
 - Thumbnails of clips before they're copied. "Watch them all" plays them instead.
 - What happens when a browser won't save the film (the damaged-profile case from phase 0). Waiting for Keith's choice.
