@@ -8,7 +8,7 @@ import { downloadBytes, modelById, type SpeechDevice } from "./models.ts";
 import { ortPath } from "./paths.ts";
 import { mixToMono, resample, WHISPER_RATE } from "./resample.ts";
 import { isHeard, loudnessNotes, windowsDb, type Loudness } from "./loudness.ts";
-import { cleanChunks, type RawChunk, type TranscriptLine } from "./transcript.ts";
+import { cleanChunks, dropLikelyMadeUp, type RawChunk, type TranscriptLine } from "./transcript.ts";
 // The runtime's own script, served from this site. Its threads start by loading this file,
 // and a worker can only load a script from its own site. Bundled into this worker instead,
 // the threads would run this worker's code and never start. Small (53 KB), so no model host.
@@ -173,7 +173,7 @@ async function transcribe(storedName: string, listen: boolean) {
   }
   const t2 = performance.now();
   const all = cleanChunks(chunks, durationSec);
-  const lines = all.filter((l) => isHeard(db, l.startSec, l.endSec));
+  const lines = dropLikelyMadeUp(all.filter((l) => isHeard(db, l.startSec, l.endSec)));
   post({
     type: "done",
     lines,

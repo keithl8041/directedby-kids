@@ -44,3 +44,24 @@ function clamp(x: number, lo: number, hi: number): number {
 function round(x: number): number {
   return Math.round(x * 100) / 100;
 }
+
+/**
+ * Phrases Whisper is known to invent over sound that isn't speech: rustling, bangs, music.
+ * Lower case, without punctuation.
+ */
+const MADE_UP = new Set([
+  "thank you", "thanks", "thank you very much", "thanks for watching", "thank you for watching",
+  "thank you so much for watching", "please subscribe", "subscribe", "bye", "bye bye", "you", "so", "okay", "oh",
+]);
+
+const bare = (text: string) => text.toLowerCase().replace(/[^\p{L}\p{N}' ]/gu, " ").replace(/\s+/g, " ").trim();
+
+/**
+ * Drops a clip's only line when it's one of Whisper's usual inventions. A real
+ * "Thank you" alongside other talking is kept; one on its own is too likely to be made up.
+ */
+export function dropLikelyMadeUp(lines: TranscriptLine[]): TranscriptLine[] {
+  const [only] = lines;
+  if (lines.length === 1 && only && MADE_UP.has(bare(only.text))) return [];
+  return lines;
+}

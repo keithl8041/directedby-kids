@@ -9,7 +9,8 @@ import { STILLS } from "./config.ts";
 import type { ClipSound } from "./prompt.ts";
 import { StillsMaker } from "./stills.ts";
 
-export const ANALYSIS_VERSION = 1;
+// Raise when analysis changes, so clips are looked at again.
+export const ANALYSIS_VERSION = 2;
 
 export type ClipAnalysis = {
   clipId: string;

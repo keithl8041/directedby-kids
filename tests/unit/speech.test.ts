@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { mixToMono, resample } from "../../src/speech/resample.ts";
-import { cleanChunks } from "../../src/speech/transcript.ts";
+import { cleanChunks, dropLikelyMadeUp } from "../../src/speech/transcript.ts";
 
 const tone = (hz: number, rate: number, seconds: number) =>
   Float32Array.from({ length: Math.round(rate * seconds) }, (_, i) => Math.sin((2 * Math.PI * hz * i) / rate));
@@ -96,5 +96,20 @@ describe("cleanChunks", () => {
     const [line] = cleanChunks([chunk(0, 1, "a".repeat(1000))], 5);
     expect(line?.text).toHaveLength(300);
     expect(line?.text.endsWith("…")).toBe(true);
+  });
+});
+
+describe("dropLikelyMadeUp", () => {
+  const line = (text: string) => ({ startSec: 0, endSec: 5, text });
+
+  it("drops Whisper's usual invention when it's all a clip has", () => {
+    expect(dropLikelyMadeUp([line("Thank you.")])).toEqual([]);
+    expect(dropLikelyMadeUp([line("Thanks for watching!")])).toEqual([]);
+  });
+
+  it("keeps it alongside other talking, and keeps any other single line", () => {
+    const talk = [line("Look at the bread!"), line("Thank you.")];
+    expect(dropLikelyMadeUp(talk)).toEqual(talk);
+    expect(dropLikelyMadeUp([line("Thank you, Grandma!")])).toHaveLength(1);
   });
 });

@@ -64,3 +64,38 @@ Everything below was run in Chrome through Playwright, on the dev server and on 
 - What happens when a browser won't save the film (the damaged-profile case from phase 0). Waiting for Keith's choice.
 
 **CI:** green on 2026-12-17 (18 browser tests in 6.9 minutes on Linux). It had been red since `b49c95e` in phase 0, because the "not enough room" test relied on a Chrome quota override that doesn't work in Linux CI. Only local runs were being checked, so this went unnoticed for a day. The test now fakes the storage numbers in the page.
+
+## AI first (Keith's change of direction, 2026-12-17)
+
+Keith: the manual editor is too much work up front. The product is AI-first: children bring clips and type what the film is about, the AI makes a finished first cut, and then they change anything. Plan: `C:\Users\keith\.claude\plans\deep-petting-spindle.md`. Keith's choices: listen to speech from the start; with no story, the AI picks one; Sonnet 5.5 by default.
+
+### Iteration 1: built
+
+- **Flow:** My films → 1. Clips → 2. Story → 3. Change it → 4. Premiere. Cut and Magic are now tabs inside Change it.
+- **For grown-ups: the AI helper.** Says what is sent, to whom, and who pays. The key is checked, then held in memory. "Remember on this laptop" is unticked by default. Forget key. A spending limit per film ($1 by default), kept outside the film so Undo can't reset it.
+- **Make my film** (`src/ai/makeFilm.ts`):
+  - Stills come from each clip. Loudness is measured in quarter seconds. Speech is transcribed only after the children agree to the one-off download (101.6 MB for small.en here). Each clip's results are cached, and the cache is versioned.
+  - The AI sees short clip IDs (c1, c2…), the story, the stills, timed speech, and loud and quiet moments. It never sees file names, directors' names or video.
+  - It answers with a plan that is checked by `validatePlan`, then turned into an ordinary film by `applyPlan` (`src/ai/apply.ts`).
+- **The AI's film** plays straight away with its story summary, the reason for each part, and the clips it left out. **Use this film** is one undo step. **Try again** and **Change my story** change nothing until used. Change it shows the AI's reason for each part and a **Not used** tray.
+- **No key:** "Make it myself" goes straight to Change it with the clips in order.
+- **Silence:** Whisper invents "Thank you." over clips with no talking. Two rules now drop it:
+  - Lines at the clip's background level are dropped.
+  - A clip's only line is dropped when it's one of Whisper's usual inventions.
+  On Keith's 10 phone clips, all 6 silent clips now say "no talking", and every real line is kept.
+
+**Tested:**
+- Unit tests: `applyPlan`, loudness and the silence rules, and the catalog matching the app.
+- Browser tests (`tests/e2e/app-ai.spec.ts`) use a stand-in for Claude. They cover setup, the story, Make my film, the review, Use, Undo and Redo, changing a part, the film's length, and no key. They also check what was sent: the story, stills, sound notes and short IDs, with the key only in Anthropic's auth header, and no file names, directors' names or video. A listening test checks that speech goes as text.
+- All of these also passed against the deployed lab site, including the speech model loading from the model host.
+- Keith's clips through the whole analysis, in real Chrome, with the stand-in answering: 13.6 s for 10 clips (85 s of video, model already cached), a 0.5 MB request with 22 stills.
+
+**Not tested yet:**
+- A real Claude answer through the new flow. That needs Keith's key on the setup screen.
+- Whether the cut is any good. That's Keith's judgement, then the children's.
+
+### Proposed SPEC changes (for Keith)
+
+1. **Section 3, the flow:** Clips → Story (typed, optional) → the AI's first cut, offered to keep → Change it (cut, look, words, sound) → Premiere. Without a key, Story offers Make it myself.
+2. **Section 10, build order:** phase 1 becomes "AI first cut, then change anything". It covers the work in this document plus the AI setup, Make my film and the review. Phase 2 becomes "directing the AI": notes, the Funnier, Scarier, Faster, Shorter and Clearer story buttons, locking hand-made changes, Use some of it, and Go film more. The narrator stays in phase 3.
+3. **Section 4.4:** the sound list is `src/sounds/manifest.json` (above).
