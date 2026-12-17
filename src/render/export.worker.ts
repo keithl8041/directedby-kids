@@ -44,20 +44,31 @@ async function run(req: ExportRequest) {
 
   if (!hasRoom(bytesNeeded(plan.durationSec, width, height), await navigator.storage.estimate().catch(() => ({})))) throw new NoRoom();
   const exportsDir = await (await navigator.storage.getDirectory()).getDirectoryHandle("exports", { create: true });
-  const file = await (await exportsDir.getFileHandle(req.outputName, { create: true })).createWritable();
-  // Records each write, so a storage error can say what was being written (Keith saw one with 10 GB free).
+  // A sync access handle writes straight into the file. createWritable() writes a hidden copy
+  // and sends each piece through the browser's blob store, and Keith's Chrome refused a write
+  // that way at 80 MB with 10 GB free.
+  const handle = await (await exportsDir.getFileHandle(req.outputName, { create: true })).createSyncAccessHandle();
+  handle.truncate(0);
+  // Records each write, so a storage error can say what was being written.
   const writes = { count: 0, bytes: 0, end: 0, last: "" };
-  const writer = file.getWriter();
   const writable = new WritableStream<StreamTargetChunk>({
-    async write(chunk) {
+    write(chunk) {
       writes.count++;
       writes.last = `${chunk.data.byteLength} bytes at ${chunk.position}`;
-      await writer.write({ type: "write", data: chunk.data, position: chunk.position });
-      writes.bytes += chunk.data.byteLength;
-      writes.end = Math.max(writes.end, chunk.position + chunk.data.byteLength);
+      let done = 0;
+      while (done < chunk.data.byteLength) {
+        const n = handle.write(chunk.data.subarray(done), { at: chunk.position + done });
+        if (n <= 0) throw new DOMException("Nothing was written.", "QuotaExceededError");
+        done += n;
+      }
+      writes.bytes += done;
+      writes.end = Math.max(writes.end, chunk.position + done);
     },
-    close: () => writer.close(),
-    abort: (reason) => writer.abort(reason),
+    close() {
+      handle.flush();
+      handle.close();
+    },
+    abort: () => handle.close(),
   });
   const output = new Output({ format: new Mp4OutputFormat({ fastStart: false }), target: new StreamTarget(writable, { chunked: true }) });
 
@@ -134,6 +145,11 @@ async function run(req: ExportRequest) {
     lap("audioMs");
   } catch (e) {
     await output.cancel().catch(() => undefined);
+    try {
+      handle.close();
+    } catch {
+      // already closed
+    }
     await exportsDir.removeEntry(req.outputName).catch(() => undefined);
     if (!isQuotaError(e)) throw e;
     const est = await navigator.storage.estimate().catch(() => ({ quota: undefined, usage: undefined }));

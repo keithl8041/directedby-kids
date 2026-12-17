@@ -8,8 +8,8 @@ const BYTES_PER_SECOND_1080P = 2_000_000;
 const MARGIN = 50_000_000;
 
 /**
- * Space an export needs. Chrome writes to a copy of the file and swaps it in at the end,
- * so for a moment the film takes up twice its size.
+ * Space an export needs: the film twice over, so a film that runs larger than expected
+ * still fits, plus a margin.
  */
 export function bytesNeeded(durationSec: number, width: number, height: number): number {
   const film = durationSec * BYTES_PER_SECOND_1080P * ((width * height) / (1920 * 1080));

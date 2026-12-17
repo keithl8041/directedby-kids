@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { bytesNeeded, hasRoom, isQuotaError } from "../../src/render/space.ts";
 
 describe("room for an export", () => {
-  it("allows for the film twice over, because Chrome writes a copy first", () => {
+  it("allows for the film twice over", () => {
     // 5 minutes at 1080p measured 207 MB in phase 0.
     expect(bytesNeeded(300, 1920, 1080)).toBeGreaterThan(2 * 207_000_000);
   });
