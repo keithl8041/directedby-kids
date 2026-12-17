@@ -193,12 +193,16 @@ test("says plainly when there isn't room, and clears old films", async ({ page }
   });
   expect(left).not.toContain("exports");
 
-  // Shrink this site's storage to what it already uses, as on a nearly full laptop.
-  const cdp = await page.context().newCDPSession(page);
-  const { usage } = await page.evaluate(() => navigator.storage.estimate());
-  await cdp.send("Storage.overrideQuotaForOrigin", { origin: new URL(page.url()).origin, quotaSize: (usage ?? 0) + 1_000_000 });
+  // Make the browser report a nearly full laptop: 1 MB free. (Chrome's own quota override
+  // works on Windows but not in Linux CI, so the page's answer is replaced instead.)
+  await page.evaluate(() => {
+    const real = navigator.storage.estimate.bind(navigator.storage);
+    navigator.storage.estimate = async () => {
+      const { usage = 0 } = await real();
+      return { usage, quota: usage + 1_000_000 };
+    };
+  });
   await page.getByRole("button", { name: "Make My Movie" }).click();
   await expect(page.locator("body")).toHaveAttribute("data-phase", "error", { timeout: 60_000 });
   await expect(page.locator("#status")).toHaveText("There isn't enough room on this laptop to save your movie. Delete some files you don't need, then try again.");
-  await cdp.send("Storage.overrideQuotaForOrigin", { origin: new URL(page.url()).origin });
 });
