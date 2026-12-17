@@ -95,7 +95,7 @@ Still to do: Keith's noisy clip of children.
 
 ## Keith does
 
-- [ ] Put your full legal name in `LICENSE`
+- [x] Put your full legal name in `LICENSE`
 - [x] Connect the repo and `directedby.kids` to Cloudflare
 - [ ] Turn off Cloudflare's bot check for directedby.kids (Security, Bots), so no script is added to our pages
 - [ ] Decide whether to turn on R2 for the model host, `assets.directedby.kids`

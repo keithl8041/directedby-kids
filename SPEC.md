@@ -407,7 +407,6 @@ Narrator voice first, then remaining filters and sounds, project backup, privacy
 
 ## 13. Still open
 
-1. Copyright holder's full legal name for `LICENSE`.
-2. Real CS-8 files, once the camera arrives. Until then, the fake card's folder layout and file names are guesses.
-3. Whether directors see a simpler interface at 7 than at 11. Assumed no.
-4. Contact address for reports, required before launch (section 8).
+1. Real CS-8 files, once the camera arrives. Until then, the fake card's folder layout and file names are guesses.
+2. Whether directors see a simpler interface at 7 than at 11. Assumed no.
+3. Contact address for reports, required before launch (section 8).
