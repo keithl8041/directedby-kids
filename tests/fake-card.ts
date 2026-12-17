@@ -8,9 +8,21 @@ import { fileURLToPath } from "node:url";
 export const repoRoot = fileURLToPath(new URL("..", import.meta.url));
 export const fakeCard = join(repoRoot, "fake-cs8");
 
+/**
+ * On Windows, "bash" on the PATH is often WSL's, which can't see Windows ffmpeg.
+ * Use the bash that comes with Git for Windows instead.
+ */
+function bash(): string {
+  if (process.platform !== "win32") return "bash";
+  const gitCore = execFileSync("git", ["--exec-path"], { encoding: "utf8" }).trim(); // .../Git/mingw64/libexec/git-core
+  const gitBash = join(gitCore, "..", "..", "..", "bin", "bash.exe");
+  if (!existsSync(gitBash)) throw new Error("Can't find Git Bash. Install Git for Windows, or run scripts/make-fake-camera.sh yourself.");
+  return gitBash;
+}
+
 export function ensureFakeCard(): string {
   if (!existsSync(fakeCard)) {
-    execFileSync("bash", [join(repoRoot, "scripts/make-fake-camera.sh"), fakeCard], { stdio: "inherit" });
+    execFileSync(bash(), [join(repoRoot, "scripts/make-fake-camera.sh"), fakeCard], { stdio: "inherit" });
   }
   return fakeCard;
 }
