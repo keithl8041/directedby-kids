@@ -4,7 +4,7 @@ A browser-only movie maker for children aged 7 to 11, at directedby.kids. `SPEC.
 
 ## Where we are
 
-Phase 0. Work only from `docs/phase-0.md`. Don't start phase 1 until Keith has seen the results and said go.
+Phase 1, the editor without AI. Work from `docs/phase-1.md`. Phase 0's results are in `docs/phase-0.md`. Don't start phase 2 until Keith has seen phase 1 and said go.
 
 ## Rules that can't be traded away
 
