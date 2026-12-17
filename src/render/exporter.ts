@@ -6,7 +6,8 @@ import { NO_ROOM } from "./space.ts";
 
 /** The film didn't fit. Its message is plain words, ready to show as it is. */
 export class NoRoomError extends Error {
-  constructor() {
+  /** What the browser said and what was being written, for whoever is fixing it. Never shown to directors. */
+  constructor(readonly detail = "") {
     super(NO_ROOM);
     this.name = "NoRoomError";
   }
@@ -41,7 +42,7 @@ export function exportFilm(
         const m = e.data;
         if (m.type === "progress") onProgress(m.frame / m.frameCount, "Making the film");
         else if (m.type === "done") resolve(m.report);
-        else reject(m.noRoom ? new NoRoomError() : new Error(m.message));
+        else reject(m.noRoom ? new NoRoomError(m.detail) : new Error(m.message));
       };
       worker.onerror = (e) => reject(new Error(e.message));
       worker.postMessage(req, channels.map((c) => c.buffer));

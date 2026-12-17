@@ -3,7 +3,7 @@
 // straight to private storage, so a long film doesn't have to fit in memory.
 import {
   ALL_FORMATS, AudioSample, AudioSampleSource, BlobSource, CanvasSource, Input, Mp4OutputFormat, Output,
-  QUALITY_HIGH, StreamTarget, VideoSampleSink, getFirstEncodableAudioCodec, getFirstEncodableVideoCodec,
+  QUALITY_HIGH, StreamTarget, type StreamTargetChunk, VideoSampleSink, getFirstEncodableAudioCodec, getFirstEncodableVideoCodec,
 } from "mediabunny";
 import { FPS, OUTPUT_SIZE, filterFor, sourceTimeForFrame, timeline } from "../film/film.ts";
 import { NO_ROOM, bytesNeeded, hasRoom, isQuotaError } from "./space.ts";
@@ -21,7 +21,7 @@ async function storedFile(storedName: string): Promise<File> {
 }
 
 class NoRoom extends Error {
-  constructor() {
+  constructor(readonly detail = "") {
     super(NO_ROOM);
   }
 }
@@ -44,7 +44,21 @@ async function run(req: ExportRequest) {
 
   if (!hasRoom(bytesNeeded(plan.durationSec, width, height), await navigator.storage.estimate().catch(() => ({})))) throw new NoRoom();
   const exportsDir = await (await navigator.storage.getDirectory()).getDirectoryHandle("exports", { create: true });
-  const writable = await (await exportsDir.getFileHandle(req.outputName, { create: true })).createWritable();
+  const file = await (await exportsDir.getFileHandle(req.outputName, { create: true })).createWritable();
+  // Records each write, so a storage error can say what was being written (Keith saw one with 10 GB free).
+  const writes = { count: 0, bytes: 0, end: 0, last: "" };
+  const writer = file.getWriter();
+  const writable = new WritableStream<StreamTargetChunk>({
+    async write(chunk) {
+      writes.count++;
+      writes.last = `${chunk.data.byteLength} bytes at ${chunk.position}`;
+      await writer.write({ type: "write", data: chunk.data, position: chunk.position });
+      writes.bytes += chunk.data.byteLength;
+      writes.end = Math.max(writes.end, chunk.position + chunk.data.byteLength);
+    },
+    close: () => writer.close(),
+    abort: (reason) => writer.abort(reason),
+  });
   const output = new Output({ format: new Mp4OutputFormat({ fastStart: false }), target: new StreamTarget(writable, { chunked: true }) });
 
   const canvas = new OffscreenCanvas(width, height);
@@ -121,7 +135,12 @@ async function run(req: ExportRequest) {
   } catch (e) {
     await output.cancel().catch(() => undefined);
     await exportsDir.removeEntry(req.outputName).catch(() => undefined);
-    throw isQuotaError(e) ? new NoRoom() : e;
+    if (!isQuotaError(e)) throw e;
+    const est = await navigator.storage.estimate().catch(() => ({ quota: undefined, usage: undefined }));
+    throw new NoRoom(
+      `${e instanceof Error ? e.message : String(e)} After ${writes.count} writes (${writes.bytes} bytes, file end ${writes.end}); failed on ${writes.last}. ` +
+        `Film ${plan.durationSec.toFixed(1)} s at ${width}×${height}. Quota ${est.quota}, used ${est.usage}.`,
+    );
   }
 
   post({
@@ -137,6 +156,6 @@ async function run(req: ExportRequest) {
 
 scope.onmessage = (event: MessageEvent<ExportRequest>) => {
   run(event.data).catch((e: unknown) =>
-    post({ type: "error", message: e instanceof Error ? e.message : String(e), noRoom: e instanceof NoRoom || isQuotaError(e) }),
+    post({ type: "error", message: e instanceof Error ? e.message : String(e), noRoom: e instanceof NoRoom || isQuotaError(e), detail: e instanceof NoRoom ? e.detail : "" }),
   );
 };

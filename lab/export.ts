@@ -138,6 +138,7 @@ async function guard(fn: () => Promise<unknown>) {
   for (const b of buttons) b.disabled = true;
   cancelBtn.hidden = false;
   document.body.dataset.phase = "exporting";
+  document.getElementById("error-detail")?.remove();
   try {
     await fn();
     statusEl.textContent = "Done.";
@@ -145,6 +146,14 @@ async function guard(fn: () => Promise<unknown>) {
   } catch (e) {
     statusEl.textContent =
       e instanceof DOMException && e.name === "AbortError" ? "Stopped." : e instanceof NoRoomError ? e.message : `Something went wrong: ${e instanceof Error ? e.message : String(e)}`;
+    // Lab only: the details behind a storage error, to copy into a bug report.
+    if (e instanceof NoRoomError && e.detail) {
+      const detail = document.createElement("pre");
+      detail.id = "error-detail";
+      detail.textContent = `Details: ${e.detail}
+Clips: ${clips.map((c) => `${c.originalName} ${c.width}×${c.height} ${c.durationSec.toFixed(1)} s`).join("; ")}`;
+      statusEl.after(detail);
+    }
     document.body.dataset.phase = "error";
   } finally {
     for (const b of buttons) b.disabled = clips.length === 0;

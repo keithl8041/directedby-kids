@@ -32,4 +32,4 @@ export type ExportReport = {
 export type ExportMessage =
   | { type: "progress"; frame: number; frameCount: number }
   | { type: "done"; report: ExportReport }
-  | { type: "error"; message: string; noRoom?: boolean };
+  | { type: "error"; message: string; noRoom?: boolean; detail?: string };
