@@ -41,6 +41,8 @@ Join the normal fake clips into one film with one WebGL filter, and export an MP
 
 **AAC.** Chromium on Linux has no AAC encoder, so the page falls back to Opus inside the MP4 and says so. Chrome on Mac and Windows should have AAC; check it there. Mediabunny's AAC add-on is labelled MPL-2.0 but is built from libavcodec, which is LGPL, so I left it out (rule 7).
 
+**Storage.** The film is written to the browser's private storage through a sync access handle in the worker. Before starting, the export checks there's room, and if there isn't it says so in plain words. It also clears old films when the page opens. On 2026-12-17, Keith's normal Chrome 158 profile refused to grow a film past 48 to 80 MB, although Chrome reported 10.7 GB free and the disk had 39 GB free. It failed the same way with `createWritable` and with a sync access handle. Clearing the site's data and turning off extensions didn't help. Incognito and a new profile worked, and so did ten portrait phone-like clips in a clean Chrome 158 profile here. So the old profile's storage is damaged, and our code isn't at fault. A child's laptop could get into the same state. Phase 1 should decide what happens then: keep short films in memory, or save straight to a file the child picks (SPEC 4.6). The lab page shows the write details when storage fails.
+
 ### 4. AI plan
 Pull stills from the clips in `private-clips/`, and call Claude straight from the browser using a key typed into the page. Return the `EditPlan` from SPEC 5.6 and validate it.
 
@@ -135,8 +137,8 @@ This is a draft. It can't be final until Keith has done the USB stick tests, tri
 - **Deploy.** It's an assets-only Worker with the full security headers and cross-origin isolation, live at directedby.kids, with the lab on lab.directedby.kids.
 
 **What didn't, or isn't proven**
-- Cloudflare adds a bot-check script to every page. The CSP blocks it, but the setting should be turned off (rule 6).
-- There's no model host yet. R2 isn't turned on, so speech only works on the dev server. The speech runtime alone (27 MB) is over the Workers 25 MiB file limit, so R2 is needed whatever happens, as SPEC 7 already expects.
+- Cloudflare adds a bot-check script to every page. The CSP blocks it, but the setting should be turned off (rule 6). Bot Fight Mode is off, but on 2026-12-17 the script was still there 10 minutes later. JavaScript detections must be off too.
+- A damaged Chrome profile can refuse to save a film even with plenty of space free (see step 3, Storage). Phase 1 needs a fallback.
 - Every number comes from a fast desktop or a Linux server. Nothing yet comes from a typical school laptop, which matters most for speech and export times.
 
 **Changes to SPEC.md** (Keith agreed to all 5 on 2026-12-17; made, except the `main` branch and `www` points in 4)
