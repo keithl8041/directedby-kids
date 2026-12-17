@@ -16,7 +16,8 @@ export function cleanChunks(chunks: RawChunk[], durationSec: number): Transcript
   for (const c of chunks) {
     if (SOUND_LABEL.test(c.text)) continue;
     let text = c.text.replace(INLINE_LABEL, " ").replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim();
-    if (!text) continue;
+    // On a clip with no talking Whisper often returns just "." Lines without a letter or digit aren't speech.
+    if (!/[\p{L}\p{N}]/u.test(text)) continue;
     if (text.length > MAX_LINE) text = `${text.slice(0, MAX_LINE - 1)}…`;
     const previous = lines.at(-1);
     // Whisper sometimes jumps back in time, often to repeat itself. Drop repeats of earlier

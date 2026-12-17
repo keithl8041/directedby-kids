@@ -84,7 +84,7 @@ WebGPU works. It makes small.en about three times faster but doesn't help the ti
 
 Tests: `tests/unit/speech.test.ts` covers resampling and transcript clean-up. `tests/e2e/lab-speech.spec.ts` runs the tiny model on the clip and checks threads are used, most words are heard, "found him" is found near the right time, clicking a line moves the video, and nothing goes to another site. CI makes the clip (espeak-ng) and fetches the tiny model, so it runs there too.
 
-Still to do: Keith's noisy clip of children.
+Keith's phone clips were tried on 2026-12-17; see Results.
 
 ### Deployed
 
@@ -121,7 +121,7 @@ Automated tests can't cover the USB steps. They are the main thing only a person
 | Sync at start, middle and end | | | Automated: yes | Every flash and beep matched; worst gap 0 ms in all four shapes and the 5-minute film. |
 | 5-minute export: time and memory | | Yes | Linux and Windows: yes | 16:9, 51 shots, 9,000 frames: 610 s (encode 461 s, render 143 s) with software WebGL and encoding. Peak memory across all Chromium processes 1.95 GB; page heap 16 MB. File 207 MB. Windows (Keith's desktop, Ryzen 7 9800X3D, RTX 5080), 2026-12-17: Chrome 158 took 23 s (encode 20 s) with 1.56 GB peak memory; Playwright's Chromium took 259 s (encode 195 s) with 1.86 GB, because it encodes in software. Sync within 9 ms in both. A school laptop will be slower; still to measure. |
 | AI plan, 5 runs: valid count and cost | | Yes | Sonnet: yes | `claude-sonnet-5-5`, Keith's 10 phone clips, 2026-12-17: 5 of 5 plans valid on the first attempt. 7,586 input and 1,025 to 1,198 output tokens per run, $0.025 to $0.027 a run ($0.131 for all 5), 8.6 to 10.5 s. One run needed one repair (the story summary was shortened or cleaned). Haiku not yet compared. |
-| Transcript useful? | | | | Fake clip: yes with base or small, on Linux and Windows, processor or graphics card. Needs Keith's real clip. |
+| Transcript useful? | | Yes | Yes, with a catch | Fake clip: yes with base or small, on Linux and Windows, processor or graphics card. Keith's 10 phone clips (Pixel, 5 to 15 s, Chrome 158, 2026-12-17): where people talk, small on the graphics card got nearly every word and split lines sensibly. Base on the processor was close but misheard a few words. Each clip took under 1 s to listen to, and the models loaded in 1 to 2 s from the browser's cache. **The catch:** on the 6 clips with no talking, Whisper made up text, "." or "Thank you." Lines with no words are now dropped. "Thank you." can't be dropped by its text alone, so phase 1 needs a check for whether anyone is talking, such as a voice detector or Whisper's no-speech score. Transcripts aren't kept in the repo. |
 
 **Finish by** writing a short summary: what worked, what didn't, and which parts of `SPEC.md` should change. Then stop and wait for Keith.
 

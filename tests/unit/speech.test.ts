@@ -58,6 +58,10 @@ describe("cleanChunks", () => {
     expect(lines).toEqual([{ startSec: 1, endSec: 2.5, text: "Hello there." }]);
   });
 
+  it("drops lines with no words, which Whisper gives for clips with no talking", () => {
+    expect(cleanChunks([chunk(0, 7, " ."), chunk(7, 8, "..."), chunk(8, 9, " Ça va? ")], 10)).toEqual([{ startSec: 8, endSec: 9, text: "Ça va?" }]);
+  });
+
   it("strips labels inside a line and tidies spaces", () => {
     expect(cleanChunks([chunk(0, 1, "  Look [laughs]   at   this ")], 5)[0]?.text).toBe("Look at this");
   });
