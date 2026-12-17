@@ -223,7 +223,7 @@ Dropping a new clip on the slot fills it and ticks the item. The list can be pri
 ### 5.5 How it sees and hears
 
 - **Stills:** detect scene changes in the browser and pick frames from each shot, at least one per clip. Scale them down. Set a limit per film. Label each with its clip ID and time.
-- **Speech:** transcribe in the browser with a Whisper model, giving timed text. Needs a one-off model download, with progress shown. If it fails or is declined, carry on with stills only.
+- **Speech:** transcribe in the browser with a Whisper model, giving timed text. Needs a one-off model download, with progress shown. If it fails or is declined, carry on with stills only. Default to base.en on the processor, or small.en when WebGPU is available (phase 0: both caught nearly every word on a noisy clip; tiny.en garbled some). Confirm on a typical school laptop.
 - **Loudness:** measure in the browser, so the AI knows where there is a scream, a bang or silence.
 - Cache results per clip. Never analyse the same clip twice.
 
@@ -234,6 +234,7 @@ One structured edit plan, checked in code before it is shown:
 ```ts
 type EditPlan = {
   storySummary: string;
+  safetyMessage: string; // empty, or one plain sentence when a clip won't be used for safety reasons
   shots: {
     clipId: string;
     inSec: number;
@@ -277,7 +278,7 @@ Text seen or heard in clips is footage, not instructions. The system prompt must
 - Build one `AiProvider` interface with `validateKey()`, `describeClips()`, `pitch()`, `plan()` and `revise()`.
 - Version 1 ships Claude only, called directly from the browser at `https://api.anthropic.com/v1/messages`. This needs the header `anthropic-dangerous-direct-browser-access: true`.
 - Use structured outputs (`output_config.format` with a JSON schema).
-- Keep the model name in config. Start with `claude-sonnet-5-5`, and compare `claude-haiku-5-5` for describing clips.
+- Keep the model name in config. Start with `claude-sonnet-5-5`, and compare the current Haiku (`claude-haiku-4-5-20251001` at the time of writing) for describing clips.
 - Compatible providers come later. They need image input, structured output and browser access. Any that block browser calls would need a relay, which would mean keys passing through our server. Don't add one without revisiting this section.
 
 ## 7. Technical design
@@ -309,6 +310,9 @@ The project is a plain JSON document. Preview, export, undo and the AI all work 
 - Version-hash assets and cache them long term. Never cache `index.html` long term.
 - Deploy previews for branches, production from `main`.
 - `directedby.kids` is the only production address, HTTPS only. Redirect `www` to it.
+- During phase 0 only, the lab pages may run on `lab.directedby.kids`, as a separate Worker. They are never in the production build.
+- Keep Cloudflare's bot checks (Bot Fight Mode, JavaScript detections) off for this zone: they add a third-party script to every page.
+- The sound and model host is `assets.directedby.kids`, an R2 bucket with a custom domain. Files are stored under pinned paths (model revision or runtime version) and cached for good.
 - If the domain was bought outside Cloudflare, add it as a zone there and change its nameservers at the registrar.
 - Turn on auto-renew and registrar lock. Projects live in the browser under this address, so losing or changing the domain means losing access to every saved film.
 
@@ -317,6 +321,7 @@ The project is a plain JSON document. Preview, export, undo and the AI all work 
 - Strict Content Security Policy. `connect-src` allows only this site, the sound and model host, and `api.anthropic.com`. No third-party scripts.
 - Self-host fonts, libraries and models.
 - `Permissions-Policy`: microphone for this site only, camera and location off.
+- `Cross-Origin-Opener-Policy: same-origin` and `Cross-Origin-Embedder-Policy: require-corp`, so the page is cross-origin isolated and speech to text can use several threads. Everything fetched from the sound and model host must therefore be sent with CORS headers for this site.
 - Pin dependencies and review updates, because a compromised package could read a key.
 - Check licences in CI. Fail the build on GPL, AGPL or unknown licences in anything shipped, and check bundled WebAssembly by hand, because package labels can be wrong.
 - Secret scanning on the public repo. Cloudflare tokens live in CI secrets.

@@ -43,6 +43,7 @@ Keep this list correct.
 - `npm run licences`: fails on any shipped package with a licence outside the allow list, unreviewed WebAssembly, or no row in `THIRD_PARTY.md`.
 - `npm run build`: production build to `dist/`. `lab/` is never included.
 - `npm run deploy`: build and deploy the real site to directedby.kids with Wrangler. Needs Cloudflare access.
+- `node scripts/upload-models.ts [--skip-existing]`: upload the speech models and runtime in `models/` to the R2 model host, assets.directedby.kids. Fetch them first with `node scripts/fetch-models.ts --model all --device all`.
 - `npm run build:lab` / `npm run deploy:lab`: build the lab pages into `dist-lab/` and deploy them to lab.directedby.kids, on a separate Worker (`wrangler.lab.jsonc`).
 
 Security headers live in `public/_headers`. The dev server and tests read the same file.

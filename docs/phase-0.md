@@ -44,11 +44,11 @@ Join the normal fake clips into one film with one WebGL filter, and export an MP
 ### 4. AI plan
 Pull stills from the clips in `private-clips/`, and call Claude straight from the browser using a key typed into the page. Return the `EditPlan` from SPEC 5.6 and validate it.
 
-**Pass:** five runs give five plans that are valid after the repair rules. Record tokens and cost per run for `claude-sonnet-5-5` and `claude-haiku-5-5`. Confirm the key goes nowhere except `api.anthropic.com`.
+**Pass:** five runs give five plans that are valid after the repair rules. Record tokens and cost per run for `claude-sonnet-5-5` and `claude-haiku-4-5-20251001` (SPEC 6: `claude-haiku-5-5` doesn't exist). Confirm the key goes nowhere except `api.anthropic.com`.
 
 **Built.** The test page is `/lab/ai.html`. Import clips first on `/lab/import.html`; to use `private-clips/`, choose that folder with **From my laptop**. The page makes up to 3 stills per clip (40 per film, 512 px), shows them before anything is sent, and lets you remove any. The key lives only in the password box and is cleared by **Forget key**. Plans are checked and repaired by `src/ai/editPlan.ts`. Each run shows tokens and cost. `tests/e2e/lab-ai.spec.ts` uses a stand-in for the API and checks that every request goes to `api.anthropic.com` and that the key is in no other request, no URL, and not in local storage, session storage or cookies. It does not yet check IndexedDB. Real runs need Keith's key.
 
-I added one field to the plan, `safetyMessage`, so Claude can say plainly when it won't use a clip. SPEC 5.6 should gain it, or I will take it out.
+I added one field to the plan, `safetyMessage`, so Claude can say plainly when it won't use a clip. Keith agreed, and SPEC 5.6 now has it.
 
 ### 5. Speech to text
 Transcribe a noisy clip of children talking, with the model running in a worker.
@@ -88,7 +88,9 @@ Still to do: Keith's noisy clip of children.
 
 - **https://directedby.kids** is the real site's build: a "coming soon" page with a link to the test pages. Deploy with `npm run deploy`.
 - **https://lab.directedby.kids** has the lab pages, on their own Worker (`wrangler.lab.jsonc`), so the real build still never contains them. Deploy with `npm run deploy:lab`.
-- The speech page can't run there yet. Its models and runtime need the model host, `assets.directedby.kids`, which needs R2 turned on in the Cloudflare dashboard. The runtime is 27 MB, over the 25 MiB Workers asset limit, so the lab build leaves it out.
+- The model host is **https://assets.directedby.kids**: an R2 bucket, `directedby-kids-assets`, with CORS for directedby.kids and lab.directedby.kids only (`scripts/r2-cors.json`). Upload with `node scripts/upload-models.ts`, which checks every file's SHA-256 first. All three models for both devices plus the runtime WebAssembly come to 1.1 GB.
+- Speech works on the lab site. In real Chrome on Keith's desktop on 2026-12-17, with a first download from the host: tiny on the processor loaded in 6.6 s and listened in 1.0 s; base on the processor, 10.1 s and 1.6 s; small on the graphics card, 49.7 s and 2.2 s. The transcripts matched the dev server's. Every request went to lab.directedby.kids or assets.directedby.kids.
+- The runtime's own script (53 KB) is served from the site itself. Its threads start by loading it, and a worker can only load a script from its own site. When it was bundled into the speech worker, the threads ran the worker's code instead and model loading hung with no error.
 - Cloudflare adds a bot-check script to every page. Our CSP blocks it, so it never runs, but each page logs an error. Turn it off in the dashboard: directedby.kids, Security, Bots.
 
 ## Keith does
@@ -137,7 +139,7 @@ This is a draft. It can't be final until Keith has done the USB stick tests, tri
 - There's no model host yet. R2 isn't turned on, so speech only works on the dev server. The speech runtime alone (27 MB) is over the Workers 25 MiB file limit, so R2 is needed whatever happens, as SPEC 7 already expects.
 - Every number comes from a fast desktop or a Linux server. Nothing yet comes from a typical school laptop, which matters most for speech and export times.
 
-**Proposed changes to SPEC.md**
+**Changes to SPEC.md** (Keith agreed to all 5 on 2026-12-17; made, except the `main` branch and `www` points in 4)
 1. **5.6:** add `safetyMessage` (a plain sentence when Claude won't use a clip), or drop it from the code.
 2. **5.x model names:** `claude-haiku-5-5` doesn't exist. Compare against `claude-haiku-4-5-20251001`, or whichever Haiku is current when phase 1 starts.
 3. **7, Security:** add `Cross-Origin-Opener-Policy: same-origin` and `Cross-Origin-Embedder-Policy: require-corp`. Speech needs them for threads. Every model and sound on the R2 host must then be sent with CORS (or CORP) headers.

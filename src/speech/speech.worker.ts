@@ -8,6 +8,10 @@ import { downloadBytes, modelById, type SpeechDevice } from "./models.ts";
 import { ortPath } from "./paths.ts";
 import { mixToMono, resample, WHISPER_RATE } from "./resample.ts";
 import { cleanChunks, type RawChunk, type TranscriptLine } from "./transcript.ts";
+// The runtime's own script, served from this site. Its threads start by loading this file,
+// and a worker can only load a script from its own site. Bundled into this worker instead,
+// the threads would run this worker's code and never start. Small (53 KB), so no model host.
+import ortScriptUrl from "../../node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.asyncify.mjs?url";
 
 export type SpeechRequest =
   | { type: "load"; modelId: string; device: SpeechDevice }
@@ -82,7 +86,7 @@ async function load(modelId: string, device: SpeechDevice) {
       report();
     });
   }
-  onnx.wasm.wasmPaths = { wasm: wasmUrl };
+  onnx.wasm.wasmPaths = { mjs: new URL(ortScriptUrl, self.location.href).href, wasm: wasmUrl };
 
   env.remotePathTemplate = `{model}/${model.revision}/`;
   asr = (await pipeline("automatic-speech-recognition", model.repo, {

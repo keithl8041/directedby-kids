@@ -127,11 +127,6 @@ deviceSel.addEventListener("change", fillModels);
 clipSel.addEventListener("change", () => void showClip());
 
 async function start() {
-  if (!import.meta.env.DEV) {
-    // The lab site has no model host yet (assets.directedby.kids needs R2), so say so plainly.
-    $<HTMLButtonElement>("get").disabled = true;
-    $("load-status").textContent = "The speech models aren't online yet, so this page only works on the dev server for now.";
-  }
   if (!(await hasWebGpu())) {
     const gpu = deviceSel.querySelector<HTMLOptionElement>('option[value="webgpu"]');
     if (gpu) {
