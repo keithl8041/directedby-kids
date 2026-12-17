@@ -62,3 +62,5 @@ Everything below was run in Chrome through Playwright, on the dev server and on 
 - The picture guide (SPEC 4.7 step 1) is our own simple drawings, with Mac and Windows folder windows. The drive name in it ("NO NAME", "USB Drive") is a guess until the real camera arrives.
 - Thumbnails of clips before they're copied. "Watch them all" plays them instead.
 - What happens when a browser won't save the film (the damaged-profile case from phase 0). Waiting for Keith's choice.
+
+**CI:** green on 2026-12-17 (18 browser tests in 6.9 minutes on Linux). It had been red since `b49c95e` in phase 0, because the "not enough room" test relied on a Chrome quota override that doesn't work in Linux CI. Only local runs were being checked, so this went unnoticed for a day. The test now fakes the storage numbers in the page.
