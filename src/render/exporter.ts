@@ -1,8 +1,8 @@
 // Main-thread side of an export: mix the sound, then hand everything to the worker.
-import type { Film } from "../film/film.ts";
+import { OUTPUT_SIZE, timeline, type Film } from "../film/film.ts";
 import { mixFilm, type OpenSound } from "./audio.ts";
 import type { ExportClip, ExportMessage, ExportReport, ExportRequest } from "./export-types.ts";
-import { NO_ROOM } from "./space.ts";
+import { NO_ROOM, bytesNeeded, hasRoom } from "./space.ts";
 
 /** The film didn't fit. Its message is plain words, ready to show as it is. */
 export class NoRoomError extends Error {
@@ -30,6 +30,10 @@ export function exportFilm(
     stop = reject;
   });
   const work = (async () => {
+    // Check for room before the slow part, so a full laptop is said straight away.
+    const { width, height } = OUTPUT_SIZE[film.shape];
+    const estimate = await navigator.storage.estimate().catch(() => ({}));
+    if (!hasRoom(bytesNeeded(timeline(film).durationSec, width, height), estimate)) throw new NoRoomError();
     onProgress(0, "Mixing the sound");
     const mix = await mixFilm(film, openClip, openSound);
     if (cancelled) throw new DOMException("Stopped", "AbortError");
