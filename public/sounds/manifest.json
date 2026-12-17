@@ -1,0 +1,202 @@
+[
+  {
+    "id": "boing",
+    "name": "Boing",
+    "group": "Funny",
+    "file": "boing.ogg",
+    "durationSec": 0.9,
+    "source": "Made by scripts/make-sounds.ts in this repo",
+    "author": "Directed by Kids",
+    "licence": "Own work, same terms as this repo"
+  },
+  {
+    "id": "slide-up",
+    "name": "Slide whistle up",
+    "group": "Funny",
+    "file": "slide-up.ogg",
+    "durationSec": 0.8,
+    "source": "Made by scripts/make-sounds.ts in this repo",
+    "author": "Directed by Kids",
+    "licence": "Own work, same terms as this repo"
+  },
+  {
+    "id": "slide-down",
+    "name": "Slide whistle down",
+    "group": "Funny",
+    "file": "slide-down.ogg",
+    "durationSec": 0.9,
+    "source": "Made by scripts/make-sounds.ts in this repo",
+    "author": "Directed by Kids",
+    "licence": "Own work, same terms as this repo"
+  },
+  {
+    "id": "pop",
+    "name": "Pop",
+    "group": "Funny",
+    "file": "pop.ogg",
+    "durationSec": 0.25,
+    "source": "Made by scripts/make-sounds.ts in this repo",
+    "author": "Directed by Kids",
+    "licence": "Own work, same terms as this repo"
+  },
+  {
+    "id": "ta-da",
+    "name": "Ta-da!",
+    "group": "Epic",
+    "file": "ta-da.ogg",
+    "durationSec": 2,
+    "source": "Made by scripts/make-sounds.ts in this repo",
+    "author": "Directed by Kids",
+    "licence": "Own work, same terms as this repo"
+  },
+  {
+    "id": "drum-roll",
+    "name": "Drum roll",
+    "group": "Epic",
+    "file": "drum-roll.ogg",
+    "durationSec": 2.6,
+    "source": "Made by scripts/make-sounds.ts in this repo",
+    "author": "Directed by Kids",
+    "licence": "Own work, same terms as this repo"
+  },
+  {
+    "id": "whoosh",
+    "name": "Whoosh",
+    "group": "Epic",
+    "file": "whoosh.ogg",
+    "durationSec": 1,
+    "source": "Made by scripts/make-sounds.ts in this repo",
+    "author": "Directed by Kids",
+    "licence": "Own work, same terms as this repo"
+  },
+  {
+    "id": "ghost",
+    "name": "Friendly ghost",
+    "group": "Creepy",
+    "file": "ghost.ogg",
+    "durationSec": 2.4,
+    "source": "Made by scripts/make-sounds.ts in this repo",
+    "author": "Directed by Kids",
+    "licence": "Own work, same terms as this repo"
+  },
+  {
+    "id": "creak",
+    "name": "Creaky door",
+    "group": "Creepy",
+    "file": "creak.ogg",
+    "durationSec": 1.6,
+    "source": "Made by scripts/make-sounds.ts in this repo",
+    "author": "Directed by Kids",
+    "licence": "Own work, same terms as this repo"
+  },
+  {
+    "id": "sparkle",
+    "name": "Magic sparkle",
+    "group": "Magic",
+    "file": "sparkle.ogg",
+    "durationSec": 1.4,
+    "source": "Made by scripts/make-sounds.ts in this repo",
+    "author": "Directed by Kids",
+    "licence": "Own work, same terms as this repo"
+  },
+  {
+    "id": "ding",
+    "name": "Ding",
+    "group": "Magic",
+    "file": "ding.ogg",
+    "durationSec": 1.8,
+    "source": "Made by scripts/make-sounds.ts in this repo",
+    "author": "Directed by Kids",
+    "licence": "Own work, same terms as this repo"
+  },
+  {
+    "id": "knock",
+    "name": "Knock knock",
+    "group": "Things",
+    "file": "knock.ogg",
+    "durationSec": 1.1,
+    "source": "Made by scripts/make-sounds.ts in this repo",
+    "author": "Directed by Kids",
+    "licence": "Own work, same terms as this repo"
+  },
+  {
+    "id": "footsteps",
+    "name": "Footsteps",
+    "group": "Things",
+    "file": "footsteps.ogg",
+    "durationSec": 2.2,
+    "source": "Made by scripts/make-sounds.ts in this repo",
+    "author": "Directed by Kids",
+    "licence": "Own work, same terms as this repo"
+  },
+  {
+    "id": "rain",
+    "name": "Rain",
+    "group": "Weather",
+    "file": "rain.ogg",
+    "durationSec": 6,
+    "source": "Made by scripts/make-sounds.ts in this repo",
+    "author": "Directed by Kids",
+    "licence": "Own work, same terms as this repo"
+  },
+  {
+    "id": "wind",
+    "name": "Wind",
+    "group": "Weather",
+    "file": "wind.ogg",
+    "durationSec": 6,
+    "source": "Made by scripts/make-sounds.ts in this repo",
+    "author": "Directed by Kids",
+    "licence": "Own work, same terms as this repo"
+  },
+  {
+    "id": "thunder",
+    "name": "Far-off thunder",
+    "group": "Weather",
+    "file": "thunder.ogg",
+    "durationSec": 3.5,
+    "source": "Made by scripts/make-sounds.ts in this repo",
+    "author": "Directed by Kids",
+    "licence": "Own work, same terms as this repo"
+  },
+  {
+    "id": "music-happy",
+    "name": "Happy song",
+    "group": "Music",
+    "file": "music-happy.ogg",
+    "durationSec": 17,
+    "source": "Made by scripts/make-sounds.ts in this repo",
+    "author": "Directed by Kids",
+    "licence": "Own work, same terms as this repo"
+  },
+  {
+    "id": "music-funny",
+    "name": "Funny song",
+    "group": "Music",
+    "file": "music-funny.ogg",
+    "durationSec": 14.714,
+    "source": "Made by scripts/make-sounds.ts in this repo",
+    "author": "Directed by Kids",
+    "licence": "Own work, same terms as this repo"
+  },
+  {
+    "id": "music-epic",
+    "name": "Epic song",
+    "group": "Music",
+    "file": "music-epic.ogg",
+    "durationSec": 22.333,
+    "source": "Made by scripts/make-sounds.ts in this repo",
+    "author": "Directed by Kids",
+    "licence": "Own work, same terms as this repo"
+  },
+  {
+    "id": "music-creepy",
+    "name": "Mysterious song",
+    "group": "Music",
+    "file": "music-creepy.ogg",
+    "durationSec": 28.429,
+    "source": "Made by scripts/make-sounds.ts in this repo",
+    "author": "Directed by Kids",
+    "licence": "Own work, same terms as this repo"
+  }
+]

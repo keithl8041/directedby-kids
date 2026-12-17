@@ -25,7 +25,7 @@ export function schedule(film: Film, filmEnd: number, fromSec = 0): ScheduledSou
     const end = Math.min(p.atSec + p.durationSec, filmEnd);
     const startSec = Math.max(p.atSec, fromSec);
     if (end - startSec <= 0.001) continue;
-    out.push({ placement: p, startSec, offsetSec: startSec - p.atSec, durationSec: end - startSec, isMusic: p.source.kind === "music" });
+    out.push({ placement: p, startSec, offsetSec: startSec - p.atSec, durationSec: end - startSec, isMusic: p.music ?? p.source.kind === "music" });
   }
   return out;
 }

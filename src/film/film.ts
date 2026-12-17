@@ -69,6 +69,8 @@ export type SoundPlacement = {
   durationSec: number;
   /** 0 to 2. */
   volume: number;
+  /** Music gets quieter under voiceover. */
+  music?: boolean | undefined;
 };
 
 export type Film = {

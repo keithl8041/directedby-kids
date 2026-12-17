@@ -1,0 +1,170 @@
+// Step 2: one row of clips (SPEC 4.2). Trim with two handles, split at the playhead,
+// reorder by dragging or with buttons, and per clip: volume, mute and speed.
+import { useState } from "react";
+import { FPS, isClipShot, isTitle, shotSeconds, timeline, type ClipShot, type Shot, type Speed } from "../film/film.ts";
+import { deleteShot, duplicateShot, moveShot, setClipSettings, splitAt, trimShot, type Project } from "../project/project.ts";
+import { Thumb } from "./ClipsStep.tsx";
+import type { StepProps } from "./Editor.tsx";
+import { formatLength } from "./format.ts";
+
+const SPEED_LABELS: { speed: Speed; label: string }[] = [
+  { speed: 0.5, label: "🐢 Slow motion" },
+  { speed: 1, label: "Normal" },
+  { speed: 2, label: "🐇 Speed up" },
+];
+
+export function CutStep(props: StepProps) {
+  const { project, edit, selected, select, player, time, clipsVersion } = props;
+  const plan = timeline(project.film);
+  const [dragging, setDragging] = useState<number | null>(null);
+  const [dropAt, setDropAt] = useState<number | null>(null);
+  const shots = project.film.shots;
+  const nowShot = plan.shots.find((s) => time * FPS >= s.startFrame && time * FPS < s.endFrame);
+  const canSplit = !!nowShot && nowShot.index >= 0 && splitAt(project, time) !== project;
+  const startOf = (i: number) => (plan.shots.find((s) => s.index === i)?.startFrame ?? 0) / FPS;
+
+  if (!shots.length) {
+    return (
+      <section className="panel">
+        <h2>Cut</h2>
+        <p>Your film has no clips yet.</p>
+        <button type="button" className="main" onClick={() => props.goTo("clips")}>Get some clips</button>
+      </section>
+    );
+  }
+
+  const drop = (to: number) => {
+    if (dragging === null) return;
+    edit((p) => moveShot(p, dragging, to > dragging ? to - 1 : to));
+    select(to > dragging ? to - 1 : to);
+    setDragging(null);
+    setDropAt(null);
+  };
+
+  return (
+    <>
+      <section className="panel" aria-labelledby="row-title">
+        <h2 id="row-title">Your film, in order</h2>
+        <div className="section-labels" aria-hidden="true"><span>Beginning</span><span>Middle</span><span>End</span></div>
+        <ol className="film-row" data-testid="row" onDragOver={(e) => e.preventDefault()} onDrop={() => drop(shots.length)}>
+          {shots.map((shot, i) => (
+            <li key={shot.id ?? i}>
+              <button type="button" className={`shot${nowShot?.index === i ? " playing" : ""}${dropAt === i ? " drop-before" : ""}`}
+                aria-pressed={selected === i} draggable
+                aria-label={`Part ${i + 1}: ${describe(project, shot)}`}
+                onClick={() => {
+                  select(i);
+                  void player?.seek(startOf(i));
+                }}
+                onDragStart={(e) => {
+                  setDragging(i);
+                  e.dataTransfer.effectAllowed = "move";
+                }}
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  setDropAt(i);
+                }}
+                onDragLeave={() => setDropAt(null)}
+                onDrop={(e) => {
+                  e.stopPropagation();
+                  drop(i);
+                }}
+                onDragEnd={() => {
+                  setDragging(null);
+                  setDropAt(null);
+                }}>
+                {isTitle(shot)
+                  ? <span className="card-thumb">{shot.text}</span>
+                  : <Thumb clipId={shot.clipId} sec={shot.inSec + 0.05} version={clipsVersion} />}
+                <span>{i + 1}. {formatLength(shotSeconds(shot))}{!isTitle(shot) && shot.speed && shot.speed !== 1 ? (shot.speed < 1 ? " 🐢" : " 🐇") : ""}{!isTitle(shot) && shot.muted ? " 🔇" : ""}</span>
+              </button>
+            </li>
+          ))}
+        </ol>
+        <div className="row">
+          <button type="button" onClick={() => {
+            edit((p) => splitAt(p, time));
+            if (nowShot) select(nowShot.index + 1);
+          }} disabled={!canSplit}>✂ Split here</button>
+          <span className="note">Splits the part under the playhead into two.</span>
+        </div>
+      </section>
+      {selected !== null && shots[selected] ? <ShotPanel {...props} index={selected} shot={shots[selected]} startSec={startOf(selected)} /> : (
+        <p className="note">Pick a part of your film to change it.</p>
+      )}
+    </>
+  );
+}
+
+function describe(p: Project, shot: Shot): string {
+  if (isTitle(shot)) return `words: ${shot.text}`;
+  return p.bin.find((c) => c.clipId === shot.clipId)?.name ?? "clip";
+}
+
+function ShotPanel(props: StepProps & { index: number; shot: Shot; startSec: number }) {
+  const { project, edit, select, player, index, shot, startSec } = props;
+  const last = project.film.shots.length - 1;
+  return (
+    <section className="panel" aria-labelledby="part-title">
+      <h2 id="part-title">Part {index + 1}: {describe(project, shot)}</h2>
+      {isClipShot(shot) ? <ClipControls {...props} shot={shot} /> : <p>These are words on their own. Change them in <strong>3. Magic</strong>, under Words.</p>}
+      <div className="row">
+        <button type="button" onClick={() => {
+          edit((p) => moveShot(p, index, index - 1));
+          select(index - 1);
+        }} disabled={index === 0}>◀ Move earlier</button>
+        <button type="button" onClick={() => {
+          edit((p) => moveShot(p, index, index + 1));
+          select(index + 1);
+        }} disabled={index === last}>Move later ▶</button>
+        <button type="button" onClick={() => edit((p) => duplicateShot(p, index))}>Copy this part</button>
+        <button type="button" className="danger" onClick={() => {
+          edit((p) => deleteShot(p, index));
+          void player?.seek(startSec);
+        }}>Delete this part</button>
+      </div>
+    </section>
+  );
+}
+
+function ClipControls({ project, edit, player, index, shot, startSec }: StepProps & { index: number; shot: ClipShot; startSec: number }) {
+  const length = project.bin.find((c) => c.clipId === shot.clipId)?.durationSec ?? shot.outSec;
+  const filter = shot.filter ?? project.film.filter;
+  const key = shot.id ?? String(index);
+  const trim = (handle: "start" | "finish", sec: number) => {
+    edit((p) => trimShot(p, index, handle, sec), `trim-${handle}-${key}`);
+    void player?.showClipFrame(shot.clipId, handle === "start" ? sec : Math.max(0, sec - 1 / FPS), filter);
+  };
+  return (
+    <>
+      <div className="trim">
+        <label htmlFor="trim-start">Start: {formatLength(shot.inSec)}</label>
+        <input id="trim-start" type="range" min={0} max={length} step={1 / FPS} value={shot.inSec}
+          onChange={(e) => trim("start", Number(e.target.value))} onPointerUp={() => void player?.seek(startSec)} />
+        <label htmlFor="trim-finish">Finish: {formatLength(shot.outSec)}</label>
+        <input id="trim-finish" type="range" min={0} max={length} step={1 / FPS} value={shot.outSec}
+          onChange={(e) => trim("finish", Number(e.target.value))} onPointerUp={() => void player?.seek(startSec)} />
+        <p className="note">This part plays for {formatLength(shotSeconds(shot))}.</p>
+      </div>
+      <div className="field">
+        <span id="speed-label">Speed</span>
+        <div className="choices" role="group" aria-labelledby="speed-label">
+          {SPEED_LABELS.map((s) => (
+            <button key={s.speed} type="button" aria-pressed={(shot.speed ?? 1) === s.speed} onClick={() => edit((p) => setClipSettings(p, index, { speed: s.speed }))}>{s.label}</button>
+          ))}
+        </div>
+      </div>
+      <div className="field">
+        <label htmlFor="volume">Sound: {shot.muted ? "off" : `${Math.round((shot.volume ?? 1) * 100)}%`}</label>
+        <div className="row">
+          <input id="volume" type="range" min={0} max={2} step={0.05} value={shot.volume ?? 1} disabled={shot.muted}
+            onChange={(e) => edit((p) => setClipSettings(p, index, { volume: Number(e.target.value) }), `volume-${key}`)} />
+          <button type="button" aria-pressed={!!shot.muted} onClick={() => edit((p) => setClipSettings(p, index, { muted: !shot.muted }))}>
+            {shot.muted ? "🔇 Sound off" : "🔈 Turn sound off"}
+          </button>
+        </div>
+      </div>
+    </>
+  );
+}

@@ -21,6 +21,22 @@ export default defineConfig({
       use: { ...devices["Desktop Chrome"], ...launch(), baseURL: `http://127.0.0.1:${port}` },
     },
     {
+      // The editor, on the dev server (same server as the lab pages).
+      name: "app",
+      testMatch: "app-*.spec.ts",
+      use: {
+        ...devices["Desktop Chrome"],
+        ...launch(),
+        baseURL: `http://localhost:${labPort}`,
+        permissions: ["microphone"],
+        launchOptions: {
+          ...(executablePath ? { executablePath } : {}),
+          // A pretend microphone, so voiceover can be tested without a person.
+          args: ["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream", "--autoplay-policy=no-user-gesture-required"],
+        },
+      },
+    },
+    {
       // Phase 0 lab pages exist only on the dev server.
       name: "lab",
       testMatch: "lab-*.spec.ts",

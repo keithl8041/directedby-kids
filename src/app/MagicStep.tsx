@@ -1,0 +1,375 @@
+// Step 3: the look, the words and the sound (SPEC 4.3 and 4.4).
+import { useEffect, useRef, useState } from "react";
+import { TITLE_STYLES, isClipShot, isTitle, type SoundPlacement, type TitleStyle } from "../film/film.ts";
+import { addSound, addTitle, removeSound, setClipSettings, setCredits, setFilmFilter, setSound, setTitle } from "../project/project.ts";
+import { saveSoundFile } from "../project/store.ts";
+import { CHOOSABLE_FILTERS, FILTERS } from "../render/filters.ts";
+import { TITLE_LOOKS } from "../render/titles.ts";
+import { LIBRARY, SOUND_GROUPS, librarySound, soundUrl } from "../sounds/library.ts";
+import type { StepProps } from "./Editor.tsx";
+import { formatClock, formatLength } from "./format.ts";
+
+type Tab = "look" | "words" | "sounds";
+
+export function MagicStep(props: StepProps) {
+  const [tab, setTab] = useState<Tab>("look");
+  return (
+    <section className="panel">
+      <h2>Magic</h2>
+      <div className="subtabs" role="tablist" aria-label="Magic">
+        {(["look", "words", "sounds"] as const).map((t) => (
+          <button key={t} type="button" role="tab" aria-selected={tab === t} aria-pressed={tab === t} onClick={() => setTab(t)}>
+            {t === "look" ? "🎨 Look" : t === "words" ? "🔤 Words" : "🎵 Sounds"}
+          </button>
+        ))}
+      </div>
+      {tab === "look" ? <Look {...props} /> : null}
+      {tab === "words" ? <Words {...props} /> : null}
+      {tab === "sounds" ? <Sounds {...props} /> : null}
+    </section>
+  );
+}
+
+function Look({ project, edit, selected }: StepProps) {
+  const shot = selected !== null ? project.film.shots[selected] : undefined;
+  const clipSelected = !!shot && isClipShot(shot);
+  const [scope, setScope] = useState<"film" | "part">(clipSelected && shot.filter ? "part" : "film");
+  const onPart = scope === "part" && clipSelected;
+  const current = onPart ? shot.filter : project.film.filter;
+  const choose = (id: string | null, strength = current?.strength ?? 0.8) => {
+    const filter = id ? { id, strength } : null;
+    if (onPart && selected !== null) edit((p) => setClipSettings(p, selected, { filter }), id === current?.id ? `strength-${selected}` : undefined);
+    else edit((p) => setFilmFilter(p, filter), id === current?.id ? "strength-film" : undefined);
+  };
+  return (
+    <>
+      <div className="field">
+        <span id="scope-label">Change the look of</span>
+        <div className="choices" role="group" aria-labelledby="scope-label">
+          <button type="button" aria-pressed={!onPart} onClick={() => setScope("film")}>The whole film</button>
+          <button type="button" aria-pressed={onPart} disabled={!clipSelected} onClick={() => setScope("part")}>
+            {clipSelected ? `Only part ${(selected ?? 0) + 1}` : "One part (pick it in Cut)"}
+          </button>
+        </div>
+      </div>
+      <div className="field">
+        <span id="filter-label">Filter</span>
+        <div className="choices" role="group" aria-labelledby="filter-label">
+          <button type="button" aria-pressed={!current} onClick={() => choose(null)}>{onPart ? "Same as the film" : "No filter"}</button>
+          {CHOOSABLE_FILTERS.map((f) => (
+            <button key={f.id} type="button" aria-pressed={current?.id === f.id} onClick={() => choose(f.id)}>{f.name}</button>
+          ))}
+        </div>
+      </div>
+      {current ? (
+        <div className="field">
+          <label htmlFor="strength">How strong: {Math.round(current.strength * 100)}%</label>
+          <input id="strength" type="range" min={0.1} max={1} step={0.05} value={current.strength} onChange={(e) => choose(current.id, Number(e.target.value))} />
+        </div>
+      ) : null}
+      <p className="note">{FILTERS.length - 1} filters. Camera filters can't be taken off, so adding one on top may look muddy. Watch the picture to check.</p>
+    </>
+  );
+}
+
+function StylePicker({ value, onChange, id }: { value: TitleStyle; onChange: (s: TitleStyle) => void; id: string }) {
+  return (
+    <div className="choices" role="group" aria-labelledby={id}>
+      {TITLE_STYLES.map((s) => (
+        <button key={s} type="button" aria-pressed={value === s} onClick={() => onChange(s)}>{TITLE_LOOKS[s].name}</button>
+      ))}
+    </div>
+  );
+}
+
+/** A text box that saves as you type, with typing joined into one undo step. */
+function TextField({ id, label, value, onChange, multiline, max = 120 }: { id: string; label: string; value: string; onChange: (v: string) => void; multiline?: boolean; max?: number }) {
+  return (
+    <div className="field">
+      <label htmlFor={id}>{label}</label>
+      {multiline
+        ? <textarea id={id} rows={2} maxLength={max} value={value} onChange={(e) => onChange(e.target.value)} />
+        : <input id={id} type="text" maxLength={max} value={value} onChange={(e) => onChange(e.target.value)} />}
+    </div>
+  );
+}
+
+function Words({ project, edit, selected, player }: StepProps) {
+  const shots = project.film.shots;
+  const opening = shots[0] && isTitle(shots[0]) ? shots[0] : null;
+  const shot = selected !== null ? shots[selected] : undefined;
+  const credits = project.film.credits ?? { show: true, names: "", style: "bold" as const };
+  const cards = shots.map((s, i) => ({ s, i })).filter(({ s, i }) => isTitle(s) && !(i === 0 && opening));
+  const show = (i: number) => {
+    // Show the card being changed.
+    let t = 0;
+    for (let k = 0; k < i; k++) {
+      const s = shots[k];
+      if (s) t += isTitle(s) ? s.durationSec : (s.outSec - s.inSec) / (s.speed ?? 1);
+    }
+    void player?.seek(t + 0.05);
+  };
+  return (
+    <>
+      <h3>Opening title</h3>
+      {opening ? (
+        <>
+          <TextField id="opening" label="Title" value={opening.text} multiline onChange={(text) => {
+            edit((p) => setTitle(p, 0, { text }), "opening-text");
+            show(0);
+          }} />
+          <span id="opening-style" className="sr-only">Opening title style</span>
+          <StylePicker id="opening-style" value={opening.style} onChange={(style) => {
+            edit((p) => setTitle(p, 0, { style }));
+            show(0);
+          }} />
+        </>
+      ) : (
+        <button type="button" onClick={() => {
+          edit((p) => addTitle(p, 0, project.name, "fun"));
+          show(0);
+        }}>＋ Add an opening title</button>
+      )}
+
+      <h3>Words on their own</h3>
+      <p className="note">Like “Meanwhile…” or “The next day”. They go after the part you picked in Cut.</p>
+      <button type="button" onClick={() => {
+        const at = selected !== null ? selected + 1 : shots.length;
+        edit((p) => addTitle(p, at, "Meanwhile..."));
+        show(at);
+      }}>＋ Add words {selected !== null ? `after part ${selected + 1}` : "at the end"}</button>
+      {cards.map(({ s, i }) => isTitle(s) ? (
+        <div key={s.id ?? i} className="panel">
+          <TextField id={`card-${i}`} label={`Part ${i + 1}`} value={s.text} multiline onChange={(text) => {
+            edit((p) => setTitle(p, i, { text }), `card-text-${s.id}`);
+            show(i);
+          }} />
+          <span id={`card-style-${i}`} className="sr-only">Style</span>
+          <StylePicker id={`card-style-${i}`} value={s.style} onChange={(style) => edit((p) => setTitle(p, i, { style }))} />
+        </div>
+      ) : null)}
+
+      <h3>Caption</h3>
+      {shot && isClipShot(shot) && selected !== null ? (
+        <TextField id="caption" label={`Words along the bottom of part ${selected + 1}`} value={shot.caption ?? ""} onChange={(caption) => {
+          edit((p) => setClipSettings(p, selected, { caption }), `caption-${shot.id}`);
+        }} />
+      ) : <p className="note">Pick a clip in Cut to give it a caption.</p>}
+
+      <h3>Directed by</h3>
+      {credits.show ? (
+        <>
+          <TextField id="names" label="Directors' names (first names or made-up director names)" max={80} value={credits.names}
+            onChange={(names) => edit((p) => setCredits(p, { names }), "credits-names")} />
+          <p className="note">Leave it empty and it says “Directed by kids”. Names stay on this computer.</p>
+          <span id="credits-style" className="sr-only">Credits style</span>
+          <StylePicker id="credits-style" value={credits.style} onChange={(style) => edit((p) => setCredits(p, { style }))} />
+          <p><button type="button" onClick={() => void player?.seek(Math.max(0, (player?.duration ?? 0) - 1))}>Show the end card</button>{" "}
+            <button type="button" className="quiet" onClick={() => edit((p) => setCredits(p, { show: false }))}>Take the end card off</button></p>
+        </>
+      ) : <button type="button" onClick={() => edit((p) => setCredits(p, { show: true }))}>＋ Put the “Directed by” card back</button>}
+    </>
+  );
+}
+
+function soundName(p: SoundPlacement): string {
+  if (p.source.kind === "library") return librarySound(p.source.soundId)?.name ?? "Sound";
+  if (p.source.kind === "music") return `🎵 ${p.source.name}`;
+  return "🎤 Voiceover";
+}
+
+/** Plays a library sound once, stopping any other. */
+const listen = (() => {
+  let audio: HTMLAudioElement | null = null;
+  return (url: string) => {
+    audio?.pause();
+    audio = new Audio(url);
+    void audio.play().catch(() => undefined);
+  };
+})();
+
+function Sounds(props: StepProps) {
+  const { project, edit, time, player } = props;
+  const placed = project.film.sounds ?? [];
+  const [problem, setProblem] = useState<string | null>(null);
+  const add = (p: Omit<SoundPlacement, "id">) => edit((x) => addSound(x, p));
+
+  const ownMusic = async (file: File) => {
+    setProblem(null);
+    try {
+      const ctx = new AudioContext();
+      const buffer = await ctx.decodeAudioData(await file.arrayBuffer()).finally(() => void ctx.close());
+      const ext = file.name.split(".").pop() ?? "audio";
+      const storedName = await saveSoundFile(file, ext);
+      add({ source: { kind: "music", storedName, name: file.name.replace(/\.[^.]+$/, "").slice(0, 40) }, music: true, atSec: time, durationSec: buffer.duration, volume: 0.8 });
+    } catch {
+      setProblem("This laptop can't play that file. Try an MP3, WAV or M4A file.");
+    }
+  };
+
+  return (
+    <>
+      <Voiceover {...props} />
+
+      <h3>Sounds</h3>
+      <p className="note">Press ＋ to add a sound at {formatClock(time)}, where the playhead is.</p>
+      {SOUND_GROUPS.map((g) => (
+        <div key={g} className="field">
+          <strong>{g}</strong>
+          <div className="choices">
+            {LIBRARY.filter((s) => s.group === g).map((s) => (
+              <span key={s.id} className="row">
+                <button type="button" className="quiet" aria-label={`Listen to ${s.name}`} onClick={() => listen(soundUrl(s.id))}>▶</button>
+                <button type="button" onClick={() => add({ source: { kind: "library", soundId: s.id }, atSec: time, durationSec: s.durationSec, volume: 1 })}>＋ {s.name}</button>
+              </span>
+            ))}
+          </div>
+        </div>
+      ))}
+
+      <h3>Music</h3>
+      <div className="choices">
+        {LIBRARY.filter((s) => s.group === "Music").map((s) => (
+          <span key={s.id} className="row">
+            <button type="button" className="quiet" aria-label={`Listen to ${s.name}`} onClick={() => listen(soundUrl(s.id))}>▶</button>
+            <button type="button" onClick={() => add({ source: { kind: "library", soundId: s.id }, music: true, atSec: time, durationSec: s.durationSec, volume: 0.8 })}>＋ {s.name}</button>
+          </span>
+        ))}
+        <label className="button">
+          📁 Use my own music
+          <input className="sr-only" type="file" accept="audio/*,.mp3,.wav,.m4a" data-testid="music-file" onChange={(e) => {
+            const f = e.currentTarget.files?.[0];
+            e.currentTarget.value = "";
+            if (f) void ownMusic(f);
+          }} />
+        </label>
+      </div>
+      {problem ? <p className="message warn" role="alert">{problem}</p> : null}
+
+      <h3>In your film</h3>
+      {placed.length === 0 ? <p className="note">No sounds added yet.</p> : (
+        <ul className="sound-list" data-testid="placed-sounds">
+          {[...placed].sort((a, b) => a.atSec - b.atSec).map((s) => (
+            <li key={s.id}>
+              <span className="sound-name">{soundName(s)}</span>
+              <span className="note">at {formatClock(s.atSec)}, {formatLength(s.durationSec)}</span>
+              <button type="button" className="quiet" onClick={() => void player?.seek(s.atSec)}>Go there</button>
+              <button type="button" onClick={() => edit((p) => setSound(p, s.id, { atSec: time }))}>Move to {formatClock(time)}</button>
+              <label className="sr-only" htmlFor={`vol-${s.id}`}>Loudness of {soundName(s)}</label>
+              <input id={`vol-${s.id}`} type="range" min={0} max={2} step={0.05} value={s.volume} onChange={(e) => edit((p) => setSound(p, s.id, { volume: Number(e.target.value) }), `sound-vol-${s.id}`)} />
+              <button type="button" className="danger" onClick={() => edit((p) => removeSound(p, s.id))}>Delete</button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <p className="note">Music gets quieter by itself while you talk over the film.</p>
+    </>
+  );
+}
+
+type Recording = { phase: "idle" } | { phase: "counting"; n: number } | { phase: "recording"; from: number } | { phase: "saving" };
+
+/** Voiceover (SPEC 4.4): talk while the film plays, after a 3-2-1 countdown. Easy to try again. */
+function Voiceover({ project, edit, time, player }: StepProps) {
+  const [rec, setRec] = useState<Recording>({ phase: "idle" });
+  const [problem, setProblem] = useState<string | null>(null);
+  const [lastTake, setLastTake] = useState<{ id: string; atSec: number } | null>(null);
+  const recorder = useRef<MediaRecorder | null>(null);
+  const stream = useRef<MediaStream | null>(null);
+  const timer = useRef(0);
+
+  useEffect(() => () => {
+    clearInterval(timer.current);
+    recorder.current?.state === "recording" && recorder.current.stop();
+    stream.current?.getTracks().forEach((t) => t.stop());
+  }, []);
+
+  // The newest voiceover in the film is the one "Try again" replaces.
+  useEffect(() => {
+    if (lastTake && !(project.film.sounds ?? []).some((s) => s.id === lastTake.id)) setLastTake(null);
+  }, [project, lastTake]);
+
+  const start = async (from: number, replacing?: string) => {
+    setProblem(null);
+    try {
+      stream.current ??= await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+    } catch {
+      setProblem("We can't hear the microphone. Check the browser is allowed to use it, then try again.");
+      return;
+    }
+    player?.pause();
+    await player?.seek(from);
+    let n = 3;
+    setRec({ phase: "counting", n });
+    timer.current = window.setInterval(() => {
+      n -= 1;
+      if (n > 0) return setRec({ phase: "counting", n });
+      clearInterval(timer.current);
+      begin(from, replacing);
+    }, 1000);
+  };
+
+  const begin = (from: number, replacing?: string) => {
+    const s = stream.current;
+    if (!s) return;
+    const chunks: Blob[] = [];
+    const type = MediaRecorder.isTypeSupported("audio/webm;codecs=opus") ? "audio/webm;codecs=opus" : "";
+    const r = new MediaRecorder(s, type ? { mimeType: type } : undefined);
+    recorder.current = r;
+    r.ondataavailable = (e) => e.data.size && chunks.push(e.data);
+    r.onstop = async () => {
+      setRec({ phase: "saving" });
+      try {
+        const blob = new Blob(chunks, { type: r.mimeType || "audio/webm" });
+        const ctx = new AudioContext();
+        const buffer = await ctx.decodeAudioData(await blob.arrayBuffer()).finally(() => void ctx.close());
+        if (buffer.duration < 0.2) throw new Error("too short");
+        const storedName = await saveSoundFile(blob, "webm");
+        let id = "";
+        edit((p) => {
+          const base = replacing ? removeSound(p, replacing) : p;
+          const next = addSound(base, { source: { kind: "voiceover", storedName }, atSec: from, durationSec: buffer.duration, volume: 1 });
+          id = next.film.sounds?.at(-1)?.id ?? "";
+          return next;
+        });
+        setLastTake({ id, atSec: from });
+      } catch {
+        setProblem("That recording didn't work. Try again.");
+      }
+      setRec({ phase: "idle" });
+    };
+    r.start();
+    setRec({ phase: "recording", from });
+    void player?.play(from);
+  };
+
+  const stop = () => {
+    player?.pause();
+    if (recorder.current?.state === "recording") recorder.current.stop();
+  };
+
+  // Stop when the film reaches the end.
+  useEffect(() => {
+    if (rec.phase === "recording" && player && !player.playing && time >= player.duration - 0.05) stop();
+  });
+
+  return (
+    <div className="field" data-testid="voiceover" data-phase={rec.phase}>
+      <h3>🎤 Talk over your film</h3>
+      {rec.phase === "counting" ? <p className="countdown" aria-live="assertive">{rec.n}</p> : null}
+      {rec.phase === "recording" ? (
+        <p className="row"><span className="recording" role="status">● Recording…</span> <button type="button" className="main" onClick={stop}>■ Stop</button></p>
+      ) : null}
+      {rec.phase === "saving" ? <p role="status">Saving…</p> : null}
+      {rec.phase === "idle" ? (
+        <div className="row">
+          <button type="button" className="main" onClick={() => void start(time)}>● Record from {formatClock(time)}</button>
+          {lastTake ? <button type="button" onClick={() => void start(lastTake.atSec, lastTake.id)}>Try that again</button> : null}
+        </div>
+      ) : null}
+      <p className="note">Press record, wait for 3, 2, 1, then talk while your film plays. Press Stop when you're done.</p>
+      {problem ? <p className="message warn" role="alert">{problem}</p> : null}
+    </div>
+  );
+}
+

@@ -1,0 +1,111 @@
+// The list of films (SPEC 4.5): make a new one, open, rename, duplicate or delete.
+import { useEffect, useRef, useState } from "react";
+import { formatSeconds } from "../import/messages.ts";
+import { duplicateProject, filmSeconds, newProject, rename, type Project } from "../project/project.ts";
+import { askToKeepStorage, projects } from "../project/store.ts";
+
+export function FilmsList({ onOpen }: { onOpen: (id: string) => void }) {
+  const [films, setFilms] = useState<Project[] | null>(null);
+  const [kept, setKept] = useState<boolean | null>(null);
+  const [deleting, setDeleting] = useState<Project | null>(null);
+  const dialog = useRef<HTMLDialogElement>(null);
+
+  const load = () => void projects.all().then(setFilms);
+  useEffect(load, []);
+  useEffect(() => {
+    void navigator.storage?.persisted?.().then(setKept).catch(() => setKept(false));
+  }, []);
+  useEffect(() => {
+    if (deleting) dialog.current?.showModal();
+    else dialog.current?.close();
+  }, [deleting]);
+
+  const create = async () => {
+    const p = newProject(`Film ${(films?.length ?? 0) + 1}`);
+    await projects.save(p);
+    setKept(await askToKeepStorage());
+    onOpen(p.id);
+  };
+
+  const save = async (p: Project) => {
+    await projects.save({ ...p, updatedAt: new Date().toISOString() });
+    load();
+  };
+
+  return (
+    <main className="films">
+      <h1 className="brand">
+        Directed by Kids
+        <small>Make a film from your clips. You're the director.</small>
+      </h1>
+      <p>
+        <button type="button" className="main" onClick={() => void create()}>
+          ＋ Make a new film
+        </button>
+      </p>
+      {films === null ? null : films.length === 0 ? (
+        <p className="note">No films yet. Press Make a new film to start.</p>
+      ) : (
+        <>
+          <h2>Your films</h2>
+          <ul className="film-grid" aria-label="Your films">
+            {films.map((f) => (
+              <FilmCard key={f.id} film={f} onOpen={() => onOpen(f.id)} onRename={(name) => void save(rename(f, name))}
+                onDuplicate={() => void save(duplicateProject(f))} onDelete={() => setDeleting(f)} />
+            ))}
+          </ul>
+        </>
+      )}
+      <p className="note">
+        Your films and clips are kept in this browser on this computer. Nothing is uploaded.{" "}
+        {kept === false ? "Clearing the browser's history or site data will delete them." : "The browser has agreed to keep them, but clearing its site data will still delete them."}
+      </p>
+      <dialog ref={dialog} onClose={() => setDeleting(null)} aria-labelledby="delete-title">
+        <h2 id="delete-title">Delete “{deleting?.name}”?</h2>
+        <p>This can't be undone. The clips stay, so you can use them in another film.</p>
+        <div className="row">
+          <button type="button" className="danger" onClick={async () => {
+            if (deleting) await projects.remove(deleting.id);
+            setDeleting(null);
+            load();
+          }}>Delete the film</button>
+          <button type="button" onClick={() => setDeleting(null)}>Keep it</button>
+        </div>
+      </dialog>
+    </main>
+  );
+}
+
+function FilmCard({ film, onOpen, onRename, onDuplicate, onDelete }: {
+  film: Project; onOpen: () => void; onRename: (name: string) => void; onDuplicate: () => void; onDelete: () => void;
+}) {
+  const [renaming, setRenaming] = useState(false);
+  const [name, setName] = useState(film.name);
+  const shots = film.film.shots.length;
+  return (
+    <li className="film-card">
+      {renaming ? (
+        <form className="row" onSubmit={(e) => {
+          e.preventDefault();
+          onRename(name);
+          setRenaming(false);
+        }}>
+          <label className="sr-only" htmlFor={`name-${film.id}`}>Film name</label>
+          <input id={`name-${film.id}`} type="text" value={name} maxLength={60} onChange={(e) => setName(e.target.value)} autoFocus />
+          <button type="submit">Save</button>
+        </form>
+      ) : (
+        <h2>{film.name}</h2>
+      )}
+      <p className="note">
+        {shots === 0 ? "No clips yet" : `${shots} ${shots === 1 ? "part" : "parts"}, ${formatSeconds(filmSeconds(film))}`}
+      </p>
+      <div className="row">
+        <button type="button" className="main" onClick={onOpen}>Open</button>
+        <button type="button" onClick={() => setRenaming(!renaming)}>Rename</button>
+        <button type="button" onClick={onDuplicate}>Duplicate</button>
+        <button type="button" className="danger" onClick={onDelete}>Delete</button>
+      </div>
+    </li>
+  );
+}

@@ -1,0 +1,118 @@
+// Phase 1: the editor, end to end, in a real browser. Uses clips from the fake CS-8 card.
+import { join } from "node:path";
+import { expect, test, type Page } from "@playwright/test";
+import { fakeCard } from "../fake-card.ts";
+
+const media = join(fakeCard, "DCIM", "100MEDIA");
+// Widescreen 8 s, portrait 6 s and square 6 s: three shapes in one film.
+const clips = ["MOV_0001.MP4", "MOV_0002.MP4", "MOV_0004.MP4"].map((f) => join(media, f));
+
+function watchErrors(page: Page): string[] {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(`page: ${e.message}`));
+  page.on("console", (m) => {
+    if (m.type() === "error") errors.push(`console: ${m.text()}`);
+  });
+  return errors;
+}
+
+async function newFilmWithClips(page: Page) {
+  await page.goto("/");
+  await page.getByRole("button", { name: /Make a new film/ }).click();
+  await expect(page.getByRole("heading", { name: "Get your clips" })).toBeVisible();
+  await page.getByTestId("files").setInputFiles(clips);
+  await page.getByRole("button", { name: "Copy 3 clips" }).click();
+  await expect(page.getByText(/All copied\. 3 added to your film\./)).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByTestId("bin").locator("li")).toHaveCount(3);
+}
+
+const timeShown = async (page: Page) => {
+  const text = (await page.getByTestId("time").textContent()) ?? "";
+  const [m = "0", s = "0"] = text.split("/")[0]?.trim().split(":") ?? [];
+  return Number(m) * 60 + Number(s);
+};
+
+test("make a film from clips: import, cut, undo, look, words, sound, and it's all kept", async ({ page }) => {
+  test.setTimeout(5 * 60_000);
+  const errors = watchErrors(page);
+  await newFilmWithClips(page);
+
+  // Cut: three parts in a row; it plays.
+  await page.getByRole("button", { name: "Next: cut your film →" }).click();
+  const row = page.getByTestId("row").locator("button.shot");
+  await expect(row).toHaveCount(3);
+  await page.getByRole("button", { name: "▶ Play" }).click();
+  await expect.poll(() => timeShown(page), { timeout: 10_000 }).toBeGreaterThanOrEqual(2);
+  await page.getByRole("button", { name: "❚❚ Pause" }).click();
+
+  // Pick the first part, trim its start, then undo and redo.
+  await row.first().click();
+  await expect(page.getByRole("heading", { name: /^Part 1:/ })).toBeVisible();
+  const start = page.locator("#trim-start");
+  await start.fill("2");
+  await expect(page.getByText("Start: 2.0 s")).toBeVisible();
+  await expect(page.getByText("This part plays for 6.0 s.")).toBeVisible();
+  await page.getByRole("button", { name: "↶ Undo" }).click();
+  await expect(page.getByText("This part plays for 8.0 s.")).toBeVisible();
+  await page.getByRole("button", { name: "↷ Redo" }).click();
+  await expect(page.getByText("This part plays for 6.0 s.")).toBeVisible();
+
+  // Slow motion doubles it. Move it later, then split the film at 3 s.
+  await page.getByRole("button", { name: "🐢 Slow motion" }).click();
+  await expect(page.getByText("This part plays for 12.0 s.")).toBeVisible();
+  await page.getByRole("button", { name: "Move later ▶" }).click();
+  await expect(page.getByRole("heading", { name: /^Part 2:/ })).toBeVisible();
+  await page.locator("#scrub").fill("3");
+  await page.getByRole("button", { name: "✂ Split here" }).click();
+  await expect(row).toHaveCount(4);
+
+  // Magic: a filter for the whole film, an opening title, names in the credits, a sound.
+  await page.getByRole("button", { name: "2. Cut" }).click();
+  await page.getByRole("button", { name: "3. Magic" }).click();
+  await page.getByRole("button", { name: "Old Film" }).click();
+  await expect(page.getByText(/How strong: 80%/)).toBeVisible();
+  await page.getByRole("tab", { name: "🔤 Words" }).click();
+  await page.getByRole("button", { name: "＋ Add an opening title" }).click();
+  await page.locator("#opening").fill("The Big Test");
+  await page.locator("#names").fill("Ada and Sam");
+  await page.getByRole("tab", { name: "🎵 Sounds" }).click();
+  await page.getByRole("button", { name: "＋ Boing" }).click();
+  await page.getByRole("button", { name: "＋ Happy song" }).click();
+  await expect(page.getByTestId("placed-sounds").locator("li")).toHaveCount(2);
+
+  // Everything survives a reload.
+  await page.waitForTimeout(800); // autosave runs 0.4 s after the last change
+  await page.reload();
+  await expect(page.getByRole("button", { name: "2. Cut" })).toBeVisible();
+  await page.getByRole("button", { name: "2. Cut" }).click();
+  await expect(page.getByTestId("row").locator("button.shot")).toHaveCount(5); // title + 4 parts
+  await page.getByRole("button", { name: "3. Magic" }).click();
+  await page.getByRole("tab", { name: "🔤 Words" }).click();
+  await expect(page.locator("#opening")).toHaveValue("The Big Test");
+  await expect(page.locator("#names")).toHaveValue("Ada and Sam");
+
+  // The film list shows it.
+  await page.getByRole("button", { name: "← My films" }).click();
+  await expect(page.getByRole("heading", { name: "Film 1" })).toBeVisible();
+  await expect(page.getByText(/5 parts/)).toBeVisible();
+
+  expect(errors).toEqual([]);
+});
+
+test("Make My Movie gives a film of the right length that can be saved", async ({ page }) => {
+  test.setTimeout(5 * 60_000);
+  const errors = watchErrors(page);
+  await newFilmWithClips(page);
+  await page.getByRole("button", { name: "4. Premiere" }).click();
+  await expect(page.getByText("Your film is 0:24 long.")).toBeVisible(); // 8 + 6 + 6 + 4 s of credits
+  await page.getByRole("button", { name: "🎬 Make My Movie" }).click();
+  await expect(page.getByText("🎉 Your film is ready!")).toBeVisible({ timeout: 4 * 60_000 });
+  const duration = await page.getByTestId("film").evaluate(async (v: HTMLVideoElement) => {
+    if (v.readyState < 1) await new Promise((r) => v.addEventListener("loadedmetadata", r, { once: true }));
+    return v.duration;
+  });
+  expect(duration).toBeCloseTo(24, 0);
+  const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("link", { name: "💾 Save my movie" }).click()]);
+  expect(download.suggestedFilename()).toBe("Film 1.mp4");
+  expect(errors).toEqual([]);
+});
