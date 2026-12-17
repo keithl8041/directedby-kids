@@ -23,26 +23,28 @@ export type ClipRecord = {
 };
 
 const DB_NAME = "directedby-kids";
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 
 function open(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
     const req = indexedDB.open(DB_NAME, DB_VERSION);
     req.onupgradeneeded = () => {
       const db = req.result;
-      // Version 1. Add later versions as new `if (oldVersion < n)` steps.
+      // Each step only adds stores, so it is safe to run on any older version.
       if (!db.objectStoreNames.contains("clips")) {
         const clips = db.createObjectStore("clips", { keyPath: "id" });
         clips.createIndex("fingerprint", "fingerprint", { unique: false });
       }
       if (!db.objectStoreNames.contains("settings")) db.createObjectStore("settings");
+      // Version 2: films (src/project/store.ts).
+      if (!db.objectStoreNames.contains("projects")) db.createObjectStore("projects", { keyPath: "id" });
     };
     req.onsuccess = () => resolve(req.result);
     req.onerror = () => reject(req.error ?? new Error("Couldn't open the browser's storage"));
   });
 }
 
-async function run<T>(store: string, mode: IDBTransactionMode, fn: (s: IDBObjectStore) => IDBRequest<T>): Promise<T> {
+export async function run<T>(store: string, mode: IDBTransactionMode, fn: (s: IDBObjectStore) => IDBRequest<T>): Promise<T> {
   const db = await open();
   try {
     return await new Promise<T>((resolve, reject) => {

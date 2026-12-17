@@ -1,7 +1,7 @@
 // Phase 0 step 3: render and export, checked with ffmpeg rather than the app's own code.
 import { execFile, execFileSync, spawnSync } from "node:child_process";
 import { expect, test, type Page } from "@playwright/test";
-import { FPS, timeline, type Film } from "../../src/film/film.ts";
+import { FPS, isClipShot, timeline, type Film } from "../../src/film/film.ts";
 import { analysePicture, beepTimes, probeFile, saturationAt } from "../analyse.ts";
 import { fakeCard } from "../fake-card.ts";
 
@@ -66,6 +66,7 @@ async function checkFilm(path: string, r: Result) {
 
   // The 18 fps clip shows each of its frames for one or two output frames: repeated, never blended.
   for (const [i, shot] of plan.shots.entries()) {
+    if (!isClipShot(shot)) continue;
     const size = r.clipSizes[shot.clipId];
     const frames = shot.endFrame - shot.startFrame;
     const distinct = r.distinctSourceFrames[i] ?? 0;

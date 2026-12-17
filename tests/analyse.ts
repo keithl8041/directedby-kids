@@ -1,6 +1,6 @@
 // Checks an exported film with ffmpeg, independently of the app's own code.
 import { spawn, execFileSync } from "node:child_process";
-import { containRect, FPS, OUTPUT_SIZE, timeline, type Film } from "../src/film/film.ts";
+import { containRect, FPS, isClipShot, OUTPUT_SIZE, timeline, type Film } from "../src/film/film.ts";
 
 export type Probe = { videoCodec: string; audioCodec: string | null; width: number; height: number; fps: string; frames: number; videoDuration: number };
 
@@ -77,7 +77,7 @@ export async function analysePicture(path: string, film: Film, sizes: Record<str
   await eachFrame(path, w, h, (frame, i) => {
     const s = plan.shots.findIndex((x) => i >= x.startFrame && i < x.endFrame);
     const shot = plan.shots[s];
-    if (!shot) return;
+    if (!shot || !isClipShot(shot)) return;
     const src = sizes[shot.clipId];
     if (!src) throw new Error(`no size for ${shot.clipId}`);
     const lit = meanIn(frame, w, flashRect(src, width, height)) > 200;

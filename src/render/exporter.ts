@@ -1,6 +1,6 @@
 // Main-thread side of an export: mix the sound, then hand everything to the worker.
 import type { Film } from "../film/film.ts";
-import { mixFilm } from "./audio.ts";
+import { mixFilm, type OpenSound } from "./audio.ts";
 import type { ExportClip, ExportMessage, ExportReport, ExportRequest } from "./export-types.ts";
 import { NO_ROOM } from "./space.ts";
 
@@ -21,6 +21,7 @@ export function exportFilm(
   openClip: (clipId: string) => Promise<File>,
   outputName: string,
   onProgress: (fraction: number, stage: string) => void,
+  openSound?: OpenSound,
 ): ExportHandle {
   const worker = new Worker(new URL("./export.worker.ts", import.meta.url), { type: "module" });
   let cancelled = false;
@@ -30,7 +31,7 @@ export function exportFilm(
   });
   const work = (async () => {
     onProgress(0, "Mixing the sound");
-    const mix = await mixFilm(film, openClip);
+    const mix = await mixFilm(film, openClip, openSound);
     if (cancelled) throw new DOMException("Stopped", "AbortError");
     const channels = mix ? Array.from({ length: mix.numberOfChannels }, (_, i) => mix.getChannelData(i).slice()) : [];
     const req: ExportRequest = {

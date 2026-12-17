@@ -5,7 +5,8 @@ import {
   ALL_FORMATS, AudioSample, AudioSampleSource, BlobSource, CanvasSource, Input, Mp4OutputFormat, Output,
   QUALITY_HIGH, StreamTarget, type StreamTargetChunk, VideoSampleSink, getFirstEncodableAudioCodec, getFirstEncodableVideoCodec,
 } from "mediabunny";
-import { FPS, OUTPUT_SIZE, filterFor, sourceTimeForFrame, timeline } from "../film/film.ts";
+import { FPS, OUTPUT_SIZE, filterFor, isClipShot, sourceTimeForFrame, timeline } from "../film/film.ts";
+import { Words } from "./compose.ts";
 import { NO_ROOM, bytesNeeded, hasRoom, isQuotaError } from "./space.ts";
 import { Renderer } from "./renderer.ts";
 import type { ExportMessage, ExportReport, ExportRequest } from "./export-types.ts";
@@ -74,6 +75,7 @@ async function run(req: ExportRequest) {
 
   const canvas = new OffscreenCanvas(width, height);
   const renderer = new Renderer(canvas, width, height);
+  const words = new Words(width, height);
   const video = new CanvasSource(canvas, { codec: videoCodec, quality: QUALITY_HIGH, keyFrameInterval: 2 });
   output.addVideoTrack(video, { frameRate: FPS });
   const audio = audioCodec ? new AudioSampleSource({ codec: audioCodec, quality: QUALITY_HIGH }) : null;
@@ -90,6 +92,20 @@ async function run(req: ExportRequest) {
   };
   try {
     for (const shot of plan.shots) {
+      if (!isClipShot(shot)) {
+        // A title card: the same picture for every frame of the shot.
+        mark = performance.now();
+        const card = words.card(shot);
+        for (let frame = shot.startFrame; frame < shot.endFrame; frame++) {
+          renderer.renderCard(card.source, card.key);
+          lap("renderMs");
+          await video.add(frame / FPS, 1 / FPS);
+          lap("encodeMs");
+          if (frame % 15 === 0) post({ type: "progress", frame, frameCount: plan.frameCount });
+        }
+        distinctSourceFrames.push(0);
+        continue;
+      }
       const clip = clips.get(shot.clipId);
       if (!clip) throw new Error(`Missing clip ${shot.clipId}`);
       const input = new Input({ source: new BlobSource(await storedFile(clip.storedName)), formats: ALL_FORMATS });
@@ -100,6 +116,7 @@ async function run(req: ExportRequest) {
         const frames = Array.from({ length: shot.endFrame - shot.startFrame }, (_, k) => shot.startFrame + k);
         const times = frames.map((f) => sourceTimeForFrame(shot, f) + EPSILON);
         const chosen = filterFor(film, shot);
+        const caption = shot.caption?.trim() ? words.caption(shot.caption.trim()) : undefined;
         const seen = new Set<number>();
         let k = 0;
         mark = performance.now();
@@ -111,7 +128,7 @@ async function run(req: ExportRequest) {
             const vf = sample.toVideoFrame();
             renderer.render(vf, {
               sourceWidth: track.displayWidth, sourceHeight: track.displayHeight,
-              filterId: chosen?.id, strength: chosen?.strength, time: frame / FPS,
+              filterId: chosen?.id, strength: chosen?.strength, time: frame / FPS, overlay: caption,
             });
             vf.close();
             sample.close();

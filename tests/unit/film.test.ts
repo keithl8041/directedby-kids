@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { containRect, sourceTimeForFrame, suggestShape, timeline, type Film } from "../../src/film/film.ts";
+import { containRect, isClipShot, sourceTimeForFrame, suggestShape, timeline, type Film } from "../../src/film/film.ts";
 
 const film = (lengths: number[]): Film => ({
   version: 1, shape: "16:9", shots: lengths.map((l, i) => ({ clipId: `c${i}`, inSec: 1, outSec: 1 + l })),
@@ -24,7 +24,7 @@ describe("timeline", () => {
 
   it("maps output frames to source times from the in point", () => {
     const [shot] = timeline(film([2])).shots;
-    if (!shot) throw new Error("no shot");
+    if (!shot || !isClipShot(shot)) throw new Error("no shot");
     expect(sourceTimeForFrame(shot, 0)).toBe(1);
     expect(sourceTimeForFrame(shot, 30)).toBe(2);
   });

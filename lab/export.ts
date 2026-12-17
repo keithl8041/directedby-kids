@@ -1,5 +1,5 @@
 // Phase 0 render and export test page.
-import { FILM_SHAPES, type Film, type FilmShape, type Shot } from "../src/film/film.ts";
+import { FILM_SHAPES, type ClipShot, type Film, type FilmShape } from "../src/film/film.ts";
 import { library, type ClipRecord } from "../src/import/library.ts";
 import { readStoredClip } from "../src/import/clipstore.ts";
 import { comparePaths } from "../src/import/scan.ts";
@@ -44,7 +44,7 @@ async function loadClips() {
 
 function makeFilm(shape: FilmShape, minSeconds = 0): Film {
   const filter = { id: filterSel.value, strength: Number(strength.value) };
-  const shots: Shot[] = [];
+  const shots: ClipShot[] = [];
   let total = 0;
   do {
     for (const c of clips) {

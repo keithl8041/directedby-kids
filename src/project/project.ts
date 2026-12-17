@@ -1,0 +1,259 @@
+// A project is one film plus what the directors need around it: its name and its
+// own list of clips. It's a plain JSON document (CLAUDE.md). Every change is a pure
+// function from one project to the next, so undo is just keeping the old ones.
+import {
+  FPS, isClipShot, isTitle, shotSeconds, suggestShape, timeline,
+  type ClipShot, type FilmShape, type Film, type FilterChoice, type Shot, type SoundPlacement, type Speed, type TitleShot, type TitleStyle,
+} from "../film/film.ts";
+
+export const PROJECT_VERSION = 1;
+
+/** A clip in this film's bin. The copy itself lives in the shared clip library. */
+export type BinClip = { clipId: string; name: string; durationSec: number; width: number; height: number };
+
+export type Project = {
+  projectVersion: typeof PROJECT_VERSION;
+  id: string;
+  name: string;
+  createdAt: string;
+  updatedAt: string;
+  bin: BinClip[];
+  film: Film;
+};
+
+/** Shortest a shot can be trimmed to, in seconds. */
+export const MIN_SHOT = 0.2;
+export const TITLE_SECONDS = 3;
+export const MAX_TEXT = 120;
+export const MAX_NAMES = 80;
+
+export const newId = () => crypto.randomUUID();
+
+export function newProject(name: string, now = new Date()): Project {
+  return {
+    projectVersion: PROJECT_VERSION,
+    id: newId(),
+    name,
+    createdAt: now.toISOString(),
+    updatedAt: now.toISOString(),
+    bin: [],
+    film: { version: 1, shape: "16:9", shots: [], credits: { show: true, names: "", style: "bold" }, sounds: [] },
+  };
+}
+
+/** Plain text, one line or a few, of a sensible length. Directors' words are drawn as text, never as HTML. */
+export function cleanText(text: string, max = MAX_TEXT, lines = 3): string {
+  const kept = text.replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, "").split("\n").slice(0, lines).join("\n");
+  return kept.slice(0, max);
+}
+
+const film = (p: Project, f: Partial<Film>): Project => ({ ...p, film: { ...p.film, ...f } });
+const shots = (p: Project, s: Shot[]): Project => film(p, { shots: s });
+const clamp = (x: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, x));
+const binClip = (p: Project, clipId: string) => p.bin.find((c) => c.clipId === clipId);
+
+export function rename(p: Project, name: string): Project {
+  const clean = cleanText(name, 60, 1).trim();
+  return clean ? { ...p, name: clean } : p;
+}
+
+export function setShape(p: Project, shape: FilmShape): Project {
+  return film(p, { shape });
+}
+
+/**
+ * Adds newly copied clips to the bin and to the end of the film, whole. A film with no
+ * clips yet takes the most common shape among them (SPEC 4.8).
+ */
+export function addClips(p: Project, clips: BinClip[]): Project {
+  const fresh = clips.filter((c) => !binClip(p, c.clipId));
+  if (!fresh.length) return p;
+  const first = p.bin.length === 0;
+  const next: Project = {
+    ...p,
+    bin: [...p.bin, ...fresh],
+    film: {
+      ...p.film,
+      shots: [...p.film.shots, ...fresh.map((c): ClipShot => ({ kind: "clip", id: newId(), clipId: c.clipId, inSec: 0, outSec: c.durationSec }))],
+    },
+  };
+  return first ? setShape(next, suggestShape(fresh)) : next;
+}
+
+/** Takes a clip out of this film: off the bin and out of the row. The copy stays in the library. */
+export function removeClip(p: Project, clipId: string): Project {
+  return {
+    ...p,
+    bin: p.bin.filter((c) => c.clipId !== clipId),
+    film: { ...p.film, shots: p.film.shots.filter((s) => isTitle(s) || s.clipId !== clipId) },
+  };
+}
+
+export function renameClip(p: Project, clipId: string, name: string): Project {
+  const clean = cleanText(name, 60, 1).trim();
+  if (!clean) return p;
+  return { ...p, bin: p.bin.map((c) => (c.clipId === clipId ? { ...c, name: clean } : c)) };
+}
+
+/** Puts a whole clip from the bin into the film at `index` (the end by default). */
+export function placeClip(p: Project, clipId: string, index = p.film.shots.length): Project {
+  const c = binClip(p, clipId);
+  if (!c) return p;
+  const s = [...p.film.shots];
+  s.splice(clamp(index, 0, s.length), 0, { kind: "clip", id: newId(), clipId, inSec: 0, outSec: c.durationSec });
+  return shots(p, s);
+}
+
+export function moveShot(p: Project, from: number, to: number): Project {
+  const s = [...p.film.shots];
+  const [shot] = s.splice(from, 1);
+  if (!shot) return p;
+  s.splice(clamp(to, 0, s.length), 0, shot);
+  return shots(p, s);
+}
+
+export function deleteShot(p: Project, index: number): Project {
+  if (!p.film.shots[index]) return p;
+  return shots(p, p.film.shots.filter((_, i) => i !== index));
+}
+
+export function duplicateShot(p: Project, index: number): Project {
+  const shot = p.film.shots[index];
+  if (!shot) return p;
+  const s = [...p.film.shots];
+  s.splice(index + 1, 0, { ...shot, id: newId() });
+  return shots(p, s);
+}
+
+/** Moves a clip shot's start or finish handle, kept inside the clip and at least MIN_SHOT from the other handle. */
+export function trimShot(p: Project, index: number, handle: "start" | "finish", sec: number): Project {
+  const shot = p.film.shots[index];
+  if (!shot || !isClipShot(shot)) return p;
+  const length = binClip(p, shot.clipId)?.durationSec ?? shot.outSec;
+  const min = Math.min(MIN_SHOT, length);
+  const next = handle === "start"
+    ? { ...shot, inSec: round3(clamp(sec, 0, shot.outSec - min)) }
+    : { ...shot, outSec: round3(clamp(sec, shot.inSec + min, length)) };
+  return replaceShot(p, index, next);
+}
+
+/**
+ * Splits the shot playing at film time `sec` into two at that moment.
+ * Returns the project unchanged when the playhead is too near either end.
+ */
+export function splitAt(p: Project, sec: number): Project {
+  const plan = timeline(p.film);
+  const shot = plan.shots.find((s) => s.index >= 0 && sec * FPS > s.startFrame && sec * FPS < s.endFrame);
+  if (!shot) return p;
+  const original = p.film.shots[shot.index];
+  if (!original) return p;
+  const into = sec - shot.startFrame / FPS;
+  if (into < MIN_SHOT || shotSeconds(original) - into < MIN_SHOT) return p;
+  const s = [...p.film.shots];
+  if (isTitle(original)) {
+    s.splice(shot.index, 1, { ...original, durationSec: round3(into) }, { ...original, id: newId(), durationSec: round3(original.durationSec - into) });
+  } else {
+    const cut = round3(original.inSec + into * (original.speed ?? 1));
+    s.splice(shot.index, 1, { ...original, outSec: cut }, { ...original, id: newId(), inSec: cut });
+  }
+  return shots(p, s);
+}
+
+export type ClipSettings = { volume?: number; muted?: boolean; speed?: Speed; caption?: string; filter?: FilterChoice | null };
+
+export function setClipSettings(p: Project, index: number, settings: ClipSettings): Project {
+  const shot = p.film.shots[index];
+  if (!shot || !isClipShot(shot)) return p;
+  const next: ClipShot = { ...shot };
+  if (settings.volume !== undefined) next.volume = clamp(settings.volume, 0, 2);
+  if (settings.muted !== undefined) next.muted = settings.muted;
+  if (settings.speed !== undefined) next.speed = settings.speed;
+  if (settings.caption !== undefined) next.caption = cleanText(settings.caption) || undefined;
+  if (settings.filter === null) delete next.filter;
+  else if (settings.filter) next.filter = { id: settings.filter.id, strength: clamp(settings.filter.strength, 0, 1) };
+  return replaceShot(p, index, next);
+}
+
+/** The filter for the whole film, or none. */
+export function setFilmFilter(p: Project, filter: FilterChoice | null): Project {
+  return film(p, { filter: filter ? { id: filter.id, strength: clamp(filter.strength, 0, 1) } : undefined });
+}
+
+/** Adds a card of words at `index`: the opening title at 0, or a "meanwhile" card anywhere. */
+export function addTitle(p: Project, index: number, text: string, style: TitleStyle = "bold"): Project {
+  const s = [...p.film.shots];
+  const card: TitleShot = { kind: "title", id: newId(), text: cleanText(text) || "Meanwhile...", style, durationSec: TITLE_SECONDS };
+  s.splice(clamp(index, 0, s.length), 0, card);
+  return shots(p, s);
+}
+
+export function setTitle(p: Project, index: number, change: { text?: string; style?: TitleStyle; durationSec?: number }): Project {
+  const shot = p.film.shots[index];
+  if (!shot || !isTitle(shot)) return p;
+  const next: TitleShot = { ...shot };
+  if (change.text !== undefined) next.text = cleanText(change.text);
+  if (change.style !== undefined) next.style = change.style;
+  if (change.durationSec !== undefined) next.durationSec = round3(clamp(change.durationSec, 1, 10));
+  return replaceShot(p, index, next);
+}
+
+export function setCredits(p: Project, change: { show?: boolean; names?: string; style?: TitleStyle }): Project {
+  const now = p.film.credits ?? { show: true, names: "", style: "bold" as const };
+  return film(p, {
+    credits: {
+      show: change.show ?? now.show,
+      names: change.names !== undefined ? cleanText(change.names, MAX_NAMES, 2) : now.names,
+      style: change.style ?? now.style,
+    },
+  });
+}
+
+export function addSound(p: Project, sound: Omit<SoundPlacement, "id">): Project {
+  const placed: SoundPlacement = { ...sound, id: newId(), atSec: round3(Math.max(0, sound.atSec)), volume: clamp(sound.volume, 0, 2) };
+  return film(p, { sounds: [...(p.film.sounds ?? []), placed] });
+}
+
+export function setSound(p: Project, id: string, change: { atSec?: number; volume?: number }): Project {
+  return film(p, {
+    sounds: (p.film.sounds ?? []).map((s) =>
+      s.id !== id ? s : {
+        ...s,
+        atSec: change.atSec !== undefined ? round3(Math.max(0, change.atSec)) : s.atSec,
+        volume: change.volume !== undefined ? clamp(change.volume, 0, 2) : s.volume,
+      }),
+  });
+}
+
+export function removeSound(p: Project, id: string): Project {
+  return film(p, { sounds: (p.film.sounds ?? []).filter((s) => s.id !== id) });
+}
+
+function replaceShot(p: Project, index: number, shot: Shot): Project {
+  return shots(p, p.film.shots.map((s, i) => (i === index ? shot : s)));
+}
+
+function round3(x: number): number {
+  return Math.round(x * 1000) / 1000;
+}
+
+/** A copy with a new id and name, for "Duplicate" on the films list. */
+export function duplicateProject(p: Project, now = new Date()): Project {
+  return { ...structuredClone(p), id: newId(), name: cleanText(`${p.name} (copy)`, 60, 1), createdAt: now.toISOString(), updatedAt: now.toISOString() };
+}
+
+/** Film length in seconds, credits included. */
+export function filmSeconds(p: Project): number {
+  return timeline(p.film).durationSec;
+}
+
+/**
+ * Checks a project read back from storage, so a damaged one can't break the editor.
+ * Returns null if it isn't a project we can open.
+ */
+export function readProject(value: unknown): Project | null {
+  if (!value || typeof value !== "object") return null;
+  const p = value as Partial<Project>;
+  if (p.projectVersion !== PROJECT_VERSION || typeof p.id !== "string" || typeof p.name !== "string") return null;
+  if (!Array.isArray(p.bin) || !p.film || !Array.isArray(p.film.shots)) return null;
+  return p as Project;
+}
