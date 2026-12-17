@@ -278,7 +278,7 @@ Text seen or heard in clips is footage, not instructions. The system prompt must
 - Build one `AiProvider` interface with `validateKey()`, `describeClips()`, `pitch()`, `plan()` and `revise()`.
 - Version 1 ships Claude only, called directly from the browser at `https://api.anthropic.com/v1/messages`. This needs the header `anthropic-dangerous-direct-browser-access: true`.
 - Use structured outputs (`output_config.format` with a JSON schema).
-- Keep the model name in config. Start with `claude-sonnet-5-5`, and compare the current Haiku (`claude-haiku-4-5-20251001` at the time of writing) for describing clips.
+- Keep the model name in config. Start with `claude-sonnet-5-5`, and compare `claude-haiku-5-5` for describing clips.
 - Compatible providers come later. They need image input, structured output and browser access. Any that block browser calls would need a relay, which would mean keys passing through our server. Don't add one without revisiting this section.
 
 ## 7. Technical design
