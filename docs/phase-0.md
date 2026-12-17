@@ -127,13 +127,13 @@ Automated tests can't cover the USB steps. They are the main thing only a person
 
 ## Summary (draft)
 
-This is a draft. It can't be final until Keith has done the USB stick tests, tried exports on a Mac, made 5 AI runs with his key, and checked a real clip of children talking.
+This is a draft. It can't be final until Keith has done the USB stick tests and tried exports on a Mac.
 
 **What worked**
 - **Import.** All 8 rules pass from a folder and from the file picker, on Linux and on Windows. A simulated cable pull keeps finished clips and carries on. Still unproven: a real stick on a Mac and on Windows.
 - **Render and export.** One WebGL renderer serves preview and export. All four shapes are exact to the frame, with sound and picture in sync. An 18 fps clip gets repeated frames. A 5-minute film exported in 610 s using software rendering and 1.95 GB of memory. Windows Chromium has AAC; Linux falls back to Opus and says so.
-- **AI plan.** Against a stand-in API: bad JSON is retried once, bad plans are repaired, and the key goes only to `api.anthropic.com`. The key isn't in any other request, URL, cookie, local or session storage, IndexedDB, the Cache API or private file storage. Real runs and costs are still to do.
-- **Speech to text.** Whisper runs in a worker, in the browser, with no upload. On the fake noisy clip, base and small catch nearly every word and tiny garbles some. WebGPU works and makes small about three times faster.
+- **AI plan.** Against a stand-in API: bad JSON is retried once, bad plans are repaired, and the key goes only to `api.anthropic.com`. The key isn't in any other request, URL, cookie, local or session storage, IndexedDB, the Cache API or private file storage. With Keith's key and 10 phone clips, Sonnet gave 5 valid plans out of 5 at about $0.026 a run. Haiku not yet compared.
+- **Speech to text.** Whisper runs in a worker, in the browser, with no upload. On the fake noisy clip, base and small catch nearly every word and tiny garbles some. WebGPU works and makes small about three times faster. On Keith's phone clips, small caught nearly every word, but Whisper makes up "Thank you." on clips with no talking (see Results).
 - **Deploy.** It's an assets-only Worker with the full security headers and cross-origin isolation, live at directedby.kids, with the lab on lab.directedby.kids.
 
 **What didn't, or isn't proven**
