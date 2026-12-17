@@ -100,7 +100,7 @@ Still to do: Keith's noisy clip of children.
 - [x] Put your full legal name in `LICENSE`
 - [x] Connect the repo and `directedby.kids` to Cloudflare
 - [ ] Turn off Cloudflare's bot check for directedby.kids (Security, Bots), so no script is added to our pages
-- [ ] Decide whether to turn on R2 for the model host, `assets.directedby.kids`
+- [x] Decide whether to turn on R2 for the model host, `assets.directedby.kids`
 - [ ] Create a Claude Console API key with a low spending limit. Type it into the test page only, never into a chat or file.
 - [ ] Put about 10 phone clips in `private-clips/`, at least one with children talking over noise. On iPhone, set Camera > Formats to Most Compatible first.
 - [ ] Copy the **contents** of `fake-cs8/` to an empty USB stick, including hidden files
@@ -119,7 +119,7 @@ Automated tests can't cover the USB steps. They are the main thing only a person
 | Stick pulled out mid-copy, then carry on | | | Automated: yes | Simulated read error partway through a clip: finished clips kept, no partial file left, Carry on finishes. A real unplug may fail differently. |
 | Export, all four shapes | | | Automated: yes | Linux, headless Chromium: H.264 at 30 fps, length exact to the frame, 18 fps clip repeats frames. Sound was Opus, not AAC (no AAC encoder on Linux). Windows (Chromium, Keith's desktop): all four shapes pass, and AAC is available. Check AAC on a Mac. |
 | Sync at start, middle and end | | | Automated: yes | Every flash and beep matched; worst gap 0 ms in all four shapes and the 5-minute film. |
-| 5-minute export: time and memory | | | Linux: yes | 16:9, 51 shots, 9,000 frames: 610 s (encode 461 s, render 143 s) with software WebGL and encoding. Peak memory across all Chromium processes 1.95 GB; page heap 16 MB. File 207 MB. Expect much faster with a real GPU. |
+| 5-minute export: time and memory | | Yes | Linux and Windows: yes | 16:9, 51 shots, 9,000 frames: 610 s (encode 461 s, render 143 s) with software WebGL and encoding. Peak memory across all Chromium processes 1.95 GB; page heap 16 MB. File 207 MB. Windows (Keith's desktop, Ryzen 7 9800X3D, RTX 5080), 2026-12-17: Chrome 158 took 23 s (encode 20 s) with 1.56 GB peak memory; Playwright's Chromium took 259 s (encode 195 s) with 1.86 GB, because it encodes in software. Sync within 9 ms in both. A school laptop will be slower; still to measure. |
 | AI plan, 5 runs: valid count and cost | | | Not yet | Page built and tested against a stand-in API. Needs Keith's key and `private-clips/`. |
 | Transcript useful? | | | | Fake clip: yes with base or small, on Linux and Windows, processor or graphics card. Needs Keith's real clip. |
 

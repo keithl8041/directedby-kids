@@ -1,5 +1,5 @@
 // Phase 0 step 3: render and export, checked with ffmpeg rather than the app's own code.
-import { execFileSync, spawnSync } from "node:child_process";
+import { execFile, execFileSync, spawnSync } from "node:child_process";
 import { expect, test, type Page } from "@playwright/test";
 import { FPS, timeline, type Film } from "../../src/film/film.ts";
 import { analysePicture, beepTimes, probeFile, saturationAt } from "../analyse.ts";
@@ -116,7 +116,7 @@ test("exports all four shapes in sync, with the filter on one clip", async ({ pa
 });
 
 // Opt in with LONG_EXPORT=1: about 5 minutes of 1080p video.
-test("a 5-minute film exports without running out of memory", async ({ page, browser }, info) => {
+test("a 5-minute film exports without running out of memory", async ({ page }, info) => {
   test.skip(!process.env.LONG_EXPORT, "set LONG_EXPORT=1 to run");
   test.setTimeout(60 * 60_000);
   await importFakeCard(page);
@@ -124,17 +124,36 @@ test("a 5-minute film exports without running out of memory", async ({ page, bro
   await expect(page.locator("body")).toHaveAttribute("data-ready", "true");
   await page.locator("#shape").selectOption("16:9");
 
-  // Peak memory of every browser process, sampled from outside (Linux only).
+  // Peak memory of every browser process, sampled from outside.
   let peakRss = 0;
-  const pid = (browser as unknown as { process?: () => { pid?: number } }).process?.()?.pid;
+  let sampling = false;
   const sample = () => {
-    try {
-      const out = execFileSync("ps", ["-eo", "rss,args"], { encoding: "utf8" });
-      const kb = out.split("\n").filter((l) => /chrom/i.test(l)).reduce((n, l) => n + Number(l.trim().split(/\s+/)[0] ?? 0), 0);
-      peakRss = Math.max(peakRss, kb * 1024);
-    } catch {
-      /* not available here */
+    if (process.platform !== "win32") {
+      try {
+        const out = execFileSync("ps", ["-eo", "rss,args"], { encoding: "utf8" });
+        const kb = out.split("\n").filter((l) => /chrom/i.test(l)).reduce((n, l) => n + Number(l.trim().split(/\s+/)[0] ?? 0), 0);
+        peakRss = Math.max(peakRss, kb * 1024);
+      } catch {
+        /* not available here */
+      }
+      return;
     }
+    // Windows: add up the test browser and every process under it, so Keith's own Chrome isn't counted.
+    // The test browser is the one started with Playwright's temporary profile.
+    if (sampling) return;
+    sampling = true;
+    const ps = "Get-CimInstance Win32_Process | Select-Object ProcessId,ParentProcessId,WorkingSetSize,CommandLine | ConvertTo-Json -Compress";
+    execFile("powershell", ["-NoProfile", "-NonInteractive", "-Command", ps], { encoding: "utf8", maxBuffer: 256 * 2 ** 20 }, (err, out) => {
+      sampling = false;
+      if (err) return;
+      const all = JSON.parse(out) as { ProcessId: number; ParentProcessId: number; WorkingSetSize: number; CommandLine: string | null }[];
+      const tree = new Set(all.filter((p) => /playwright_chromiumdev_profile/i.test(p.CommandLine ?? "") && !all.some((q) => q.ProcessId === p.ParentProcessId && /playwright_chromiumdev_profile/i.test(q.CommandLine ?? ""))).map((p) => p.ProcessId));
+      for (let grew = true; grew; ) {
+        grew = false;
+        for (const p of all) if (!tree.has(p.ProcessId) && tree.has(p.ParentProcessId)) (tree.add(p.ProcessId), (grew = true));
+      }
+      peakRss = Math.max(peakRss, all.filter((p) => tree.has(p.ProcessId)).reduce((n, p) => n + p.WorkingSetSize, 0));
+    });
   };
   const timer = setInterval(sample, 1000);
   try {
@@ -149,7 +168,7 @@ test("a 5-minute film exports without running out of memory", async ({ page, bro
   const path = await save(page, "16:9", info.outputDir);
   const check = await checkFilm(path, r);
   expect(r.durationSec).toBe(300);
-  const summary = `5-minute 16:9: took ${r.seconds.toFixed(0)} s, peak browser memory ${(peakRss / 2 ** 20).toFixed(0)} MB (all Chromium processes), page heap ${((r.peakHeap ?? 0) / 2 ** 20).toFixed(0)} MB, worst A/V offset ${check.maxOffsetMs} ms, timing ${JSON.stringify(r.timing)}, pid ${pid ?? "?"}`;
+  const summary = `5-minute 16:9: took ${r.seconds.toFixed(0)} s, peak browser memory ${(peakRss / 2 ** 20).toFixed(0)} MB (all Chromium processes), page heap ${((r.peakHeap ?? 0) / 2 ** 20).toFixed(0)} MB, worst A/V offset ${check.maxOffsetMs} ms, timing ${JSON.stringify(r.timing)}`;
   info.annotations.push({ type: "export", description: summary });
   console.log(summary);
 });
