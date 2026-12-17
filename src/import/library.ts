@@ -23,7 +23,7 @@ export type ClipRecord = {
 };
 
 const DB_NAME = "directedby-kids";
-const DB_VERSION = 2;
+const DB_VERSION = 3;
 
 function open(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
@@ -38,6 +38,8 @@ function open(): Promise<IDBDatabase> {
       if (!db.objectStoreNames.contains("settings")) db.createObjectStore("settings");
       // Version 2: films (src/project/store.ts).
       if (!db.objectStoreNames.contains("projects")) db.createObjectStore("projects", { keyPath: "id" });
+      // Version 3: what the AI helper learned about each clip (src/ai/analyse.ts).
+      if (!db.objectStoreNames.contains("analysis")) db.createObjectStore("analysis", { keyPath: "clipId" });
     };
     req.onsuccess = () => resolve(req.result);
     req.onerror = () => reject(req.error ?? new Error("Couldn't open the browser's storage"));

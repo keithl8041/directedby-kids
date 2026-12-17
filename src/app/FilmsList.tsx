@@ -4,7 +4,7 @@ import { formatSeconds } from "../import/messages.ts";
 import { duplicateProject, filmSeconds, newProject, rename, type Project } from "../project/project.ts";
 import { askToKeepStorage, projects } from "../project/store.ts";
 
-export function FilmsList({ onOpen }: { onOpen: (id: string) => void }) {
+export function FilmsList({ onOpen, onAiSetup }: { onOpen: (id: string) => void; onAiSetup: () => void }) {
   const [films, setFilms] = useState<Project[] | null>(null);
   const [kept, setKept] = useState<boolean | null>(null);
   const [deleting, setDeleting] = useState<Project | null>(null);
@@ -56,6 +56,9 @@ export function FilmsList({ onOpen }: { onOpen: (id: string) => void }) {
           </ul>
         </>
       )}
+      <p>
+        <button type="button" className="quiet" onClick={onAiSetup}>For grown-ups: the AI helper</button>
+      </p>
       <p className="note">
         Your films and clips are kept in this browser on this computer. Nothing is uploaded.{" "}
         {kept === false ? "Clearing the browser's history or site data will delete them." : "The browser has agreed to keep them, but clearing its site data will still delete them."}

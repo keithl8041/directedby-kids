@@ -41,7 +41,9 @@ test("make a film from clips: import, cut, undo, look, words, sound, and it's al
   await newFilmWithClips(page);
 
   // Cut: three parts in a row; it plays.
-  await page.getByRole("button", { name: "Next: cut your film →" }).click();
+  // No AI helper here: make it by hand.
+  await page.getByRole("button", { name: "Next: tell your story →" }).click();
+  await page.getByRole("button", { name: "Make it myself" }).first().click();
   const row = page.getByTestId("row").locator("button.shot");
   await expect(row).toHaveCount(3);
   await page.getByRole("button", { name: "▶ Play" }).click();
@@ -70,8 +72,7 @@ test("make a film from clips: import, cut, undo, look, words, sound, and it's al
   await expect(row).toHaveCount(4);
 
   // Magic: a filter for the whole film, an opening title, names in the credits, a sound.
-  await page.getByRole("button", { name: "2. Cut" }).click();
-  await page.getByRole("button", { name: "3. Magic" }).click();
+  await page.getByRole("tab", { name: "✨ Look, words and sounds" }).click();
   await page.getByRole("button", { name: "Old Film" }).click();
   await expect(page.getByText(/How strong: 80%/)).toBeVisible();
   await page.getByRole("tab", { name: "🔤 Words" }).click();
@@ -86,10 +87,10 @@ test("make a film from clips: import, cut, undo, look, words, sound, and it's al
   // Everything survives a reload.
   await page.waitForTimeout(800); // autosave runs 0.4 s after the last change
   await page.reload();
-  await expect(page.getByRole("button", { name: "2. Cut" })).toBeVisible();
-  await page.getByRole("button", { name: "2. Cut" }).click();
+  await expect(page.getByRole("button", { name: "3. Change it" })).toBeVisible();
+  await page.getByRole("button", { name: "3. Change it" }).click();
   await expect(page.getByTestId("row").locator("button.shot")).toHaveCount(5); // title + 4 parts
-  await page.getByRole("button", { name: "3. Magic" }).click();
+  await page.getByRole("tab", { name: "✨ Look, words and sounds" }).click();
   await page.getByRole("tab", { name: "🔤 Words" }).click();
   await expect(page.locator("#opening")).toHaveValue("The Big Test");
   await expect(page.locator("#names")).toHaveValue("Ada and Sam");

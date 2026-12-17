@@ -6,17 +6,18 @@ import { apply, canRedo, canUndo, redo, startHistory, undo, type History } from 
 import { rename, type Project } from "../project/project.ts";
 import { projects } from "../project/store.ts";
 import { ClipsStep } from "./ClipsStep.tsx";
-import { CutStep } from "./CutStep.tsx";
-import { MagicStep } from "./MagicStep.tsx";
+import type { Applied } from "../ai/apply.ts";
+import { ChangeStep } from "./ChangeStep.tsx";
 import { refreshClips } from "./media.ts";
 import { PremiereStep } from "./PremiereStep.tsx";
 import { Preview } from "./Preview.tsx";
+import { StoryStep } from "./StoryStep.tsx";
 
-export type Step = "clips" | "cut" | "magic" | "premiere";
+export type Step = "clips" | "story" | "change" | "premiere";
 const STEPS: { id: Step; label: string }[] = [
   { id: "clips", label: "1. Clips" },
-  { id: "cut", label: "2. Cut" },
-  { id: "magic", label: "3. Magic" },
+  { id: "story", label: "2. Story" },
+  { id: "change", label: "3. Change it" },
   { id: "premiere", label: "4. Premiere" },
 ];
 
@@ -35,11 +36,23 @@ export type StepProps = {
   /** Reloads the list of copied clips. Resolves once the new clips can be played. */
   clipsChanged: () => Promise<void>;
   goTo: (step: Step) => void;
+  /** The AI's version of the film, shown in the player until the directors keep it or not. */
+  pending: Applied | null;
+  setPending: (a: Applied | null) => void;
+  onAiSetup: () => void;
 };
 
 const SAVE_DELAY = 400;
 
-export function Editor({ filmId, onClose }: { filmId: string; onClose: () => void }) {
+/** Where a film opens: no clips yet, its story, or straight to changing it once there's a film. */
+function firstStep(p: Project): Step {
+  if (!p.bin.length) return "clips";
+  // Films made before the AI helper have no story field; they open where they left off.
+  if (p.ai || p.story === undefined) return "change";
+  return "story";
+}
+
+export function Editor({ filmId, onClose, onAiSetup }: { filmId: string; onClose: () => void; onAiSetup: () => void }) {
   const [history, setHistory] = useState<History<Project> | null>(null);
   const [missing, setMissing] = useState(false);
   const [step, setStep] = useState<Step>("clips");
@@ -49,6 +62,7 @@ export function Editor({ filmId, onClose }: { filmId: string; onClose: () => voi
   const [playing, setPlaying] = useState(false);
   const [clipsVersion, setClipsVersion] = useState(0);
   const [saveError, setSaveError] = useState(false);
+  const [pending, setPending] = useState<Applied | null>(null);
   const saved = useRef<Project | null>(null);
 
   useEffect(() => {
@@ -58,7 +72,7 @@ export function Editor({ filmId, onClose }: { filmId: string; onClose: () => voi
       if (!p) return setMissing(true);
       saved.current = p;
       setHistory(startHistory(p));
-      setStep(p.bin.length ? "cut" : "clips");
+      setStep(firstStep(p));
       setClipsVersion((v) => v + 1);
     });
     return () => {
@@ -144,7 +158,13 @@ export function Editor({ filmId, onClose }: { filmId: string; onClose: () => voi
     project: present, edit, selected, select: setSelected, player, time, playing, clipsVersion,
     clipsChanged: () => refreshClips().then(() => setClipsVersion((v) => v + 1)),
     goTo: setStep,
+    pending,
+    setPending,
+    onAiSetup,
   };
+  // The player shows the AI's version while the directors decide, and their own film otherwise.
+  const shown = pending?.project ?? present;
+  const showPlayer = step === "change" || (step === "story" && !!pending);
 
   return (
     <div className="editor">
@@ -168,17 +188,17 @@ export function Editor({ filmId, onClose }: { filmId: string; onClose: () => voi
           <button key={s.id} type="button" aria-current={step === s.id ? "step" : undefined} onClick={() => setStep(s.id)}>{s.label}</button>
         ))}
       </nav>
-      <main className={`workspace${step === "clips" || step === "premiere" ? " wide" : ""}`}>
+      <main className={`workspace${showPlayer ? "" : " wide"}`}>
         <div>
           {step === "clips" ? <ClipsStep {...props} /> : null}
-          {step === "cut" ? <CutStep {...props} /> : null}
-          {step === "magic" ? <MagicStep {...props} /> : null}
+          {step === "story" ? <StoryStep {...props} /> : null}
+          {step === "change" ? <ChangeStep {...props} /> : null}
           {/* Kept alive on every step, so a film being made carries on while the directors keep editing. */}
           <div hidden={step !== "premiere"}><PremiereStep {...props} visible={step === "premiere"} /></div>
         </div>
         {/* The player stays alive on every step, so it doesn't reload when the director moves around. */}
-        <div hidden={step === "clips" || step === "premiere"}>
-          <Preview film={present.film} bin={present.bin} clipsVersion={clipsVersion} onPlayer={setPlayer} onTime={onTime} time={time} playing={playing} />
+        <div hidden={!showPlayer}>
+          <Preview film={shown.film} bin={shown.bin} clipsVersion={clipsVersion} onPlayer={setPlayer} onTime={onTime} time={time} playing={playing} />
         </div>
       </main>
     </div>

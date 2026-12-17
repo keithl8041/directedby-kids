@@ -25,10 +25,10 @@ test("library sounds and voiceover play at the right times in the finished film"
   await expect(page.getByText(/All copied\. 1 added/)).toBeVisible({ timeout: 60_000 });
 
   // Turn the clip's own sound off, and take the end card off, so only our sounds are heard.
-  await page.getByRole("button", { name: "2. Cut" }).click();
+  await page.getByRole("button", { name: "3. Change it" }).click();
   await page.getByTestId("row").locator("button.shot").first().click();
   await page.getByRole("button", { name: "🔈 Turn sound off" }).click();
-  await page.getByRole("button", { name: "3. Magic" }).click();
+  await page.getByRole("tab", { name: "✨ Look, words and sounds" }).click();
   await page.getByRole("tab", { name: "🔤 Words" }).click();
   await page.getByRole("button", { name: "Take the end card off" }).click();
 

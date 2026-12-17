@@ -33,8 +33,6 @@ export type Project = {
   /** What the directors typed for the AI: what the film is about. Their words, sent only when they ask for a cut. */
   story?: string | undefined;
   ai?: AiNotes | undefined;
-  /** Total spent on AI for this film, in US dollars, for the grown-up's limit. */
-  aiSpentUsd?: number | undefined;
 };
 
 export const MAX_STORY = 500;
@@ -62,6 +60,7 @@ export function newProject(name: string, now = new Date()): Project {
     updatedAt: now.toISOString(),
     bin: [],
     film: { version: 1, shape: "16:9", shots: [], credits: { show: true, names: "", style: "bold" }, sounds: [] },
+    story: "",
   };
 }
 

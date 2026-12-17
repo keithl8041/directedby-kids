@@ -1,0 +1,160 @@
+// The AI-first flow: clips, a typed story, Make my film, then change anything.
+// Claude is replaced by a stand-in, so nothing is spent and the requests can be checked.
+import { existsSync } from "node:fs";
+import { join } from "node:path";
+import { expect, test, type Page, type Route } from "@playwright/test";
+import { fakeCard, repoRoot } from "../fake-card.ts";
+
+const KEY = "sk-ant-api03-TEST-ONLY-not-a-real-key-0123456789";
+const media = join(fakeCard, "DCIM", "100MEDIA");
+// In the film's clip list these become c1, c2 and c3 for the AI.
+const clips = ["MOV_0001.MP4", "MOV_0002.MP4", "MOV_0004.MP4"].map((f) => join(media, f));
+const cors = { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "*" };
+
+const plan = {
+  storySummary: "A rainbow card goes looking for its friend and finds it.",
+  safetyMessage: "",
+  shots: [
+    { clipId: "c2", inSec: 1, outSec: 4, section: "beginning", reason: "Shows the tall card first" },
+    { clipId: "c1", inSec: 2, outSec: 6, section: "end", filterId: "sunny", reason: "A happy ending" },
+  ],
+  titles: [{ text: "The Rainbow Hunt", styleId: "fun", beforeShot: 0, seconds: 3 }],
+  sounds: [
+    { soundId: "music-happy", startSec: 0, volume: 0.5, reason: "Cheerful" },
+    { soundId: "sparkle", startSec: 6, volume: 1, reason: "The finding moment" },
+  ],
+  narration: [],
+  unused: [{ clipId: "c3", reason: "The square one repeats the others" }],
+  filmMore: [],
+};
+
+type Sent = { url: string; auth: string | null; body: string };
+
+async function standIn(page: Page, sent: Sent[]) {
+  await page.route("https://api.anthropic.com/**", async (route: Route) => {
+    const req = route.request();
+    if (req.method() === "OPTIONS") return route.fulfill({ status: 204, headers: cors });
+    sent.push({ url: req.url(), auth: (await req.allHeaders()).authorization ?? null, body: req.postData() ?? "" });
+    const path = new URL(req.url()).pathname;
+    const json = path === "/v1/messages"
+      ? {
+          id: "msg_test", type: "message", role: "assistant", model: "claude-sonnet-5-5",
+          content: [{ type: "text", text: JSON.stringify(plan) }], stop_reason: "end_turn", stop_sequence: null,
+          usage: { input_tokens: 8000, output_tokens: 1000 },
+        }
+      : { data: [], has_more: false };
+    return route.fulfill({ status: 200, headers: { ...cors, "content-type": "application/json" }, body: JSON.stringify(json) });
+  });
+}
+
+async function switchOnAi(page: Page) {
+  await page.goto("/");
+  await page.getByRole("button", { name: "For grown-ups: the AI helper" }).click();
+  await expect(page.getByRole("heading", { name: "For grown-ups: the AI helper" })).toBeVisible();
+  await page.getByLabel("API key").fill(KEY);
+  await page.getByRole("button", { name: "Check and switch on" }).click();
+  await expect(page.getByTestId("key-status")).toHaveText("The key works. The AI helper is on.");
+  await page.getByRole("button", { name: "← Back to the films" }).click();
+}
+
+async function newFilm(page: Page, files: string[]) {
+  await page.getByRole("button", { name: /Make a new film/ }).click();
+  await page.getByTestId("files").setInputFiles(files);
+  await page.getByRole("button", { name: `Copy ${files.length} ${files.length === 1 ? "clip" : "clips"}` }).click();
+  await expect(page.getByText(/All copied/)).toBeVisible({ timeout: 60_000 });
+  await page.getByRole("button", { name: "Next: tell your story →" }).click();
+}
+
+test("the AI helper makes the film from clips and a story; the directors keep it, then change it", async ({ page }) => {
+  test.setTimeout(4 * 60_000);
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  const sent: Sent[] = [];
+  await standIn(page, sent);
+  await switchOnAi(page);
+  await newFilm(page, clips);
+
+  // The directors' names go on the end card. They must never be sent.
+  await page.getByRole("button", { name: "3. Change it" }).click();
+  await page.getByRole("tab", { name: "✨ Look, words and sounds" }).click();
+  await page.getByRole("tab", { name: "🔤 Words" }).click();
+  await page.locator("#names").fill("Zelda Quokka");
+  await page.getByRole("button", { name: "2. Story" }).click();
+
+  await page.locator("#story").fill("A rainbow goes looking for its best friend.");
+  await page.getByTestId("listen-ask").getByRole("button", { name: "No, just look" }).click();
+  await page.getByRole("button", { name: "✨ Make my film" }).click();
+  await expect(page.getByTestId("ai-film")).toBeVisible({ timeout: 120_000 });
+  await expect(page.getByTestId("ai-summary")).toHaveText(plan.storySummary);
+  await expect(page.getByText("Beginning: Shows the tall card first")).toBeVisible();
+  await expect(page.getByText("Clips it left out (1)")).toBeVisible();
+
+  // Nothing has changed yet: the directors decide.
+  await page.getByRole("button", { name: "✅ Use this film" }).click();
+  await expect(page.getByRole("button", { name: "3. Change it" })).toHaveAttribute("aria-current", "step");
+  const row = page.getByTestId("row").locator("button.shot");
+  await expect(row).toHaveCount(3); // title + 2 parts
+  await expect(row.first()).toContainText("The Rainbow Hunt");
+  await expect(page.getByTestId("not-used")).toContainText("AI helper: The square one repeats the others");
+
+  // Undo takes the whole AI film back in one step; Redo brings it back.
+  await page.getByRole("button", { name: "↶ Undo" }).click();
+  await expect(row).toHaveCount(3); // the three clips in order, as imported
+  await expect(row.first()).not.toContainText("The Rainbow Hunt");
+  await page.getByRole("button", { name: "↷ Redo" }).click();
+  await expect(row.first()).toContainText("The Rainbow Hunt");
+
+  // Change a part the AI made: slow the second one down.
+  await row.nth(2).click();
+  await expect(page.getByText("AI helper: A happy ending")).toBeVisible();
+  await page.getByRole("button", { name: "🐢 Slow motion" }).click();
+  await expect(page.getByText("This part plays for 8.0 s.")).toBeVisible();
+
+  // The film: 3 s title + 3 s + 8 s + 4 s credits.
+  await page.getByRole("button", { name: "4. Premiere" }).click();
+  await expect(page.getByText("Your film is 0:18 long.")).toBeVisible();
+
+  // What was sent: the key only as Anthropic's auth, the story, stills, sound notes,
+  // short clip IDs. No file names, no directors' names, no video.
+  const toClaude = sent.filter((s) => s.url.endsWith("/v1/messages"));
+  expect(toClaude).toHaveLength(1);
+  const body = toClaude[0]?.body ?? "";
+  expect(toClaude[0]?.auth).toBe(`Bearer ${KEY}`);
+  expect(body).toContain("A rainbow goes looking for its best friend.");
+  expect(body).toContain("Clip c1: speech not checked.");
+  expect(body).toContain("image/jpeg");
+  expect(body).toContain("music-happy");
+  expect(body).not.toContain("MOV_0001");
+  expect(body).not.toContain("Zelda");
+  expect(body).not.toContain("Quokka");
+  expect(body).not.toMatch(/ftypisom|ftypmp42|AAAAIGZ0eXBpc29t/);
+  for (const s of sent) expect(s.url).not.toContain(KEY);
+  expect(errors).toEqual([]);
+});
+
+test("with no key, the directors make it themselves", async ({ page }) => {
+  await page.goto("/");
+  await newFilm(page, clips.slice(0, 1));
+  await expect(page.getByText("The AI helper isn't switched on.")).toBeVisible();
+  await page.getByRole("button", { name: "Make it myself" }).click();
+  await expect(page.getByTestId("row").locator("button.shot")).toHaveCount(1);
+});
+
+const speechClip = join(repoRoot, "fake-speech", "speech.mp4");
+const baseModel = join(repoRoot, "models", "models", "onnx-community", "whisper-base.en");
+
+test("listening: what's said in a clip is sent as text", async ({ page }) => {
+  test.skip(!existsSync(speechClip) || !existsSync(baseModel), "needs fake-speech/ and the base model in models/");
+  test.setTimeout(5 * 60_000);
+  const sent: Sent[] = [];
+  await standIn(page, sent);
+  await switchOnAi(page);
+  await newFilm(page, [speechClip]);
+  await page.getByTestId("listen-ask").getByRole("button", { name: "Yes, listen too" }).click();
+  await page.getByRole("button", { name: "✨ Make my film" }).click();
+  // The stand-in's plan names clips this film doesn't have, so the AI's answer is refused: that's fine here.
+  await expect(page.getByText(/AI's plan didn't make sense|Here's your film/)).toBeVisible({ timeout: 4 * 60_000 });
+  const body = sent.find((s) => s.url.endsWith("/v1/messages"))?.body ?? "";
+  expect(body.toLowerCase()).toContain("footprints in the sand");
+  expect(body).toMatch(/Clip c1: \d/);
+});

@@ -230,7 +230,7 @@ export function ClipsStep(props: StepProps) {
                   onRemove={() => edit((p) => removeClip(p, c.clipId))} />
               ))}
             </ul>
-            <p><button type="button" className="main" onClick={() => goTo("cut")}>Next: cut your film →</button></p>
+            <p><button type="button" className="main" onClick={() => goTo("story")}>Next: tell your story →</button></p>
           </>
         )}
       </section>

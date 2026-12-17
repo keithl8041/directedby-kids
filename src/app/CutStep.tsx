@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { FPS, isClipShot, isTitle, shotSeconds, timeline, type ClipShot, type Shot, type Speed } from "../film/film.ts";
 import {
-  LOUDER, deleteShot, duplicateShot, moveShot, setAllClipVolumes, setClipSettings, splitAt, trimShot, voicesLouder, type Project,
+  LOUDER, deleteShot, duplicateShot, moveShot, placeClip, setAllClipVolumes, setClipSettings, splitAt, trimShot, voicesLouder, type Project,
 } from "../project/project.ts";
 import { Thumb } from "./ClipsStep.tsx";
 import type { StepProps } from "./Editor.tsx";
@@ -96,10 +96,33 @@ export function CutStep(props: StepProps) {
           <span className="note">Splits the part under the playhead into two.</span>
         </div>
       </section>
+      <NotUsed {...props} />
       {selected !== null && shots[selected] ? <ShotPanel {...props} index={selected} shot={shots[selected]} startSec={startOf(selected)} /> : (
         <p className="note">Pick a part of your film to change it.</p>
       )}
     </>
+  );
+}
+
+/** Clips that aren't in the film at the moment (SPEC 5.2: the "Not used" tray), with the AI's reason if it left them out. */
+function NotUsed({ project, edit, clipsVersion }: StepProps) {
+  const used = new Set(project.film.shots.flatMap((s) => (isClipShot(s) ? [s.clipId] : [])));
+  const unused = project.bin.filter((c) => !used.has(c.clipId));
+  if (!unused.length) return null;
+  return (
+    <section className="panel" aria-labelledby="not-used-title">
+      <h2 id="not-used-title">Not used</h2>
+      <ul className="cards" data-testid="not-used">
+        {unused.map((c) => (
+          <li key={c.clipId} className="clip-card">
+            <Thumb clipId={c.clipId} sec={Math.min(0.5, c.durationSec / 2)} version={clipsVersion} />
+            <span className="name">{c.name}</span>
+            {project.ai?.unused.find((u) => u.clipId === c.clipId) ? <span className="note">AI helper: {project.ai.unused.find((u) => u.clipId === c.clipId)?.reason}</span> : null}
+            <button type="button" onClick={() => edit((p) => placeClip(p, c.clipId))}>＋ Put it in</button>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 
@@ -114,6 +137,7 @@ function ShotPanel(props: StepProps & { index: number; shot: Shot; startSec: num
   return (
     <section className="panel" aria-labelledby="part-title">
       <h2 id="part-title">Part {index + 1}: {describe(project, shot)}</h2>
+      {shot.id && project.ai?.parts[shot.id] ? <p className="note">AI helper: {project.ai.parts[shot.id]?.reason}</p> : null}
       {isClipShot(shot) ? <ClipControls {...props} shot={shot} /> : <p>These are words on their own. Change them in <strong>3. Magic</strong>, under Words.</p>}
       <div className="row">
         <button type="button" onClick={() => {

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import "./app/app.css";
+import { AiSetup } from "./app/AiSetup.tsx";
 import { Editor } from "./app/Editor.tsx";
 import { FilmsList } from "./app/FilmsList.tsx";
 
@@ -32,17 +33,21 @@ function ComingSoon() {
 }
 
 function EditorApp() {
-  const [filmId, setFilmId] = useState(filmFromHash);
+  const [hash, setHash] = useState(location.hash);
   useEffect(() => {
-    const onHash = () => setFilmId(filmFromHash());
+    const onHash = () => setHash(location.hash);
     window.addEventListener("hashchange", onHash);
     return () => window.removeEventListener("hashchange", onHash);
   }, []);
-  const open = (id: string | null) => {
-    location.hash = id ? `#/film/${id}` : "";
+  const go = (to: string) => {
+    location.hash = to;
   };
   if (!supported()) return <Unsupported />;
-  return filmId ? <Editor key={filmId} filmId={filmId} onClose={() => open(null)} /> : <FilmsList onOpen={open} />;
+  if (hash === "#/ai") return <AiSetup onClose={() => go("")} />;
+  const filmId = filmFromHash();
+  return filmId
+    ? <Editor key={filmId} filmId={filmId} onClose={() => go("")} onAiSetup={() => go("#/ai")} />
+    : <FilmsList onOpen={(id) => go(`#/film/${id}`)} onAiSetup={() => go("#/ai")} />;
 }
 
 /** Checks for what the editor needs, not for a browser name (SPEC 7). */
