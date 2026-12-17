@@ -4,7 +4,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import type { Catalog } from "./catalog.ts";
 import { API_HOST, costOf, MODELS } from "./config.ts";
 import { EDIT_PLAN_SCHEMA, validatePlan } from "./editPlan.ts";
-import { SYSTEM_PROMPT, userContent, type Still } from "./prompt.ts";
+import { SYSTEM_PROMPT, userContent, type ClipSound, type Still } from "./prompt.ts";
 import { keyMessages, type AiProvider, type KeyCheck, type PlanResult, type Usage } from "./provider.ts";
 
 export type ClaudeOptions = { model: string; effort: "low" | "medium" | "high"; useFallback: boolean };
@@ -68,8 +68,8 @@ export class ClaudeProvider implements AiProvider {
   }
 
   /** Asks for a first cut. Retries once if the plan can't be repaired (SPEC 5.6). */
-  async plan(catalog: Catalog, story: string, stills: Still[]): Promise<PlanResult> {
-    const content = userContent(catalog, story, stills);
+  async plan(catalog: Catalog, story: string, stills: Still[], sounds: Record<string, ClipSound> = {}): Promise<PlanResult> {
+    const content = userContent(catalog, story, stills, sounds);
     const usage: Usage = { model: this.options.model, inputTokens: 0, outputTokens: 0, costUsd: 0, attempts: 0, repairs: [] };
     for (let attempt = 1; attempt <= 2; attempt++) {
       usage.attempts = attempt;

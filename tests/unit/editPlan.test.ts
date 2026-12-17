@@ -12,7 +12,7 @@ const good = {
   safetyMessage: "",
   shots: [
     { clipId: "c1", inSec: 0, outSec: 3, section: "beginning", reason: "Sets the scene" },
-    { clipId: "c2", inSec: 1, outSec: 4, section: "end", filterId: "black-and-white", transitionId: "fade", reason: "The big finish" },
+    { clipId: "c2", inSec: 1, outSec: 4, section: "end", filterId: "black-and-white", reason: "The big finish" },
   ],
   titles: [{ text: "The Lost Sock", styleId: "bold", beforeShot: 0, seconds: 3 }],
   sounds: [],
@@ -26,6 +26,20 @@ describe("validatePlan", () => {
     const r = validatePlan(structuredClone(good), catalog);
     expect(r.ok && r.repairs).toEqual([]);
     expect(r.ok && r.plan).toEqual(good);
+  });
+
+  it("drops transitions while the editor has none", () => {
+    const shot = { clipId: "c1", inSec: 0, outSec: 3, section: "beginning", transitionId: "fade", reason: "" };
+    const r = validatePlan({ ...good, shots: [shot] }, catalog);
+    expect(r.ok && r.plan.shots[0]?.transitionId).toBeUndefined();
+    expect(r.ok && r.repairs).toEqual(["shot 0: unknown transition removed"]);
+  });
+
+  it("knows the app's sounds, title styles and filters", () => {
+    expect(catalog.sounds).toContain("boing");
+    expect(catalog.soundDetails.find((s) => s.id === "music-happy")?.music).toBe(true);
+    expect(catalog.titleStyles).toEqual(["bold", "fun", "old-movie", "comic"]);
+    expect(catalog.filters).toEqual(["black-and-white", "old-film", "sunny", "dream"]);
   });
 
   it("drops unknown clips and impossible shots, and clamps small time errors", () => {

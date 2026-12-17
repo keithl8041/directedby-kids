@@ -7,6 +7,7 @@ import { modelHost } from "./host.ts";
 import { downloadBytes, modelById, type SpeechDevice } from "./models.ts";
 import { ortPath } from "./paths.ts";
 import { mixToMono, resample, WHISPER_RATE } from "./resample.ts";
+import { isHeard, loudnessNotes, windowsDb, type Loudness } from "./loudness.ts";
 import { cleanChunks, type RawChunk, type TranscriptLine } from "./transcript.ts";
 // The runtime's own script, served from this site. Its threads start by loading this file,
 // and a worker can only load a script from its own site. Bundled into this worker instead,
@@ -15,13 +16,13 @@ import ortScriptUrl from "../../node_modules/onnxruntime-web/dist/ort-wasm-simd-
 
 export type SpeechRequest =
   | { type: "load"; modelId: string; device: SpeechDevice }
-  | { type: "transcribe"; storedName: string };
+  | { type: "transcribe"; storedName: string; listen: boolean };
 
 export type SpeechEvent =
   | { type: "progress"; loaded: number; total: number }
   | { type: "loaded"; modelId: string; device: SpeechDevice; seconds: number; downloadBytes: number; threads: number }
   | { type: "stage"; stage: "sound" | "listening" }
-  | { type: "done"; lines: TranscriptLine[]; durationSec: number; soundSeconds: number; listenSeconds: number }
+  | { type: "done"; lines: TranscriptLine[]; durationSec: number; soundSeconds: number; listenSeconds: number; loudness: Loudness; droppedLines: number }
   | { type: "error"; message: string };
 
 const scope = self as unknown as DedicatedWorkerGlobalScope;
@@ -149,15 +150,20 @@ async function soundOf(storedName: string): Promise<{ samples: Float32Array; dur
   }
 }
 
-async function transcribe(storedName: string) {
-  if (!asr) throw new Error("Get the speech model first.");
+/**
+ * Measures how loud the clip is and, with `listen`, turns its speech into timed lines.
+ * Lines at the clip's background level are dropped: Whisper invents words over silence.
+ */
+async function transcribe(storedName: string, listen: boolean) {
+  if (listen && !asr) throw new Error("Get the speech model first.");
   post({ type: "stage", stage: "sound" });
   const t0 = performance.now();
   const { samples, durationSec } = await soundOf(storedName);
   const t1 = performance.now();
   post({ type: "stage", stage: "listening" });
   let chunks: RawChunk[] = [];
-  if (samples.length > WHISPER_RATE * 0.3) {
+  const db = windowsDb(samples, WHISPER_RATE);
+  if (listen && asr && samples.length > WHISPER_RATE * 0.3) {
     const out = (await asr(samples, {
       return_timestamps: true,
       chunk_length_s: 30,
@@ -166,9 +172,13 @@ async function transcribe(storedName: string) {
     chunks = out.chunks ?? [];
   }
   const t2 = performance.now();
+  const all = cleanChunks(chunks, durationSec);
+  const lines = all.filter((l) => isHeard(db, l.startSec, l.endSec));
   post({
     type: "done",
-    lines: cleanChunks(chunks, durationSec),
+    lines,
+    loudness: loudnessNotes(db),
+    droppedLines: all.length - lines.length,
     durationSec,
     soundSeconds: (t1 - t0) / 1000,
     listenSeconds: (t2 - t1) / 1000,
@@ -178,7 +188,7 @@ async function transcribe(storedName: string) {
 scope.onmessage = async (e: MessageEvent<SpeechRequest>) => {
   try {
     if (e.data.type === "load") await load(e.data.modelId, e.data.device);
-    else await transcribe(e.data.storedName);
+    else await transcribe(e.data.storedName, e.data.listen);
   } catch (err) {
     post({ type: "error", message: err instanceof Error ? err.message : String(err) });
   }

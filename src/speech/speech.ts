@@ -30,8 +30,9 @@ export class SpeechWorker {
     });
   }
 
-  transcribe(storedName: string, onStage: (stage: "sound" | "listening") => void): Promise<Heard> {
-    return this.ask({ type: "transcribe", storedName }, "done", (e) => {
+  /** Timed lines of speech and a loudness summary. Without `listen`, only the loudness (no model needed). */
+  transcribe(storedName: string, onStage: (stage: "sound" | "listening") => void, listen = true): Promise<Heard> {
+    return this.ask({ type: "transcribe", storedName, listen }, "done", (e) => {
       if (e.type === "stage") onStage(e.stage);
     });
   }

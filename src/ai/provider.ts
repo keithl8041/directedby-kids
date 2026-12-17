@@ -1,7 +1,7 @@
 // One interface for AI providers (SPEC 6). Version 1 ships Claude only.
 import type { Catalog } from "./catalog.ts";
 import type { EditPlan } from "./editPlan.ts";
-import type { Still } from "./prompt.ts";
+import type { ClipSound, Still } from "./prompt.ts";
 
 export type KeyCheck =
   | { ok: true }
@@ -17,7 +17,7 @@ export interface AiProvider {
   validateKey(): Promise<KeyCheck>;
   describeClips(): Promise<never>;
   pitch(): Promise<never>;
-  plan(catalog: Catalog, story: string, stills: Still[]): Promise<PlanResult>;
+  plan(catalog: Catalog, story: string, stills: Still[], sounds?: Record<string, ClipSound>): Promise<PlanResult>;
   revise(): Promise<never>;
 }
 

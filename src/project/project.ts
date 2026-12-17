@@ -11,6 +11,17 @@ export const PROJECT_VERSION = 1;
 /** A clip in this film's bin. The copy itself lives in the shared clip library. */
 export type BinClip = { clipId: string; name: string; durationSec: number; width: number; height: number };
 
+/** What the AI said about the cut it made, shown beside it. Never includes the key. */
+export type AiNotes = {
+  storySummary: string;
+  /** Why each part was chosen, by shot id, with its place in the story. */
+  parts: Record<string, { section: "beginning" | "middle" | "end"; reason: string }>;
+  unused: { clipId: string; reason: string }[];
+  model: string;
+  costUsd: number;
+  madeAt: string;
+};
+
 export type Project = {
   projectVersion: typeof PROJECT_VERSION;
   id: string;
@@ -19,7 +30,18 @@ export type Project = {
   updatedAt: string;
   bin: BinClip[];
   film: Film;
+  /** What the directors typed for the AI: what the film is about. Their words, sent only when they ask for a cut. */
+  story?: string | undefined;
+  ai?: AiNotes | undefined;
+  /** Total spent on AI for this film, in US dollars, for the grown-up's limit. */
+  aiSpentUsd?: number | undefined;
 };
+
+export const MAX_STORY = 500;
+
+export function setStory(p: Project, story: string): Project {
+  return { ...p, story: cleanText(story, MAX_STORY, 12) };
+}
 
 /** Shortest a shot can be trimmed to, in seconds. */
 export const MIN_SHOT = 0.2;
