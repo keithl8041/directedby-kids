@@ -12,6 +12,7 @@ The rules in `CLAUDE.md` apply to every item. The ones that come up most here:
 
 | # | Item | Area | Size | Status |
 |---|------|------|------|--------|
+| B0 | Clean, consistent screens (interim) | Look and feel | M | Ready: do first |
 | B1 | Read it to me | Guiding | S | Ready |
 | B2 | Story starters | Guiding | S | Ready |
 | B3 | Try it with our clips | Guiding | M | **On hold: needs the sample clips** |
@@ -24,12 +25,124 @@ The rules in `CLAUDE.md` apply to every item. The ones that come up most here:
 | B10 | Save fallback, and working offline | Compatibility | M | Ready |
 | B11 | Touch and iPad | Compatibility | L | Ready (needs an iPad to try on) |
 
-**Suggested order:** B7 → B1 → B2 → B4 → B8 → B11 → B10 → B9 → B5 → B6, with B3 whenever its material arrives.
+**Suggested order:** B0 → B7 → B1 → B2 → B4 → B8 → B11 → B10 → B9 → B5 → B6, with B3 whenever its material arrives.
 
-- B7 comes first because it's the most likely day-one wall for real families.
+- B0 comes first, as an interim step: every later item adds to the screens, so they should build on one tidy set of parts, not copy today's mix.
+- B7 comes next because it's the most likely day-one wall for real families.
 - B1, B2 and B4 are small, and they help the youngest children the most.
 - B8 has to come before B9, B10 and B11, because it gives the support check they all rely on.
 - B11 comes straight after B8, because its WebKit project is the start of iPad testing, and the touch work changes Cut and order before B5 and B6 build on it.
+
+---
+
+## B0. Clean, consistent screens (interim)
+
+**Goal.** Before adding more, make every screen look and behave like it belongs to one app: the same buttons, spacing, headings, colours, icons and words throughout. Children learn one pattern once and use it everywhere. Grown-ups see something calm and trustworthy.
+
+**Why now.** Phase 1 and AI-first Iteration 1 were built quickly, screen by screen, and it shows in `src/app/app.css` (592 lines):
+- About 20 colour values, many not using the `:root` tokens.
+- 11 different font sizes, mixing `rem` and `px`.
+- Corner radii of 8, 10, 12 and 14 px.
+- Gaps and padding of 4, 6, 8, 12, 16 and 20 px chosen case by case.
+- Two breakpoints (700 and 900 px).
+- Inline `style={}` in 4 screens.
+- Several button kinds (`main`, `quiet`, `danger`, plain), used without a clear rule.
+- Emoji icons used freely, sometimes two meaning the same thing.
+
+Every later item (B1's 🔊 buttons, B2's cards, B4, B5, B6, B11's 44 px targets) would make this worse unless there's a set of parts to build from.
+
+**Not in scope.**
+- New features.
+- Changing the flow (Clips → Story → Change it → Premiere).
+- A new brand.
+- Dark mode, for now (see the open questions).
+
+### 1. Look first
+
+- Add a Playwright script, `tests/e2e/screens.spec.ts` (not part of CI), that walks every screen and state with the fake card and the stand-in AI, and saves screenshots at 1366 × 768, 1024 × 768 and 800 px wide. The screens and states:
+  - My films, with films and empty.
+  - AI setup: off, checking, on and a bad key.
+  - Clips: empty, copying, done and a problem clip.
+  - Story: no key, ready, analysing and the AI's film.
+  - Change it: Cut and order, a selected part, Not used, and Look, Words, Sounds and Voiceover.
+  - Premiere: ready, making and done.
+  - The error and no-room messages.
+- Write down every inconsistency in a short table in `docs/phase-1.md`: the screen, what's wrong, and what it should be.
+- Put the before and after screenshots side by side for Keith, as a page he can scroll.
+
+### 2. One small set of design tokens
+
+All in `:root`. No raw colours or sizes anywhere else.
+- **Colour.**
+  - Ink, soft ink, paper, card and line.
+  - One main colour (purple) with a hover and a pressed shade.
+  - One highlight (yellow).
+  - Danger (pink or red) and success (green).
+  - Every text and background pair checked for WCAG AA contrast (4.5 : 1 for text, 3 : 1 for big text and icons), because children's screens are often dim and far away.
+- **Type.** A scale of 5 sizes in `rem`: small, body, large, heading and title. Body at 18 px or above, because the readers are young. One line height for body text and one for headings.
+- **Space.** A scale of 4, 8, 12, 16, 24 and 32 px, used for all gaps and padding.
+- **Corners and shadows.** Two radii (small for chips, normal for cards and buttons) and one card shadow.
+- **Touch size.** `--target: 44px` as the minimum height for anything tappable, which B11 relies on.
+- **Breakpoints.** One for "narrow" (under about 800 px).
+- **Motion.** One duration and easing. Everything respects `prefers-reduced-motion`, as now.
+
+### 3. A few shared parts
+
+Small React components in `src/app/ui/`, used by every screen:
+- **`Button`.** Kinds:
+  - `main`: one per screen, for the next step ("✨ Make my film", "Next: tell your story →").
+  - `plain`: everything else.
+  - `quiet`: for less common choices.
+  - `danger`: for Delete, always with a confirm or an undo.
+  - Sizes `normal` and `big`.
+  - Optional icon plus words. Never an icon alone without an accessible name.
+- **`Panel`.** A titled card, with an optional "For grown-ups" style.
+- **`Message`.** Kinds `info`, `good`, `warn` and `problem`, each with one icon, one colour and the same layout, so children learn what a yellow box means. It's the home for B1's 🔊 button later.
+- **`Tabs`.** One pattern for the Change it tabs and the Look/Words/Sounds tabs. Today they look and behave differently.
+- **`Field`.** Label, input and help text, used the same way in Story, Words and AI setup.
+- **`Progress`.** One progress bar and stage list for copying, analysing, downloading and making the movie. B4 builds on it.
+- **`StepBar`.** The 1-2-3-4 steps, showing current, done and not yet.
+
+### 4. Words and icons
+
+- **One icon per idea, written down in a short list** in `src/app/ui/icons.ts`. For example: ✂ cut, ✨ AI or magic, 🎬 film, 🎵 music, 🔊 read aloud, 🗑 delete, ↶ undo, ↷ redo, ▶ play.
+- **The same verb for the same action everywhere.** For example, always "Delete", never sometimes "Remove", and always "Clip" for raw footage and "Part" for a piece of the film.
+- **A word list** at the top of `src/app/ui/words.md`: clip, part, film, title, sound, music, look, story, the AI helper, Make My Movie.
+- **Check every string against CLAUDE.md's rule for words on screen** (short sentences, plain verbs, no jargon).
+- **Sentence case for buttons**, one style for "Next →" and "← Back".
+
+### 5. Layout
+
+- **One page frame:** a top bar (film name, undo and redo, My films), the step bar, then the screen.
+- **The preview** always in the same place on screens that show it.
+- **One main action per screen,** in the same place: bottom right on wide screens, full width at the bottom on narrow ones.
+- **Spacing from the scale only.** Remove all inline `style={}` that sets layout. Values that really are dynamic, like trim positions and progress widths, stay inline.
+- **Laptop-first, at 1366 × 768,** which is the most common school and family laptop screen. Everything important shows without scrolling there. Tablet widths (B11) still work.
+- **Phones** (under about 600 px, or a phone user agent) get one friendly screen: "Directed by Kids works best on a laptop." It has a link to copy and send to yourself. Keith decided this on 2026-12-18.
+
+### 6. Accessibility pass
+
+Do this while each screen is being touched:
+- Every control can be reached and used with the keyboard, with a visible focus ring from the tokens.
+- One `h1` per screen, and heading levels in order. There are 2 `h1`s across all the screens today.
+- Messages that appear (copying done, the AI's film is ready, problems) are announced through a live region.
+- Icons that carry meaning have words for screen readers too.
+
+### Done when
+
+- **No raw colours or sizes:** a test greps `app.css` for raw colours and `px` font sizes outside `:root`. It fails on any.
+- **Every screen uses the shared parts:** no hand-styled buttons, messages or tabs left.
+- **Contrast:** a unit test checks every token pair used for text against AA.
+- **Existing tests:** all of them still pass. Selectors change only where words were made consistent, and each change is listed in the commit.
+- **Screenshots:** the before and after screenshots are reviewed by eye at all three widths, and shown to Keith.
+- **Phones:** the phone screen shows on a 390 px wide viewport.
+- **Deployed to lab.directedby.kids,** with the `app` tests run against it.
+
+### Open questions for Keith
+
+- Keep the current colours and friendly feel (purple, yellow, warm paper), or refresh them? The plan above keeps them and tidies them.
+- A font: keep the system font (fast, nothing to download, no third party), or ship a friendly rounded font in our own files (needs a font with an open licence, about 50–100 KB)?
+- Dark mode: skip for now? Children mostly use the app in the daytime, and a second set of colours doubles the contrast checking.
 
 ---
 
@@ -421,4 +534,4 @@ Then:
 ### Open questions
 
 - Which iPad and iPadOS version is the minimum? That decides whether WebCodecs audio encoding and WebGPU can be relied on.
-- iPhone is out of scope for now. The screen is too small for editing. Say so on phones: "Directed by Kids works best on a laptop or tablet."
+- **iPhone: decided (Keith, 2026-12-18).** Out of scope. Phones get a friendly screen: "Directed by Kids works best on a laptop." Tablets carry on with B11's work.
