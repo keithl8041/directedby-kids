@@ -1,5 +1,27 @@
 /* Directed by Kids. SPEC 9: big targets (48 px or more), words with every icon,
    visible focus, good contrast, reduced motion respected. */
+/* Fonts, shipped in our own files (rule 6), both under the SIL Open Font License 1.1:
+   Andika for reading (made by SIL for children learning to read: one-storey a and g,
+   a capital I with bars), and Fredoka for headings and buttons. Latin only. Licences: public/licences/. */
+@font-face {
+  font-family: "Andika";
+  font-weight: 400;
+  font-display: swap;
+  src: url("./fonts/andika-400.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Andika";
+  font-weight: 700;
+  font-display: swap;
+  src: url("./fonts/andika-700.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Fredoka";
+  font-weight: 300 700;
+  font-display: swap;
+  src: url("./fonts/fredoka.woff2") format("woff2");
+}
+
 :root {
   --ink: #1d1530;
   --soft-ink: #4a4060;
@@ -13,7 +35,9 @@
   --green: #1b8a5a;
   --sky: #dff1ff;
   --radius: 14px;
-  font-family: system-ui, "Segoe UI", -apple-system, sans-serif;
+  --font-read: "Andika", system-ui, "Segoe UI", -apple-system, sans-serif;
+  --font-show: "Fredoka", "Andika", system-ui, "Segoe UI", -apple-system, sans-serif;
+  font-family: var(--font-read);
   font-size: 18px;
   color: var(--ink);
   background: var(--paper);
@@ -31,6 +55,8 @@ body {
 h1, h2, h3 {
   margin: 0 0 0.5em;
   line-height: 1.2;
+  font-family: var(--font-show);
+  font-weight: 600;
 }
 
 h3 {
@@ -47,6 +73,7 @@ button, .button, select, input, textarea {
 }
 
 button, .button {
+  font-family: var(--font-show);
   min-height: 48px;
   min-width: 48px;
   padding: 0.5em 1em;

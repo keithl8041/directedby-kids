@@ -38,6 +38,8 @@ Only what ships to the browser is listed. Build and test tools (Vite, TypeScript
 | @protobufjs/pool | 1.1.0 | BSD-3-Clause | Part of protobufjs | No |
 | @protobufjs/utf8 | 1.1.2 | BSD-3-Clause | Part of protobufjs | No |
 | Whisper tiny.en, base.en, small.en (ONNX, onnx-community) | pinned in `src/speech/models.ts` | Apache-2.0 (model cards); OpenAI's Whisper release is MIT | Speech model weights, served from the model host | No |
+| Andika (font), SIL International | Google Fonts v27, via Fontsource 5.3.1 | OFL-1.1 | Body text (`src/app/fonts/andika-*.woff2`) | Latin subset by Fontsource, as shipped |
+| Fredoka (font), The Fredoka Project Authors | Google Fonts v17, via Fontsource 5.3.1 | OFL-1.1 | Headings and buttons (`src/app/fonts/fredoka.woff2`) | Latin subset by Fontsource, as shipped |
 
 Sounds are listed in `sounds/manifest.json`.
 
@@ -62,6 +64,10 @@ standardwebhooks (MIT per its package.json; the package ships no licence file. R
 ### Mediabunny (MPL-2.0)
 
 Copyright (c) Vanilagy. Used unmodified. Mediabunny is licensed under the Mozilla Public License 2.0, a copy of which is at https://mozilla.org/MPL/2.0/. Its source code is available at https://github.com/Vanilagy/mediabunny. If we ever change a Mediabunny file, the changed file must stay under MPL-2.0 and its source must be published.
+
+### Fonts: Andika and Fredoka (SIL Open Font License 1.1)
+
+Andika: Copyright (c) 2004-2022 SIL International. Fredoka: Copyright 2016 The Fredoka Project Authors (https://github.com/hafontia/Fredoka-One). Both are licensed under the SIL Open Font License, Version 1.1, which allows the fonts to be bundled with software and served with a web page. Neither copyright notice declares a Reserved Font Name. The full licence text is served with the site, at `/licences/OFL-Andika.txt` and `/licences/OFL-Fredoka.txt` (from `public/licences/`), and is at https://openfontlicense.org. The fonts are never sold on their own.
 
 ### React, react-dom, scheduler (MIT)
 
