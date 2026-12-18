@@ -99,3 +99,29 @@ Keith: the manual editor is too much work up front. The product is AI-first: chi
 1. **Section 3, the flow:** Clips → Story (typed, optional) → the AI's first cut, offered to keep → Change it (cut, look, words, sound) → Premiere. Without a key, Story offers Make it myself.
 2. **Section 10, build order:** phase 1 becomes "AI first cut, then change anything". It covers the work in this document plus the AI setup, Make my film and the review. Phase 2 becomes "directing the AI": notes, the Funnier, Scarier, Faster, Shorter and Clearer story buttons, locking hand-made changes, Use some of it, and Go film more. The narrator stays in phase 3.
 3. **Section 4.4:** the sound list is `src/sounds/manifest.json` (above).
+
+## Clean, consistent screens (backlog B0, 2026-12-18)
+
+Screenshots before and after: `SCREENS=<label> npx playwright test --project=app app-screens` puts them in `screens/<label>/<width>/` (git-ignored).
+
+| Screen | What was wrong | Now |
+|---|---|---|
+| Everywhere | About 20 raw colours, 11 font sizes (rem and px), 4 corner sizes, spacing chosen case by case | Tokens in `:root` only. `tests/unit/styles.test.ts` fails on a raw colour or px font size, and checks 22 text and background pairs for AA contrast |
+| Everywhere | Three tab styles: yellow (Change it), light purple (Look/Words/Sounds), filled (steps) | One rule: filled purple is "you are here" or "the next step"; yellow is "chosen". One `Tabs` part with arrow keys |
+| Everywhere | Messages: two kinds, no icons, `<p>` with mixed roles | `Message`: info 💡, good ✅, problem ⚠️; problems announced straight away |
+| Everywhere | Progress done three ways (copying, AI, Make My Movie) | `Progress`: words, bar, Stop |
+| Everywhere | Expanding sections had no arrow, so didn't look tappable | ▸ that turns when open |
+| Everywhere | No `h1` in the editor | A hidden `h1` with the film and step |
+| Change it | Tabs inside tabs (Cut and order / Look, words and sounds, then Look / Words / Sounds), and a leftover "Magic" heading | Four tabs: ✂ Cut and order, 🎨 Look, 🔤 Words, 🎵 Sounds |
+| Change it | Old words: "Change them in 3. Magic", "pick it in Cut" | Point to the tabs by name |
+| Change it | Speed, Filter, Change the look of: not bold like other labels | One `.label` style |
+| Sounds | ▶ and ＋ name looked like two unrelated buttons | Joined into one chip |
+| Clips | Four stacked buttons per card; Watch was a button and the picture | The picture is the Watch button, with ▶ Watch on it; three small buttons |
+| Clips | Copy came after Watch them all | The main button comes first in its row |
+| Story | Make my film sized with inline styles; no-key buttons with the grown-ups' one as main | `.big` size; Make it myself is the main button with no key |
+| Premiere | Three purple buttons once the film was made, and Make My Movie still showing | Save my movie is the one main button. Make it again becomes main, with a note, if the film was changed since |
+| My films | Duplicate; the AI helper button and storage note loose under the films | Make a copy; both in a For grown-ups panel |
+| AI setup | "← Back to the films" | "← My films", the same as in the editor |
+| Phones | The editor squashed onto a phone | One screen: "Directed by Kids works best on a laptop", with a Copy link button |
+
+Words and icons are listed in `src/app/ui/words.md`. Buttons stay plain `<button>`s with a kind class (main, plain, quiet, danger, big), because a React wrapper added nothing; the rules for them are in `app.css` and `words.md`.

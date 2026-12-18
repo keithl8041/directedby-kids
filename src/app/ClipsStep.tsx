@@ -13,6 +13,8 @@ import { CameraGuide } from "./CameraGuide.tsx";
 import type { StepProps } from "./Editor.tsx";
 import { formatLength } from "./format.ts";
 import { clipRecord, clipUrl, thumbnail } from "./media.ts";
+import { Message } from "./ui/Message.tsx";
+import { Progress } from "./ui/Progress.tsx";
 
 const toBin = (r: ClipRecord): BinClip => ({
   clipId: r.id, name: r.originalName.replace(/\.[^.]+$/, ""), durationSec: r.durationSec, width: r.width, height: r.height,
@@ -186,7 +188,7 @@ export function ClipsStep(props: StepProps) {
       <section className="panel" aria-labelledby="get-clips">
         <h2 id="get-clips">Get your clips</h2>
         <div className="dropzone">
-          <div className="row" style={{ justifyContent: "center" }}>
+          <div className="row center">
             <button type="button" className="main" onClick={() => void chooseCamera()} disabled={busy}>📷 From my camera</button>
             {camera ? <button type="button" onClick={() => void cameraAgain()} disabled={busy}>Get new clips from my camera</button> : null}
             <label className="button">
@@ -212,8 +214,8 @@ export function ClipsStep(props: StepProps) {
             <li>Still stuck? A grown-up can copy the clips with Image Capture (Mac) or Photos or File Explorer (Windows), then use From this laptop.</li>
           </ul>
         </details>
-        {project.bin.length >= MAX_CLIPS ? <p className="message warn">This film has {MAX_CLIPS} clips, which is the most it can have. Take some out to add others.</p> : null}
-        {say ? <p className="message" role="status">{say}</p> : null}
+        {project.bin.length >= MAX_CLIPS ? <Message kind="problem" live={false}>This film has {MAX_CLIPS} clips, which is the most it can have. Take some out to add others.</Message> : null}
+        {say ? <Message>{say}</Message> : null}
         <ImportView state={state} ticked={ticked} importer={imp} onCarryOn={() => void carryOn()} />
       </section>
 
@@ -230,7 +232,7 @@ export function ClipsStep(props: StepProps) {
                   onRemove={() => edit((p) => removeClip(p, c.clipId))} />
               ))}
             </ul>
-            <p><button type="button" className="main" onClick={() => goTo("story")}>Next: tell your story →</button></p>
+            <div className="actions"><button type="button" className="main" onClick={() => goTo("story")}>Next: tell your story →</button></div>
           </>
         )}
       </section>
@@ -270,13 +272,9 @@ function ImportView({ state, ticked, importer, onCarryOn }: { state: ImportState
         </p>
       ) : null}
       {state.phase === "copying" ? (
-        <>
-          <p className="status" role="status">Copying clip {state.copiedCount + 1} of {ticked.length + state.copiedCount}…</p>
-          <progress max={1} value={progressOf(state)} />
-          <button type="button" onClick={() => importer?.cancel()}>Stop copying</button>
-        </>
+        <Progress text={`Copying clip ${state.copiedCount + 1} of ${ticked.length + state.copiedCount}…`} fraction={progressOf(state)} onStop={() => importer?.cancel()} />
       ) : null}
-      {state.phase === "finished" ? <p className="message" role="status">{state.origin?.kind === "camera" ? finishedText : finishedFilesText} {state.copiedCount} added to your film.</p> : null}
+      {state.phase === "finished" ? <Message>{state.origin?.kind === "camera" ? finishedText : finishedFilesText} {state.copiedCount} added to your film.</Message> : null}
       {state.phase === "finished" && state.origin?.kind === "camera" ? (
         <p className="note">
           For grown-ups: we never delete anything from the camera, so its card will fill up. Once you've checked the clips play here,
@@ -284,11 +282,11 @@ function ImportView({ state, ticked, importer, onCarryOn }: { state: ImportState
         </p>
       ) : null}
       {state.phase === "interrupted" ? (
-        <p className="message warn" role="alert">
+        <Message kind="problem">
           {interruptedText(state.copiedCount)} <button type="button" onClick={onCarryOn}>Carry on</button>
-        </p>
+        </Message>
       ) : null}
-      {state.phase === "cancelled" ? <p className="message" role="status">Stopped. {state.copiedCount} copied and added to your film.</p> : null}
+      {state.phase === "cancelled" ? <Message>Stopped. {state.copiedCount} copied and added to your film.</Message> : null}
       {state.phase === "choosing" || state.phase === "checking" ? (
         <>
           <ul className="cards" aria-label="Clips found">
@@ -305,11 +303,11 @@ function ImportView({ state, ticked, importer, onCarryOn }: { state: ImportState
             ))}
           </ul>
           {state.phase === "choosing" && copyable.length ? (
-            <div className="row">
-              <WatchAll candidates={copyable} />
+            <div className="actions">
               <button type="button" className="main" disabled={!ticked.length || !room} onClick={() => void importer?.copy()}>
                 Copy {ticked.length} {ticked.length === 1 ? "clip" : "clips"}
               </button>
+              <WatchAll candidates={copyable} />
             </div>
           ) : null}
         </>
@@ -352,15 +350,15 @@ function WatchAll({ candidates }: { candidates: Candidate[] }) {
       <dialog ref={dialog} onClose={() => {
         setAt(null);
         setSrc(null);
-      }} aria-label="Watch your clips" style={{ maxWidth: "min(900px, 95vw)" }}>
+      }} aria-label="Watch your clips" className="wide">
         {current ? (
           <>
             <p className="status">{current.name}: {(at ?? 0) + 1} of {candidates.length}</p>
-            {src ? <video key={src} src={src} autoPlay controls style={{ width: "100%", maxHeight: "65vh", background: "#000" }}
+            {src ? <video key={src} src={src} autoPlay controls
               onEnded={() => setAt((n) => (n === null ? null : n + 1))} onError={() => setAt((n) => (n === null ? null : n + 1))} /> : null}
           </>
         ) : null}
-        <p className="row">
+        <p className="actions">
           <button type="button" onClick={() => setAt((n) => (n === null ? null : n + 1))}>Next clip ▶</button>
           <button type="button" onClick={() => dialog.current?.close()}>Close</button>
         </p>
@@ -394,7 +392,7 @@ function BinCard({ clip, version, onWatch, onRename, onAdd, onRemove }: {
   const missing = !clipRecord(clip.clipId) && version > 0;
   return (
     <li className={`clip-card${missing ? " problem" : ""}`} data-clip={clip.clipId}>
-      <button type="button" className="quiet" onClick={onWatch} aria-label={`Watch ${clip.name}`} style={{ padding: 0, border: 0 }}>
+      <button type="button" className="thumb-button" onClick={onWatch} aria-label={`Watch ${clip.name}`} disabled={missing}>
         <Thumb clipId={clip.clipId} sec={Math.min(0.5, clip.durationSec / 2)} version={version} />
       </button>
       {renaming ? (
@@ -409,7 +407,6 @@ function BinCard({ clip, version, onWatch, onRename, onAdd, onRemove }: {
       ) : <span className="name">{clip.name}</span>}
       <span className="note">{missing ? "This clip isn't in the browser any more." : formatLength(clip.durationSec)}</span>
       <div className="row">
-        <button type="button" onClick={onWatch} disabled={missing}>▶ Watch</button>
         <button type="button" onClick={() => setRenaming(true)}>Rename</button>
         <button type="button" onClick={onAdd} disabled={missing}>＋ Use again</button>
         <button type="button" className="danger" onClick={onRemove}>Take out</button>
@@ -426,8 +423,8 @@ function WatchClip({ clipId, onClose }: { clipId: string; onClose: () => void })
     void clipUrl(clipId).then(setSrc);
   }, [clipId]);
   return (
-    <dialog ref={dialog} onClose={onClose} aria-label="Watch the clip" style={{ maxWidth: "min(900px, 95vw)" }}>
-      {src ? <video src={src} controls autoPlay style={{ width: "100%", maxHeight: "70vh", background: "#000" }} /> : null}
+    <dialog ref={dialog} onClose={onClose} aria-label="Watch the clip" className="wide">
+      {src ? <video src={src} controls autoPlay /> : null}
       <p><button type="button" onClick={() => dialog.current?.close()}>Close</button></p>
     </dialog>
   );

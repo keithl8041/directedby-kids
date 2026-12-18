@@ -49,12 +49,12 @@ async function standIn(page: Page, sent: Sent[]) {
 
 async function switchOnAi(page: Page) {
   await page.goto("/");
-  await page.getByRole("button", { name: "For grown-ups: the AI helper" }).click();
+  await page.getByRole("button", { name: "✨ The AI helper" }).click();
   await expect(page.getByRole("heading", { name: "For grown-ups: the AI helper" })).toBeVisible();
   await page.getByLabel("API key").fill(KEY);
   await page.getByRole("button", { name: "Check and switch on" }).click();
   await expect(page.getByTestId("key-status")).toHaveText("The key works. The AI helper is on.");
-  await page.getByRole("button", { name: "← Back to the films" }).click();
+  await page.getByRole("button", { name: "← My films" }).click();
 }
 
 async function newFilm(page: Page, files: string[]) {
@@ -76,7 +76,6 @@ test("the AI helper makes the film from clips and a story; the directors keep it
 
   // The directors' names go on the end card. They must never be sent.
   await page.getByRole("button", { name: "3. Change it" }).click();
-  await page.getByRole("tab", { name: "✨ Look, words and sounds" }).click();
   await page.getByRole("tab", { name: "🔤 Words" }).click();
   await page.locator("#names").fill("Zelda Quokka");
   await page.getByRole("button", { name: "2. Story" }).click();

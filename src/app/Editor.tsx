@@ -12,6 +12,7 @@ import { refreshClips } from "./media.ts";
 import { PremiereStep } from "./PremiereStep.tsx";
 import { Preview } from "./Preview.tsx";
 import { StoryStep } from "./StoryStep.tsx";
+import { Message } from "./ui/Message.tsx";
 
 export type Step = "clips" | "story" | "change" | "premiere";
 const STEPS: { id: Step; label: string }[] = [
@@ -147,8 +148,8 @@ export function Editor({ filmId, onClose, onAiSetup }: { filmId: string; onClose
   if (missing) {
     return (
       <main className="films">
-        <p className="message warn">We can't find that film in this browser. It may have been deleted.</p>
-        <button type="button" onClick={onClose}>Back to my films</button>
+        <Message kind="problem" live={false}>We can't find that film in this browser. It may have been deleted.</Message>
+        <button type="button" onClick={onClose}>← My films</button>
       </main>
     );
   }
@@ -182,7 +183,8 @@ export function Editor({ filmId, onClose, onAiSetup }: { filmId: string; onClose
         <button type="button" onClick={doUndo} disabled={!canUndo(history)} aria-keyshortcuts="Control+Z">↶ Undo</button>
         <button type="button" onClick={doRedo} disabled={!canRedo(history)} aria-keyshortcuts="Control+Shift+Z">↷ Redo</button>
       </header>
-      {saveError ? <p className="message warn" role="alert">We couldn't save your latest change. There may not be enough room on this computer.</p> : null}
+      {saveError ? <Message kind="problem">We couldn't save your latest change. There may not be enough room on this computer.</Message> : null}
+      <h1 className="sr-only">{present.name}: {STEPS.find((s) => s.id === step)?.label}</h1>
       <nav className="steps" aria-label="Steps">
         {STEPS.map((s) => (
           <button key={s.id} type="button" aria-current={step === s.id ? "step" : undefined} onClick={() => setStep(s.id)}>{s.label}</button>

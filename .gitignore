@@ -17,3 +17,6 @@ private-clips/
 *.mov
 *.MOV
 dist-lab/
+
+# Screenshots for checking screens by eye (tests/e2e/app-screens.spec.ts)
+screens/

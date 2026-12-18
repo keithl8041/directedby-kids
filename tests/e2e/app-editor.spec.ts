@@ -72,7 +72,7 @@ test("make a film from clips: import, cut, undo, look, words, sound, and it's al
   await expect(row).toHaveCount(4);
 
   // Magic: a filter for the whole film, an opening title, names in the credits, a sound.
-  await page.getByRole("tab", { name: "✨ Look, words and sounds" }).click();
+  await page.getByRole("tab", { name: "🎨 Look" }).click();
   await page.getByRole("button", { name: "Old Film" }).click();
   await expect(page.getByText(/How strong: 80%/)).toBeVisible();
   await page.getByRole("tab", { name: "🔤 Words" }).click();
@@ -90,7 +90,6 @@ test("make a film from clips: import, cut, undo, look, words, sound, and it's al
   await expect(page.getByRole("button", { name: "3. Change it" })).toBeVisible();
   await page.getByRole("button", { name: "3. Change it" }).click();
   await expect(page.getByTestId("row").locator("button.shot")).toHaveCount(5); // title + 4 parts
-  await page.getByRole("tab", { name: "✨ Look, words and sounds" }).click();
   await page.getByRole("tab", { name: "🔤 Words" }).click();
   await expect(page.locator("#opening")).toHaveValue("The Big Test");
   await expect(page.locator("#names")).toHaveValue("Ada and Sam");

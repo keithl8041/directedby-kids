@@ -38,11 +38,11 @@ export function FilmsList({ onOpen, onAiSetup }: { onOpen: (id: string) => void;
         Directed by Kids
         <small>Make a film from your clips. You're the director.</small>
       </h1>
-      <p>
-        <button type="button" className="main" onClick={() => void create()}>
+      <div className="actions">
+        <button type="button" className="main big" onClick={() => void create()}>
           ＋ Make a new film
         </button>
-      </p>
+      </div>
       {films === null ? null : films.length === 0 ? (
         <p className="note">No films yet. Press Make a new film to start.</p>
       ) : (
@@ -56,17 +56,18 @@ export function FilmsList({ onOpen, onAiSetup }: { onOpen: (id: string) => void;
           </ul>
         </>
       )}
-      <p>
-        <button type="button" className="quiet" onClick={onAiSetup}>For grown-ups: the AI helper</button>
-      </p>
-      <p className="note">
-        Your films and clips are kept in this browser on this computer. Nothing is uploaded.{" "}
-        {kept === false ? "Clearing the browser's history or site data will delete them." : "The browser has agreed to keep them, but clearing its site data will still delete them."}
-      </p>
+      <section className="panel" aria-labelledby="grown-ups">
+        <h2 id="grown-ups">For grown-ups</h2>
+        <p className="note">
+          Your films and clips are kept in this browser on this computer. Nothing is uploaded.{" "}
+          {kept === false ? "Clearing the browser's history or site data will delete them." : "The browser has agreed to keep them, but clearing its site data will still delete them."}
+        </p>
+        <button type="button" onClick={onAiSetup}>✨ The AI helper</button>
+      </section>
       <dialog ref={dialog} onClose={() => setDeleting(null)} aria-labelledby="delete-title">
         <h2 id="delete-title">Delete “{deleting?.name}”?</h2>
         <p>This can't be undone. The clips stay, so you can use them in another film.</p>
-        <div className="row">
+        <div className="actions">
           <button type="button" className="danger" onClick={async () => {
             if (deleting) await projects.remove(deleting.id);
             setDeleting(null);
@@ -98,7 +99,7 @@ function FilmCard({ film, onOpen, onRename, onDuplicate, onDelete }: {
           <button type="submit">Save</button>
         </form>
       ) : (
-        <h2>{film.name}</h2>
+        <h3>{film.name}</h3>
       )}
       <p className="note">
         {shots === 0 ? "No clips yet" : `${shots} ${shots === 1 ? "part" : "parts"}, ${formatSeconds(filmSeconds(film))}`}
@@ -106,7 +107,7 @@ function FilmCard({ film, onOpen, onRename, onDuplicate, onDelete }: {
       <div className="row">
         <button type="button" className="main" onClick={onOpen}>Open</button>
         <button type="button" onClick={() => setRenaming(!renaming)}>Rename</button>
-        <button type="button" onClick={onDuplicate}>Duplicate</button>
+        <button type="button" onClick={onDuplicate}>Make a copy</button>
         <button type="button" className="danger" onClick={onDelete}>Delete</button>
       </div>
     </li>

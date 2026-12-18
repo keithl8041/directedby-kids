@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { ClaudeProvider } from "../ai/claude.ts";
 import { DEFAULT_MODEL } from "../ai/config.ts";
 import { LIMIT_CHOICES, aiKey, aiLimit } from "../ai/keyStore.ts";
+import { Message } from "./ui/Message.tsx";
 
 export function AiSetup({ onClose }: { onClose: () => void }) {
   const [hasKey, setHasKey] = useState<boolean | null>(null);
@@ -40,7 +41,7 @@ export function AiSetup({ onClose }: { onClose: () => void }) {
 
   return (
     <main className="films">
-      <p><button type="button" onClick={onClose}>← Back to the films</button></p>
+      <p><button type="button" onClick={onClose}>← My films</button></p>
       <h1>For grown-ups: the AI helper</h1>
       <section className="panel">
         <h2>What it does</h2>
@@ -68,8 +69,8 @@ export function AiSetup({ onClose }: { onClose: () => void }) {
         <h2 id="key-title">The key</h2>
         {hasKey ? (
           <>
-            <p className="message" role="status">The AI helper is on.{remembered ? " The key is remembered on this laptop." : " The key will be forgotten when this tab closes."}</p>
-            <p className="row">
+            <Message>The AI helper is on.{remembered ? " The key is remembered on this laptop." : " The key will be forgotten when this tab closes."}</Message>
+            <p className="actions">
               <button type="button" className="danger" onClick={async () => {
                 await aiKey.forget();
                 setHasKey(false);
@@ -87,15 +88,15 @@ export function AiSetup({ onClose }: { onClose: () => void }) {
               <label htmlFor="api-key">API key</label>
               <input id="api-key" type="password" autoComplete="off" spellCheck={false} value={key} onChange={(e) => setKey(e.target.value)} placeholder="sk-ant-…" />
             </div>
-            <label className="row" style={{ minHeight: 48 }}>
-              <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} style={{ width: 24, height: 24 }} />
+            <label className="check">
+              <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} />
               Remember on this laptop
             </label>
             {remember ? <p className="note">Anyone who uses this browser on this laptop could then use the key. You can forget it here at any time.</p> : null}
-            <p><button type="submit" className="main" disabled={checking || !key.trim()}>{checking ? "Checking…" : "Check and switch on"}</button></p>
+            <div className="actions"><button type="submit" className="main" disabled={checking || !key.trim()}>{checking ? "Checking…" : "Check and switch on"}</button></div>
           </form>
         )}
-        {status ? <p className={`message${status.ok ? "" : " warn"}`} role={status.ok ? "status" : "alert"} data-testid="key-status">{status.text}</p> : null}
+        {status ? <Message kind={status.ok ? "good" : "problem"} testId="key-status">{status.text}</Message> : null}
       </section>
 
       <section className="panel" aria-labelledby="limit-title">

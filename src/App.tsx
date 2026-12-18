@@ -3,6 +3,7 @@ import "./app/app.css";
 import { AiSetup } from "./app/AiSetup.tsx";
 import { Editor } from "./app/Editor.tsx";
 import { FilmsList } from "./app/FilmsList.tsx";
+import { Message } from "./app/ui/Message.tsx";
 
 /** "#/film/<id>" opens a film; anything else shows the list. Reloading keeps you where you were. */
 function filmFromHash(): string | null {
@@ -32,7 +33,22 @@ function ComingSoon() {
   );
 }
 
+/** Phones are too small for making films (Keith, 2026-12-18). Tablets and laptops carry on. */
+const PHONE = "(max-width: 599px)";
+
+function usePhone(): boolean {
+  const [phone, setPhone] = useState(() => matchMedia(PHONE).matches);
+  useEffect(() => {
+    const m = matchMedia(PHONE);
+    const on = () => setPhone(m.matches);
+    m.addEventListener("change", on);
+    return () => m.removeEventListener("change", on);
+  }, []);
+  return phone;
+}
+
 function EditorApp() {
+  const phone = usePhone();
   const [hash, setHash] = useState(location.hash);
   useEffect(() => {
     const onHash = () => setHash(location.hash);
@@ -42,6 +58,7 @@ function EditorApp() {
   const go = (to: string) => {
     location.hash = to;
   };
+  if (phone) return <PhoneScreen />;
   if (!supported()) return <Unsupported />;
   if (hash === "#/ai") return <AiSetup onClose={() => go("")} />;
   const filmId = filmFromHash();
@@ -55,11 +72,27 @@ function supported(): boolean {
   return typeof VideoEncoder !== "undefined" && typeof OffscreenCanvas !== "undefined" && !!navigator.storage?.getDirectory;
 }
 
+function PhoneScreen() {
+  const [copied, setCopied] = useState(false);
+  return (
+    <main className="films phone">
+      <h1 className="brand">Directed by Kids</h1>
+      <p className="status">🎬 Directed by Kids works best on a laptop.</p>
+      <p>Making a film needs a bigger screen. Open this page on a laptop or computer. On a laptop, make this window wider.</p>
+      <div className="actions row center">
+        <button type="button" onClick={() => void navigator.clipboard?.writeText(location.origin + "/").then(() => setCopied(true), () => undefined)}>
+          {copied ? "✅ Link copied" : "🔗 Copy the link to send to yourself"}
+        </button>
+      </div>
+    </main>
+  );
+}
+
 function Unsupported() {
   return (
     <main className="films">
       <h1 className="brand">Directed by Kids</h1>
-      <p className="message warn">This browser can't make films yet. Please use Chrome or Edge on a laptop or desktop computer.</p>
+      <Message kind="problem" live={false}>This browser can't make films yet. Please use Chrome or Edge on a laptop or desktop computer.</Message>
     </main>
   );
 }

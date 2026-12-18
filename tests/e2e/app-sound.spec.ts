@@ -28,7 +28,6 @@ test("library sounds and voiceover play at the right times in the finished film"
   await page.getByRole("button", { name: "3. Change it" }).click();
   await page.getByTestId("row").locator("button.shot").first().click();
   await page.getByRole("button", { name: "🔈 Turn sound off" }).click();
-  await page.getByRole("tab", { name: "✨ Look, words and sounds" }).click();
   await page.getByRole("tab", { name: "🔤 Words" }).click();
   await page.getByRole("button", { name: "Take the end card off" }).click();
 

@@ -28,7 +28,7 @@ export function CutStep(props: StepProps) {
   if (!shots.length) {
     return (
       <section className="panel">
-        <h2>Cut</h2>
+        <h2>Your film, in order</h2>
         <p>Your film has no clips yet.</p>
         <button type="button" className="main" onClick={() => props.goTo("clips")}>Get some clips</button>
       </section>
@@ -138,7 +138,7 @@ function ShotPanel(props: StepProps & { index: number; shot: Shot; startSec: num
     <section className="panel" aria-labelledby="part-title">
       <h2 id="part-title">Part {index + 1}: {describe(project, shot)}</h2>
       {shot.id && project.ai?.parts[shot.id] ? <p className="note">AI helper: {project.ai.parts[shot.id]?.reason}</p> : null}
-      {isClipShot(shot) ? <ClipControls {...props} shot={shot} /> : <p>These are words on their own. Change them in <strong>3. Magic</strong>, under Words.</p>}
+      {isClipShot(shot) ? <ClipControls {...props} shot={shot} /> : <p>These are words on their own. Change them in the 🔤 Words tab.</p>}
       <div className="row">
         <button type="button" onClick={() => {
           edit((p) => moveShot(p, index, index - 1));
@@ -178,7 +178,7 @@ function ClipControls({ project, edit, player, index, shot, startSec }: StepProp
         <p className="note">This part plays for {formatLength(shotSeconds(shot))}.</p>
       </div>
       <div className="field">
-        <span id="speed-label">Speed</span>
+        <span id="speed-label" className="label">Speed</span>
         <div className="choices" role="group" aria-labelledby="speed-label">
           {SPEED_LABELS.map((s) => (
             <button key={s.speed} type="button" aria-pressed={(shot.speed ?? 1) === s.speed} onClick={() => edit((p) => setClipSettings(p, index, { speed: s.speed }))}>{s.label}</button>

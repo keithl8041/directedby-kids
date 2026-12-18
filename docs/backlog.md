@@ -12,7 +12,7 @@ The rules in `CLAUDE.md` apply to every item. The ones that come up most here:
 
 | # | Item | Area | Size | Status |
 |---|------|------|------|--------|
-| B0 | Clean, consistent screens (interim) | Look and feel | M | Ready: do first |
+| B0 | Clean, consistent screens (interim) | Look and feel | M | **Done** 2026-12-18 |
 | B1 | Read it to me | Guiding | S | Ready |
 | B2 | Story starters | Guiding | S | Ready |
 | B3 | Try it with our clips | Guiding | M | **On hold: needs the sample clips** |
@@ -145,6 +145,23 @@ Do this while each screen is being touched:
 - **Screenshots:** the before and after screenshots are reviewed by eye at all three widths, and shown to Keith.
 - **Phones:** the phone screen shows on a 390 px wide viewport.
 - **Deployed to lab.directedby.kids,** with the `app` tests run against it.
+
+### Done (2026-12-18)
+
+The full before and after table is in `docs/phase-1.md`.
+
+**Verified:**
+- Typecheck, 144 unit tests (including the new token and contrast tests) and the licence check pass.
+- All the editor browser tests pass, with selectors updated for the four flat tabs and the renamed buttons.
+- Before and after screenshots of every screen at 1366 px, plus 1024, 800 and 390 px for the main screens, checked by eye.
+
+**Not verified, or left as it is:**
+- **The title looks in the film itself** (section 5b): still the laptop's own fonts. Left for later, as noted above.
+- **The after screenshots at 1024 px were only partly taken.** The screenshot run was stopped part way, during Make My Movie.
+- **Keyboard and screen reader checks** were by reading the code, not with a real screen reader.
+- **Tabs** have arrow-key support. Each panel is not linked to its tab by `aria-controls`.
+- **Button wrapper:** no `Button` React component. Buttons keep plain classes, because a wrapper added nothing.
+- **Icon list:** kept in `words.md`, not `icons.ts`.
 
 ### Open questions for Keith
 

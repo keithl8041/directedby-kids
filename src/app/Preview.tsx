@@ -5,6 +5,7 @@ import { formatClock } from "./format.ts";
 import { Player } from "../player/player.ts";
 import type { BinClip } from "../project/project.ts";
 import { clipUrl, soundBlob } from "./media.ts";
+import { Message } from "./ui/Message.tsx";
 
 export function Preview({ film, bin, clipsVersion, onPlayer, onTime, time, playing }: {
   film: Film; bin: BinClip[]; clipsVersion: number;
@@ -46,7 +47,7 @@ export function Preview({ film, bin, clipsVersion, onPlayer, onTime, time, playi
   const duration = player.current?.duration ?? 0;
   return (
     <section className="panel preview" aria-label="Your film">
-      {error ? <p className="message warn">{error}</p> : null}
+      {error ? <Message kind="problem" live={false}>{error}</Message> : null}
       <canvas ref={canvas} className="screen" data-testid="screen" />
       <div className="transport">
         <button type="button" className="main" onClick={() => {

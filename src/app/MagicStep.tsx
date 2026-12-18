@@ -1,4 +1,4 @@
-// Step 3: the look, the words and the sound (SPEC 4.3 and 4.4).
+// Step 3, Change it: the look, the words and the sound tabs (SPEC 4.3 and 4.4).
 import { useEffect, useRef, useState } from "react";
 import { TITLE_STYLES, isClipShot, isTitle, type SoundPlacement, type TitleStyle } from "../film/film.ts";
 import { addSound, addTitle, removeSound, setClipSettings, setCredits, setFilmFilter, setSound, setTitle } from "../project/project.ts";
@@ -8,24 +8,31 @@ import { TITLE_LOOKS } from "../render/titles.ts";
 import { LIBRARY, SOUND_GROUPS, librarySound, soundUrl } from "../sounds/library.ts";
 import type { StepProps } from "./Editor.tsx";
 import { formatClock, formatLength } from "./format.ts";
+import { Message } from "./ui/Message.tsx";
 
-type Tab = "look" | "words" | "sounds";
-
-export function MagicStep(props: StepProps) {
-  const [tab, setTab] = useState<Tab>("look");
+export function LookPanel(props: StepProps) {
   return (
-    <section className="panel">
-      <h2>Magic</h2>
-      <div className="subtabs" role="tablist" aria-label="Magic">
-        {(["look", "words", "sounds"] as const).map((t) => (
-          <button key={t} type="button" role="tab" aria-selected={tab === t} aria-pressed={tab === t} onClick={() => setTab(t)}>
-            {t === "look" ? "🎨 Look" : t === "words" ? "🔤 Words" : "🎵 Sounds"}
-          </button>
-        ))}
-      </div>
-      {tab === "look" ? <Look {...props} /> : null}
-      {tab === "words" ? <Words {...props} /> : null}
-      {tab === "sounds" ? <Sounds {...props} /> : null}
+    <section className="panel" role="tabpanel" aria-labelledby="look-title">
+      <h2 id="look-title">The look</h2>
+      <Look {...props} />
+    </section>
+  );
+}
+
+export function WordsPanel(props: StepProps) {
+  return (
+    <section className="panel" role="tabpanel" aria-labelledby="words-title">
+      <h2 id="words-title">Words</h2>
+      <Words {...props} />
+    </section>
+  );
+}
+
+export function SoundsPanel(props: StepProps) {
+  return (
+    <section className="panel" role="tabpanel" aria-labelledby="sounds-title">
+      <h2 id="sounds-title">Sounds and music</h2>
+      <Sounds {...props} />
     </section>
   );
 }
@@ -44,16 +51,16 @@ function Look({ project, edit, selected }: StepProps) {
   return (
     <>
       <div className="field">
-        <span id="scope-label">Change the look of</span>
+        <span id="scope-label" className="label">Change the look of</span>
         <div className="choices" role="group" aria-labelledby="scope-label">
           <button type="button" aria-pressed={!onPart} onClick={() => setScope("film")}>The whole film</button>
           <button type="button" aria-pressed={onPart} disabled={!clipSelected} onClick={() => setScope("part")}>
-            {clipSelected ? `Only part ${(selected ?? 0) + 1}` : "One part (pick it in Cut)"}
+            {clipSelected ? `Only part ${(selected ?? 0) + 1}` : "One part (pick it in Cut and order)"}
           </button>
         </div>
       </div>
       <div className="field">
-        <span id="filter-label">Filter</span>
+        <span id="filter-label" className="label">Filter</span>
         <div className="choices" role="group" aria-labelledby="filter-label">
           <button type="button" aria-pressed={!current} onClick={() => choose(null)}>{onPart ? "Same as the film" : "No filter"}</button>
           {CHOOSABLE_FILTERS.map((f) => (
@@ -132,7 +139,7 @@ function Words({ project, edit, selected, player }: StepProps) {
       )}
 
       <h3>Words on their own</h3>
-      <p className="note">Like “Meanwhile…” or “The next day”. They go after the part you picked in Cut.</p>
+      <p className="note">Like “Meanwhile…” or “The next day”. They go after the part you picked in Cut and order.</p>
       <button type="button" onClick={() => {
         const at = selected !== null ? selected + 1 : shots.length;
         edit((p) => addTitle(p, at, "Meanwhile..."));
@@ -154,7 +161,7 @@ function Words({ project, edit, selected, player }: StepProps) {
         <TextField id="caption" label={`Words along the bottom of part ${selected + 1}`} value={shot.caption ?? ""} onChange={(caption) => {
           edit((p) => setClipSettings(p, selected, { caption }), `caption-${shot.id}`);
         }} />
-      ) : <p className="note">Pick a clip in Cut to give it a caption.</p>}
+      ) : <p className="note">Pick a clip in Cut and order to give it a caption.</p>}
 
       <h3>Directed by</h3>
       {credits.show ? (
@@ -164,8 +171,10 @@ function Words({ project, edit, selected, player }: StepProps) {
           <p className="note">Leave it empty and it says “Directed by kids”. Names stay on this computer.</p>
           <span id="credits-style" className="sr-only">Credits style</span>
           <StylePicker id="credits-style" value={credits.style} onChange={(style) => edit((p) => setCredits(p, { style }))} />
-          <p><button type="button" onClick={() => void player?.seek(Math.max(0, (player?.duration ?? 0) - 1))}>Show the end card</button>{" "}
-            <button type="button" className="quiet" onClick={() => edit((p) => setCredits(p, { show: false }))}>Take the end card off</button></p>
+          <div className="row">
+            <button type="button" onClick={() => void player?.seek(Math.max(0, (player?.duration ?? 0) - 1))}>Show the end card</button>
+            <button type="button" className="quiet" onClick={() => edit((p) => setCredits(p, { show: false }))}>Take the end card off</button>
+          </div>
         </>
       ) : <button type="button" onClick={() => edit((p) => setCredits(p, { show: true }))}>＋ Put the “Directed by” card back</button>}
     </>
@@ -211,15 +220,15 @@ function Sounds(props: StepProps) {
     <>
       <Voiceover {...props} />
 
-      <h3>Sounds</h3>
+      <h3>Sound effects</h3>
       <p className="note">Press ＋ to add a sound at {formatClock(time)}, where the playhead is.</p>
       {SOUND_GROUPS.map((g) => (
         <div key={g} className="field">
-          <strong>{g}</strong>
+          <span className="label">{g}</span>
           <div className="choices">
             {LIBRARY.filter((s) => s.group === g).map((s) => (
-              <span key={s.id} className="row">
-                <button type="button" className="quiet" aria-label={`Listen to ${s.name}`} onClick={() => listen(soundUrl(s.id))}>▶</button>
+              <span key={s.id} className="sound-chip">
+                <button type="button" aria-label={`Listen to ${s.name}`} onClick={() => listen(soundUrl(s.id))}>▶</button>
                 <button type="button" onClick={() => add({ source: { kind: "library", soundId: s.id }, atSec: time, durationSec: s.durationSec, volume: 1 })}>＋ {s.name}</button>
               </span>
             ))}
@@ -230,8 +239,8 @@ function Sounds(props: StepProps) {
       <h3>Music</h3>
       <div className="choices">
         {LIBRARY.filter((s) => s.group === "Music").map((s) => (
-          <span key={s.id} className="row">
-            <button type="button" className="quiet" aria-label={`Listen to ${s.name}`} onClick={() => listen(soundUrl(s.id))}>▶</button>
+          <span key={s.id} className="sound-chip">
+            <button type="button" aria-label={`Listen to ${s.name}`} onClick={() => listen(soundUrl(s.id))}>▶</button>
             <button type="button" onClick={() => add({ source: { kind: "library", soundId: s.id }, music: true, atSec: time, durationSec: s.durationSec, volume: 0.8 })}>＋ {s.name}</button>
           </span>
         ))}
@@ -244,7 +253,7 @@ function Sounds(props: StepProps) {
           }} />
         </label>
       </div>
-      {problem ? <p className="message warn" role="alert">{problem}</p> : null}
+      {problem ? <Message kind="problem">{problem}</Message> : null}
 
       <h3>In your film</h3>
       {placed.length === 0 ? <p className="note">No sounds added yet.</p> : (
@@ -368,7 +377,7 @@ function Voiceover({ project, edit, time, player }: StepProps) {
         </div>
       ) : null}
       <p className="note">Press record, wait for 3, 2, 1, then talk while your film plays. Press Stop when you're done.</p>
-      {problem ? <p className="message warn" role="alert">{problem}</p> : null}
+      {problem ? <Message kind="problem">{problem}</Message> : null}
     </div>
   );
 }

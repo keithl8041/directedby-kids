@@ -10,6 +10,8 @@ import { MAX_STORY, setStory } from "../project/project.ts";
 import type { StepProps } from "./Editor.tsx";
 import { clipRecord } from "./media.ts";
 import { AiNotesView } from "./AiNotesView.tsx";
+import { Message } from "./ui/Message.tsx";
+import { Progress } from "./ui/Progress.tsx";
 
 type Making = { phase: "idle" } | { phase: "making"; text: string; fraction: number | null } | { phase: "error"; text: string };
 
@@ -87,7 +89,7 @@ export function StoryStep(props: StepProps) {
       <section className="panel" aria-labelledby="ai-film-title" data-testid="ai-film">
         <h2 id="ai-film-title">🎬 Here's your film!</h2>
         <AiNotesView notes={pending.notes} bin={project.bin} />
-        <div className="row">
+        <div className="actions">
           <button type="button" className="main" onClick={() => {
             const next = pending.project;
             edit(() => next);
@@ -118,40 +120,36 @@ export function StoryStep(props: StepProps) {
       </div>
 
       {helper === undefined ? null : helper === null ? (
-        <div className="message">
-          <p>The AI helper isn't switched on. A grown-up can switch it on, or you can make the film yourself.</p>
-          <div className="row">
-            <button type="button" onClick={onAiSetup}>For grown-ups: switch on the AI helper</button>
-            <button type="button" className="main" onClick={() => goTo("change")}>Make it myself</button>
+        <>
+          <Message live={false}>The AI helper isn't switched on. A grown-up can switch it on, or you can make the film yourself.</Message>
+          <div className="actions">
+            <button type="button" className="main big" onClick={() => goTo("change")}>Make it myself</button>
+            <button type="button" className="quiet" onClick={onAiSetup}>For grown-ups: switch on the AI helper</button>
           </div>
-        </div>
+        </>
       ) : (
         <>
           {consent === null && making.phase !== "making" ? (
-            <div className="message" data-testid="listen-ask">
+            <Message live={false} testId="listen-ask">
               <p>Can the AI helper listen to what people say in your clips? It needs to download a listening tool once ({formatBytes(downloadSize)}). The sound stays on this computer.</p>
               <div className="row">
                 <button type="button" onClick={() => void speechConsent.set(true).then(() => setConsent(true))}>Yes, listen too</button>
                 <button type="button" onClick={() => void speechConsent.set(false).then(() => setConsent(false))}>No, just look</button>
               </div>
-            </div>
+            </Message>
           ) : null}
           {making.phase === "making" ? (
-            <div data-testid="making-film">
-              <p className="status" role="status">{making.text}…</p>
-              {making.fraction === null ? <progress /> : <progress max={1} value={making.fraction} />}
-              <p><button type="button" onClick={() => abort.current?.abort()}>Stop</button></p>
-            </div>
+            <Progress testId="making-film" text={`${making.text}…`} fraction={making.fraction} onStop={() => abort.current?.abort()} />
           ) : (
-            <div className="row">
-              <button type="button" className="main" style={{ fontSize: "1.3rem", minHeight: 64 }} disabled={consent === null || consent === undefined || overLimit} onClick={() => void make()}>
+            <div className="actions">
+              <button type="button" className="main big" disabled={consent === null || consent === undefined || overLimit} onClick={() => void make()}>
                 ✨ Make my film
               </button>
               <button type="button" onClick={() => goTo("change")}>Make it myself</button>
             </div>
           )}
-          {making.phase === "error" ? <p className="message warn" role="alert">{making.text}</p> : null}
-          {overLimit ? <p className="message warn">This film has used up its AI helper money. A grown-up can raise the limit, or you can make it yourself.</p> : null}
+          {making.phase === "error" ? <Message kind="problem">{making.text}</Message> : null}
+          {overLimit ? <Message kind="problem" live={false}>This film has used up its AI helper money. A grown-up can raise the limit, or you can make it yourself.</Message> : null}
           {money && !overLimit ? <p className="note">For grown-ups: this film has used about ${money.spent.toFixed(2)} of its ${money.limit.toFixed(2)} AI limit.</p> : null}
         </>
       )}
