@@ -28,8 +28,11 @@ export const FEATURE_WORDS: Record<Feature, string> = {
 
 /** Without these, the editor can't work at all. */
 const NEEDED: Feature[] = ["videoDecoder", "videoDecode", "webgl2", "offscreenCanvas", "storage"];
-/** Without these, everything works except Make My Movie. */
-const FOR_MOVIE: Feature[] = ["videoEncoder", "videoEncode", "syncFiles"];
+/**
+ * Without these, everything works except Make My Movie. (Without file writing in workers, films
+ * are made in memory or into a file the grown-up picks instead: backlog B10.)
+ */
+const FOR_MOVIE: Feature[] = ["videoEncoder", "videoEncode"];
 
 export function level(s: Support): Level {
   if (NEEDED.some((f) => !s[f])) return "none";

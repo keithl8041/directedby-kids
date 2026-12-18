@@ -19,8 +19,12 @@ describe("support level", () => {
     expect(missing(s)).toEqual(["audioEncode", "isolated", "cameraFolder"]);
   });
 
-  it.each(["videoEncoder", "videoEncode", "syncFiles"] as const)("offers editing but not Make My Movie without %s", (f) => {
+  it.each(["videoEncoder", "videoEncode"] as const)("offers editing but not Make My Movie without %s", (f) => {
     expect(level({ ...all, [f]: false })).toBe("no-movie");
+  });
+
+  it("still makes films without file writing in workers (in memory, or into a chosen file)", () => {
+    expect(level({ ...all, syncFiles: false })).toBe("full");
   });
 
   it.each(["videoDecoder", "videoDecode", "webgl2", "offscreenCanvas", "storage"] as const)("can't edit at all without %s", (f) => {

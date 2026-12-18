@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bytesNeeded, hasRoom, isQuotaError } from "../../src/render/space.ts";
+import { bytesNeeded, fitsInMemory, hasRoom, isQuotaError } from "../../src/render/space.ts";
 
 describe("room for an export", () => {
   it("allows for the film twice over", () => {
@@ -23,5 +23,18 @@ describe("room for an export", () => {
   it("spots the browser's storage error", () => {
     expect(isQuotaError(new DOMException("full", "QuotaExceededError"))).toBe(true);
     expect(isQuotaError(new Error("other"))).toBe(false);
+  });
+});
+
+describe("fitsInMemory", () => {
+  it("lets a short film be made in memory, and not a long one", () => {
+    expect(fitsInMemory(60, 1920, 1080)).toBe(true); // about 120 MB
+    expect(fitsInMemory(5 * 60, 1920, 1080)).toBe(false); // about 600 MB, over the 500 MB cap
+  });
+
+  it("allows less on a laptop with little memory", () => {
+    expect(fitsInMemory(90, 1920, 1080, 8)).toBe(true);
+    expect(fitsInMemory(90, 1920, 1080, 1)).toBe(false); // 180 MB is more than 125 MB
+    expect(fitsInMemory(90, 960, 540, 1)).toBe(true); // a quarter of the pixels
   });
 });

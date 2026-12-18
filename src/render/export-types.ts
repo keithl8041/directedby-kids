@@ -2,8 +2,17 @@ import type { Film } from "../film/film.ts";
 
 export type ExportClip = { id: string; storedName: string; width: number; height: number };
 
+/**
+ * Where the finished film goes (backlog B10):
+ * - storage: the browser's private storage, then offered as a download. The usual way.
+ * - memory: built in memory and handed back, for short films when storage is full or broken.
+ * - file: straight into a file the grown-up picked, so the browser's storage isn't used at all.
+ */
+export type ExportTarget = { kind: "storage" } | { kind: "memory" } | { kind: "file"; handle: FileSystemFileHandle };
+
 export type ExportRequest = {
   type: "export";
+  target: ExportTarget;
   film: Film;
   clips: ExportClip[];
   /** Mixed sound, one Float32Array per channel. */
@@ -31,5 +40,5 @@ export type ExportReport = {
 
 export type ExportMessage =
   | { type: "progress"; frame: number; frameCount: number }
-  | { type: "done"; report: ExportReport }
+  | { type: "done"; report: ExportReport; data?: ArrayBuffer }
   | { type: "error"; message: string; noRoom?: boolean; detail?: string };

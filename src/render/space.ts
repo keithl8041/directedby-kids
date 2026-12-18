@@ -22,6 +22,17 @@ export function hasRoom(needed: number, estimate: { quota?: number; usage?: numb
   return estimate.quota - estimate.usage >= needed;
 }
 
+/**
+ * Whether a film can be made in memory instead (backlog B10): when the browser's storage is
+ * full or broken. The film's expected size must fit in an eighth of the laptop's memory, and
+ * never more than 500 MB. Browsers that won't say how much memory there is count as 4 GB.
+ */
+export function fitsInMemory(durationSec: number, width: number, height: number, deviceMemoryGb = 4): boolean {
+  const film = durationSec * BYTES_PER_SECOND_1080P * ((width * height) / (1920 * 1080));
+  const budget = Math.min(500_000_000, (deviceMemoryGb * 1_000_000_000) / 8);
+  return film <= budget;
+}
+
 export function isQuotaError(e: unknown): boolean {
   return e instanceof DOMException && e.name === "QuotaExceededError";
 }
