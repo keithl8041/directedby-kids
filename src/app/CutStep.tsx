@@ -8,6 +8,7 @@ import {
 import { Thumb } from "./ClipsStep.tsx";
 import type { StepProps } from "./Editor.tsx";
 import { formatLength } from "./format.ts";
+import { Instruction } from "./ui/Say.tsx";
 
 const SPEED_LABELS: { speed: Speed; label: string }[] = [
   { speed: 0.5, label: "🐢 Slow motion" },
@@ -98,7 +99,7 @@ export function CutStep(props: StepProps) {
       </section>
       <NotUsed {...props} />
       {selected !== null && shots[selected] ? <ShotPanel {...props} index={selected} shot={shots[selected]} startSec={startOf(selected)} /> : (
-        <p className="note">Pick a part of your film to change it.</p>
+        <Instruction><p className="note">Pick a part of your film to change it.</p></Instruction>
       )}
     </>
   );
@@ -137,7 +138,7 @@ function ShotPanel(props: StepProps & { index: number; shot: Shot; startSec: num
   return (
     <section className="panel" aria-labelledby="part-title">
       <h2 id="part-title">Part {index + 1}: {describe(project, shot)}</h2>
-      {shot.id && project.ai?.parts[shot.id] ? <p className="note">AI helper: {project.ai.parts[shot.id]?.reason}</p> : null}
+      {shot.id && project.ai?.parts[shot.id] ? <Instruction auto={false}><p className="note">AI helper: {project.ai.parts[shot.id]?.reason}</p></Instruction> : null}
       {isClipShot(shot) ? <ClipControls {...props} shot={shot} /> : <p>These are words on their own. Change them in the 🔤 Words tab.</p>}
       <div className="row">
         <button type="button" onClick={() => {

@@ -3,6 +3,8 @@ import { useEffect, useRef, useState } from "react";
 import { formatSeconds } from "../import/messages.ts";
 import { duplicateProject, filmSeconds, newProject, rename, type Project } from "../project/project.ts";
 import { askToKeepStorage, projects } from "../project/store.ts";
+import { Instruction } from "./ui/Say.tsx";
+import { setAutoRead, useSpeech } from "./speak.ts";
 
 export function FilmsList({ onOpen, onAiSetup }: { onOpen: (id: string) => void; onAiSetup: () => void }) {
   const [films, setFilms] = useState<Project[] | null>(null);
@@ -34,18 +36,18 @@ export function FilmsList({ onOpen, onAiSetup }: { onOpen: (id: string) => void;
 
   return (
     <main className="films">
-      <h1 className="brand">
-        Directed by Kids
-        <small>Make a film from your clips. You're the director.</small>
-      </h1>
+      <h1 className="brand">Directed by Kids</h1>
+      <Instruction>
+        <p className="lead">Make a film from your clips. You're the director.</p>
+        {films?.length === 0 ? <p className="note">No films yet. Press Make a new film to start.</p> : null}
+      </Instruction>
+      <ReadAloudSwitch />
       <div className="actions">
         <button type="button" className="main big" onClick={() => void create()}>
           ＋ Make a new film
         </button>
       </div>
-      {films === null ? null : films.length === 0 ? (
-        <p className="note">No films yet. Press Make a new film to start.</p>
-      ) : (
+      {films === null || films.length === 0 ? null : (
         <>
           <h2>Your films</h2>
           <ul className="film-grid" aria-label="Your films">
@@ -111,5 +113,17 @@ function FilmCard({ film, onOpen, onRename, onDuplicate, onDelete }: {
         <button type="button" className="danger" onClick={onDelete}>Delete</button>
       </div>
     </li>
+  );
+}
+
+/** Reading things out loud by themselves (backlog B1). Off until someone switches it on. */
+function ReadAloudSwitch() {
+  const { voice, auto } = useSpeech();
+  if (!voice) return null;
+  return (
+    <label className="check">
+      <input type="checkbox" checked={auto} onChange={(e) => void setAutoRead(e.target.checked)} />
+      🔊 Read things out loud by themselves
+    </label>
   );
 }

@@ -9,6 +9,7 @@ import { formatClock } from "./format.ts";
 import { clipFile, clipRecord, soundBlob } from "./media.ts";
 import { Message } from "./ui/Message.tsx";
 import { Progress } from "./ui/Progress.tsx";
+import { Instruction } from "./ui/Say.tsx";
 
 const SHAPE_NAMES: Record<FilmShape, string> = {
   "16:9": "Wide (like TV)",
@@ -83,8 +84,11 @@ export function PremiereStep({ project, edit, player, visible }: StepProps & { v
 
   return (
     <section className="panel premiere" aria-labelledby="premiere-title">
-      <h2 id="premiere-title">Premiere</h2>
-      {plan.frameCount === 0 ? <p>Your film is empty. Add some clips first.</p> : (
+      <Instruction auto={visible}>
+        <h2 id="premiere-title">Premiere</h2>
+        <p>{plan.frameCount === 0 ? "Your film is empty. Add some clips first." : `Your film is ${formatClock(plan.durationSec)} long.`}</p>
+      </Instruction>
+      {plan.frameCount === 0 ? null : (
         <>
           <div className="field">
             <span id="shape-label" className="label">Shape of your film</span>
@@ -97,7 +101,6 @@ export function PremiereStep({ project, edit, player, visible }: StepProps & { v
             </div>
             <p className="note">⭐ Most of your clips are this shape. Clips of another shape sit on a blurry copy of themselves.</p>
           </div>
-          <p>Your film is {formatClock(plan.durationSec)} long.</p>
           {missing ? <Message kind="problem" live={false}>Some clips aren't in this browser any more. Those parts will be left out.</Message> : null}
           {making.phase === "making" ? (
             <Progress testId="making" text={`${making.stage}… ${Math.round(making.fraction * 100)}%`} fraction={making.fraction}

@@ -475,15 +475,12 @@ dialog::backdrop {
 .brand {
   font-size: var(--text-title);
   color: var(--brand);
-  margin-bottom: var(--s5);
+  margin-bottom: var(--s2);
 }
 
-.brand small {
-  display: block;
-  font-size: var(--text-body);
+.lead {
+  font-size: var(--text-large);
   color: var(--ink-soft);
-  font-family: var(--font-read);
-  font-weight: 400;
 }
 
 .film-grid {
@@ -927,4 +924,37 @@ body.dragging .dropzone {
   .guide-window {
     grid-template-columns: 1fr;
   }
+}
+
+/* Read it to me (ui/Say.tsx): a 🔊 beside the words it reads. */
+button.say {
+  flex: none;
+  padding: 0;
+  border-color: var(--line);
+  background: var(--card);
+  font-size: var(--text-large);
+}
+
+button.say[aria-pressed="true"] {
+  border-color: var(--ink);
+}
+
+.instruction {
+  display: flex;
+  gap: var(--s3);
+  align-items: flex-start;
+  margin-bottom: var(--s3);
+}
+
+.instruction-words {
+  flex: 1;
+  min-width: 0;
+}
+
+.instruction-words > :last-child {
+  margin-bottom: 0;
+}
+
+.message button.say {
+  margin: calc(-1 * var(--s2)) calc(-1 * var(--s2)) calc(-1 * var(--s2)) 0;
 }

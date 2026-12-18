@@ -15,6 +15,7 @@ import { formatLength } from "./format.ts";
 import { clipRecord, clipUrl, thumbnail } from "./media.ts";
 import { Message } from "./ui/Message.tsx";
 import { Progress } from "./ui/Progress.tsx";
+import { Instruction } from "./ui/Say.tsx";
 
 const toBin = (r: ClipRecord): BinClip => ({
   clipId: r.id, name: r.originalName.replace(/\.[^.]+$/, ""), durationSec: r.durationSec, width: r.width, height: r.height,
@@ -186,6 +187,7 @@ export function ClipsStep(props: StepProps) {
   return (
     <>
       <section className="panel" aria-labelledby="get-clips">
+        <Instruction>
         <h2 id="get-clips">Get your clips</h2>
         <div className="dropzone">
           <div className="row center">
@@ -203,6 +205,7 @@ export function ClipsStep(props: StepProps) {
           </div>
           <p className="note">Or drag clips or a whole folder onto this page.</p>
         </div>
+        </Instruction>
         <CameraGuide />
         <details className="field">
           <summary>Camera not showing up?</summary>

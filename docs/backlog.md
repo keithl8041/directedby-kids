@@ -13,7 +13,7 @@ The rules in `CLAUDE.md` apply to every item. The ones that come up most here:
 | # | Item | Area | Size | Status |
 |---|------|------|------|--------|
 | B0 | Clean, consistent screens (interim) | Look and feel | M | **Done** 2026-12-18 |
-| B1 | Read it to me | Guiding | S | Ready |
+| B1 | Read it to me | Guiding | S | **Done** 2026-12-18 |
 | B2 | Story starters | Guiding | S | Ready |
 | B3 | Try it with our clips | Guiding | M | **On hold: needs the sample clips** |
 | B4 | The crew at work (fun waiting) | Guiding | S | Ready |
@@ -199,6 +199,33 @@ The full before and after table is in `docs/phase-1.md`.
 - The browser tests stub `speechSynthesis` and check that each button speaks exactly the text on screen.
 - There's no 🔊 button when `speechSynthesis.getVoices()` is empty.
 - Tried by ear in Chrome and Edge on Windows.
+
+### Done (2026-12-18)
+
+**What it is.**
+- `src/app/speak.ts` holds the voice and the setting. `src/app/ui/Say.tsx` is the 🔊 button.
+- Every message box has a 🔊.
+- So does each step's main instruction (`Instruction`):
+  - My films, Get your clips, What's your film about? and Here's your film!
+  - Pick a part, the Premiere length, and the AI's reason for a part.
+- 🔊 reads the words in its box at the moment it's pressed, so the screen and the voice always match.
+- Icons are left out of what's spoken.
+- Pressing it again stops it.
+- **Read things out loud by themselves**, on My films, is off by default and kept in `settings`. When it's on, each step's instruction and each new message is read as it appears.
+
+**Verified:**
+- `tests/e2e/app-say.spec.ts`, with a stand-in voice:
+  - 🔊 speaks exactly the words shown, for an instruction, a message and the Story step.
+  - Stop works.
+  - Reading by itself works and stays on after a reload.
+  - It's off by default.
+  - With no voices, there are no 🔊 buttons and no switch.
+- Unit tests for the voice choice and for leaving out icons.
+- In Chrome and Edge on Windows, there are 7 local English voices. "Microsoft George (en-GB)" was picked, and a sentence started and finished speaking in both.
+
+**Not verified:**
+- **Listening by ear.** I can't hear it. Keith: press a 🔊 and check that the voice and the pace (0.9) suit a 7-year-old.
+- **A Chromebook.**
 
 **Open questions.**
 - Should the narrator voice planned in SPEC 4.9 replace this later? Probably not. This is about reading the interface, and the narrator is part of the film.

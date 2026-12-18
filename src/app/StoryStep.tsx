@@ -12,6 +12,7 @@ import { clipRecord } from "./media.ts";
 import { AiNotesView } from "./AiNotesView.tsx";
 import { Message } from "./ui/Message.tsx";
 import { Progress } from "./ui/Progress.tsx";
+import { Instruction } from "./ui/Say.tsx";
 
 type Making = { phase: "idle" } | { phase: "making"; text: string; fraction: number | null } | { phase: "error"; text: string };
 
@@ -87,8 +88,10 @@ export function StoryStep(props: StepProps) {
   if (pending) {
     return (
       <section className="panel" aria-labelledby="ai-film-title" data-testid="ai-film">
-        <h2 id="ai-film-title">🎬 Here's your film!</h2>
-        <AiNotesView notes={pending.notes} bin={project.bin} />
+        <Instruction>
+          <h2 id="ai-film-title">🎬 Here's your film!</h2>
+          <AiNotesView notes={pending.notes} bin={project.bin} />
+        </Instruction>
         <div className="actions">
           <button type="button" className="main" onClick={() => {
             const next = pending.project;
@@ -110,6 +113,7 @@ export function StoryStep(props: StepProps) {
   const overLimit = !!money && money.spent >= money.limit;
   return (
     <section className="panel" aria-labelledby="story-title">
+      <Instruction>
       <h2 id="story-title">What's your film about?</h2>
       <div className="field">
         <label htmlFor="story">Tell the AI helper your story. Who's in it? What happens? How does it end?</label>
@@ -118,6 +122,7 @@ export function StoryStep(props: StepProps) {
           onChange={(e) => edit((p) => setStory(p, e.target.value), "story")} />
         <p className="note">You can leave it empty, and the AI helper will make up the best story it can from your clips.</p>
       </div>
+      </Instruction>
 
       {helper === undefined ? null : helper === null ? (
         <>

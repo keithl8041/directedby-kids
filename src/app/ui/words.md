@@ -50,6 +50,7 @@ An icon always comes before words, never on its own (SPEC 9).
 | 🎤 | Voiceover |
 | 🎬 | The finished film: Make My Movie, Here's your film |
 | ▶ | Watch, play |
+| 🔊 | Read this out loud (the one icon shown on its own: it sits right beside the words it reads, and is named for screen readers) |
 | ＋ | Add |
 | 💾 | Save |
 | ↶ ↷ | Undo, redo |
