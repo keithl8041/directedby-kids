@@ -54,7 +54,7 @@ export class ClaudeProvider implements AiProvider {
     return Promise.reject(new Error("Not in phase 0"));
   }
 
-  private async ask(content: ReturnType<typeof userContent>) {
+  private async ask(content: ReturnType<typeof userContent>, signal?: AbortSignal) {
     const { model, effort, useFallback } = this.options;
     const serverFallback = useFallback && MODELS.find((m) => m.id === model)?.serverFallback;
     return this.client.beta.messages.create({
@@ -64,18 +64,18 @@ export class ClaudeProvider implements AiProvider {
       messages: [{ role: "user", content }],
       output_config: { effort, format: { type: "json_schema", schema: EDIT_PLAN_SCHEMA } },
       ...(serverFallback ? { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" as const } : {}),
-    });
+    }, signal ? { signal } : undefined);
   }
 
   /** Asks for a first cut. Retries once if the plan can't be repaired (SPEC 5.6). */
-  async plan(catalog: Catalog, story: string, stills: Still[], sounds: Record<string, ClipSound> = {}): Promise<PlanResult> {
+  async plan(catalog: Catalog, story: string, stills: Still[], sounds: Record<string, ClipSound> = {}, signal?: AbortSignal): Promise<PlanResult> {
     const content = userContent(catalog, story, stills, sounds);
     const usage: Usage = { model: this.options.model, inputTokens: 0, outputTokens: 0, costUsd: 0, attempts: 0, repairs: [] };
     for (let attempt = 1; attempt <= 2; attempt++) {
       usage.attempts = attempt;
       let response;
       try {
-        response = await this.ask(content);
+        response = await this.ask(content, signal);
       } catch (e) {
         const c = classify(e);
         return { ok: false, message: c.message, usage: usage.attempts > 1 ? usage : null };

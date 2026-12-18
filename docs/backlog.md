@@ -16,7 +16,7 @@ The rules in `CLAUDE.md` apply to every item. The ones that come up most here:
 | B1 | Read it to me | Guiding | S | **Done** 2026-12-18 |
 | B2 | Story starters | Guiding | S | **Done** 2026-12-18 (wording waits for Keith) |
 | B3 | Try it with our clips | Guiding | M | **On hold: needs the sample clips** |
-| B4 | The crew at work (fun waiting) | Guiding | S | Ready |
+| B4 | The crew at work (fun waiting) | Guiding | S | **Done** 2026-12-18 |
 | B5 | Storyboard of the AI's cut | Guiding | M | Ready |
 | B6 | Crew roles and a real premiere | Guiding | M | Ready |
 | B7 | Phone clips: HEVC, portrait, variable frame rate | Compatibility | M | **Done** 2026-12-18 (iPhone clips still to try) |
@@ -327,6 +327,28 @@ The full before and after table is in `docs/phase-1.md`.
 - Browser test: the stills strip fills with one image per still, and Stop works mid-way.
 - The editor stage shows while the stand-in AI responds slowly (delay the route).
 - No object URL is left behind.
+
+### Done (2026-12-18)
+
+**What it is** (`src/app/CrewAtWork.tsx`):
+- Three crew cards light up in turn: 🎥 watching, 🎧 listening and ✂ the editor. Each turns green with ✓ when its job is done.
+- Each still appears in a strip as it's taken. Stills already taken on an earlier visit appear at once.
+- While the editor waits on the AI, the line under the cards changes every 4 seconds: "Choosing the best bits…", "Putting them in order…" and so on. These lines say what any edit involves, not what happened.
+- Stop now cancels the request to Claude straight away, because the signal is passed to the SDK. Before, it waited for the answer.
+- Motion is off with `prefers-reduced-motion`.
+
+**Verified:**
+- Browser tests with a stand-in AI slowed down:
+  - The stills strip fills, with at least one picture per clip.
+  - The camera and sound cards are done while the editor works.
+  - The editor's lines change.
+  - The pictures are let go of (their object URLs no longer load) once the film is made.
+  - Stop during the editor's wait goes straight back to the story, with nothing changed.
+- A screenshot, checked by eye.
+
+**Not verified:**
+- **A real Claude call.** The tests use a stand-in, so the editor's wait was faked.
+- **Reduced motion:** checked in the CSS only.
 
 ---
 

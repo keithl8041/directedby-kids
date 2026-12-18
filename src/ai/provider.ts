@@ -17,7 +17,8 @@ export interface AiProvider {
   validateKey(): Promise<KeyCheck>;
   describeClips(): Promise<never>;
   pitch(): Promise<never>;
-  plan(catalog: Catalog, story: string, stills: Still[], sounds?: Record<string, ClipSound>): Promise<PlanResult>;
+  /** `signal` stops the request when the directors press Stop. */
+  plan(catalog: Catalog, story: string, stills: Still[], sounds?: Record<string, ClipSound>, signal?: AbortSignal): Promise<PlanResult>;
   revise(): Promise<never>;
 }
 

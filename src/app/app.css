@@ -976,3 +976,69 @@ button.starter {
   font-size: var(--text-heading);
   line-height: 1;
 }
+
+/* The crew at work, while the AI helper makes the film (CrewAtWork.tsx) */
+.crew-cards {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 var(--s3);
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: var(--s2);
+}
+
+.crew-card {
+  display: flex;
+  gap: var(--s2);
+  align-items: center;
+  padding: var(--s2) var(--s3);
+  border: var(--border) solid var(--line);
+  border-radius: var(--radius);
+  color: var(--ink-soft);
+  transition: background var(--quick), border-color var(--quick);
+}
+
+.crew-card.working {
+  border-color: var(--brand);
+  background: var(--brand-tint);
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.crew-card.done {
+  color: var(--good);
+}
+
+.crew-icon {
+  font-size: var(--text-heading);
+  line-height: 1;
+}
+
+.crew-card.working .crew-icon {
+  animation: crew-bob 1.2s ease-in-out infinite;
+}
+
+@keyframes crew-bob {
+  50% { transform: translateY(-3px); }
+}
+
+.crew-stills {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 var(--s3);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s1);
+}
+
+.crew-stills img {
+  display: block;
+  height: 54px;
+  border-radius: var(--s1);
+  background: var(--thumb);
+  animation: crew-in 300ms ease-out;
+}
+
+@keyframes crew-in {
+  from { opacity: 0; transform: scale(0.8); }
+}

@@ -35,7 +35,7 @@ async function standIn(page: Page) {
   await page.route("https://api.anthropic.com/**", async (route: Route) => {
     if (route.request().method() === "OPTIONS") return route.fulfill({ status: 204, headers: cors });
     const isMessage = new URL(route.request().url()).pathname === "/v1/messages";
-    await new Promise((r) => setTimeout(r, isMessage ? 1500 : 0));
+    await new Promise((r) => setTimeout(r, isMessage ? 6000 : 0));
     const json = isMessage
       ? { id: "msg_test", type: "message", role: "assistant", model: "claude-sonnet-5-5", content: [{ type: "text", text: JSON.stringify(plan) }],
           stop_reason: "end_turn", stop_sequence: null, usage: { input_tokens: 8000, output_tokens: 1000 } }
@@ -92,6 +92,7 @@ for (const size of WIDTHS) {
     if (await noListen.isVisible()) await noListen.click();
     await page.getByRole("button", { name: /Make my film/ }).click();
     await page.getByTestId("making-film").waitFor();
+    await page.locator('[data-crew="editor"][data-state="working"]').waitFor({ timeout: 60_000 });
     await shot("story-making");
     await page.getByTestId("ai-film").waitFor({ timeout: 120_000 });
     await shot("story-ai-film");

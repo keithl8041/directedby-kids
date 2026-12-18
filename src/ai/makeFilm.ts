@@ -50,7 +50,7 @@ export async function makeFilm(
 
   const catalog = makeCatalog(clips.map((c) => ({ id: shortId.get(c.clipId) ?? c.clipId, durationSec: c.durationSec, width: c.width, height: c.height, fps: c.fps })));
   options.onStage({ stage: "thinking" });
-  const result = await provider.plan(catalog, project.story ?? "", stills.slice(0, STILLS.perFilm), sounds);
+  const result = await provider.plan(catalog, project.story ?? "", stills.slice(0, STILLS.perFilm), sounds, options.signal);
   options.signal.throwIfAborted();
   if (!result.ok) return result;
   if (result.plan.safetyMessage) return { ok: false, message: result.plan.safetyMessage, usage: result.usage, safety: true };

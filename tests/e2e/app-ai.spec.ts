@@ -30,7 +30,7 @@ const plan = {
 
 type Sent = { url: string; auth: string | null; body: string };
 
-async function standIn(page: Page, sent: Sent[]) {
+async function standIn(page: Page, sent: Sent[], thinkMs = 0) {
   await page.route("https://api.anthropic.com/**", async (route: Route) => {
     const req = route.request();
     if (req.method() === "OPTIONS") return route.fulfill({ status: 204, headers: cors });
@@ -43,7 +43,8 @@ async function standIn(page: Page, sent: Sent[]) {
           usage: { input_tokens: 8000, output_tokens: 1000 },
         }
       : { data: [], has_more: false };
-    return route.fulfill({ status: 200, headers: { ...cors, "content-type": "application/json" }, body: JSON.stringify(json) });
+    if (path === "/v1/messages" && thinkMs) await new Promise((r) => setTimeout(r, thinkMs));
+    return route.fulfill({ status: 200, headers: { ...cors, "content-type": "application/json" }, body: JSON.stringify(json) }).catch(() => undefined);
   });
 }
 
@@ -189,4 +190,49 @@ test("story starters fill the box, the blanks can be typed over, and blanks left
   const changeStory = page.getByRole("button", { name: "✏️ Change my story" });
   if (await changeStory.isVisible()) await changeStory.click();
   await expect(box).toHaveValue(story);
+});
+
+test("while the AI helper works, the crew shows the pictures it takes and what each crew is doing", async ({ page }) => {
+  test.setTimeout(3 * 60_000);
+  const sent: Sent[] = [];
+  await standIn(page, sent, 9_000);
+  await switchOnAi(page);
+  await newFilm(page, clips);
+  await page.getByTestId("listen-ask").getByRole("button", { name: "No, just look" }).click();
+  await page.getByRole("button", { name: "✨ Make my film" }).click();
+
+  // The camera crew: a picture appears for each still taken, at least one per clip.
+  const stills = page.getByTestId("crew-stills").locator("img");
+  await expect.poll(() => stills.count(), { timeout: 60_000 }).toBeGreaterThanOrEqual(clips.length);
+  // The editor: the camera and sound crews are done, and the lines change while it waits.
+  const editor = page.locator('[data-crew="editor"]');
+  await expect(editor).toHaveAttribute("data-state", "working", { timeout: 60_000 });
+  await expect(page.locator('[data-crew="camera"]')).toHaveAttribute("data-state", "done");
+  await expect(page.locator('[data-crew="sound"]')).toHaveAttribute("data-state", "done");
+  await expect(page.getByText("Choosing the best bits…")).toBeVisible();
+  await expect(page.getByText("Putting them in order…")).toBeVisible({ timeout: 6_000 });
+  const srcs = await stills.evaluateAll((imgs) => imgs.map((i) => (i as HTMLImageElement).src));
+
+  await expect(page.getByTestId("ai-film")).toBeVisible({ timeout: 60_000 });
+  // The pictures are let go of once the film is made.
+  const stillThere = await page.evaluate(async (urls) => {
+    const ok = await Promise.all(urls.map((u) => fetch(u).then(() => true, () => false)));
+    return ok.filter(Boolean).length;
+  }, srcs);
+  expect(stillThere).toBe(0);
+});
+
+test("Stop, while the editor works, goes back to the story with nothing changed", async ({ page }) => {
+  test.setTimeout(3 * 60_000);
+  const sent: Sent[] = [];
+  await standIn(page, sent, 20_000);
+  await switchOnAi(page);
+  await newFilm(page, clips.slice(0, 1));
+  await page.getByTestId("listen-ask").getByRole("button", { name: "No, just look" }).click();
+  await page.getByRole("button", { name: "✨ Make my film" }).click();
+  await expect(page.locator('[data-crew="editor"]')).toHaveAttribute("data-state", "working", { timeout: 60_000 });
+  await page.getByRole("button", { name: "Stop", exact: true }).click();
+  await expect(page.getByRole("button", { name: "✨ Make my film" })).toBeVisible();
+  await expect(page.getByTestId("making-film")).toHaveCount(0);
+  await expect(page.getByTestId("ai-film")).toHaveCount(0);
 });

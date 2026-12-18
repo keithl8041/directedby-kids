@@ -21,6 +21,8 @@ export type ClipAnalysis = {
 
 export type AnalyseStage =
   | { stage: "pictures"; done: number; total: number }
+  /** A still has been taken (or found from before), for showing the directors as it happens. */
+  | { stage: "still"; clipId: string; jpeg: Blob }
   | { stage: "download"; fraction: number }
   | { stage: "listening"; done: number; total: number };
 
@@ -61,8 +63,10 @@ export async function analyseClips(
   const todo: ClipToAnalyse[] = [];
   for (const c of clips) {
     const cached = await analysisStore.get(c.clipId).catch(() => undefined);
-    if (cached?.version === ANALYSIS_VERSION && (cached.sound.listened || !listen)) results.set(c.clipId, cached);
-    else todo.push(c);
+    if (cached?.version === ANALYSIS_VERSION && (cached.sound.listened || !listen)) {
+      results.set(c.clipId, cached);
+      for (const s of cached.stills) onStage({ stage: "still", clipId: c.clipId, jpeg: s.jpeg });
+    } else todo.push(c);
   }
   if (!todo.length) return results;
 
@@ -74,8 +78,10 @@ export async function analyseClips(
       signal.throwIfAborted();
       onStage({ stage: "pictures", done: i, total: todo.length });
       const cached = await analysisStore.get(c.clipId).catch(() => undefined);
-      stills.set(c.clipId, cached?.version === ANALYSIS_VERSION ? cached.stills
-        : (await maker.forClip(c.storedName, c.clipId, STILLS.perClip, STILLS.longSide, STILLS.jpegQuality)).map((s) => ({ timeSec: s.timeSec, jpeg: s.jpeg })));
+      const these = cached?.version === ANALYSIS_VERSION ? cached.stills
+        : (await maker.forClip(c.storedName, c.clipId, STILLS.perClip, STILLS.longSide, STILLS.jpegQuality)).map((s) => ({ timeSec: s.timeSec, jpeg: s.jpeg }));
+      stills.set(c.clipId, these);
+      for (const s of these) onStage({ stage: "still", clipId: c.clipId, jpeg: s.jpeg });
     }
   } finally {
     maker.close();

@@ -69,12 +69,13 @@ test("turns the noisy clip into timed lines, without sending the sound anywhere"
   const caught = said.filter((w) => heard.has(w)).length / said.length;
   expect(caught).toBeGreaterThan(0.6);
   const found = expected.find((e) => e.text.startsWith("Found him"));
-  const foundLine = result.lines.find((l) => /found him/i.test(l.text));
-  expect(foundLine, "the key line is heard").toBeTruthy();
-  // Whisper may join "found him" onto the line before, so check the line's time span covers it.
-  if (found && foundLine) {
-    expect(foundLine.startSec).toBeLessThan(found.end + 1);
-    expect(foundLine.endSec).toBeGreaterThan(found.start - 1);
+  const foundLines = result.lines.filter((l) => /found him/i.test(l.text));
+  expect(foundLines.length, "the key line is heard").toBeGreaterThan(0);
+  // Whisper may join "found him" onto the line before, and the tiny model sometimes also hears
+  // it somewhere else (it uses threads, so runs can differ), so one such line must cover the time.
+  if (found) {
+    const near = foundLines.some((l) => l.startSec < found.end + 1 && l.endSec > found.start - 1);
+    expect(near, `a "found him" line near ${found.start}-${found.end} s`).toBe(true);
   }
 
   // Lines show as text, and clicking one moves the video there.

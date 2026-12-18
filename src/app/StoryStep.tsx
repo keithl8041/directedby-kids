@@ -11,18 +11,18 @@ import type { StepProps } from "./Editor.tsx";
 import { clipRecord } from "./media.ts";
 import { AiNotesView } from "./AiNotesView.tsx";
 import { Message } from "./ui/Message.tsx";
-import { Progress } from "./ui/Progress.tsx";
+import { CrewAtWork, type Crew } from "./CrewAtWork.tsx";
 import { Instruction } from "./ui/Say.tsx";
 import { BLANK, STARTERS, nextBlank, pickPattern, surprise, tidyStory, type Starter } from "./storyStarters.ts";
 
-type Making = { phase: "idle" } | { phase: "making"; text: string; fraction: number | null } | { phase: "error"; text: string };
+type Making = { phase: "idle" } | { phase: "making"; crew: Crew; text: string; fraction: number | null } | { phase: "error"; text: string };
 
-function stageText(s: MakeStage): { text: string; fraction: number | null } {
+function stageText(s: Exclude<MakeStage, { stage: "still" }>): { crew: Crew; text: string; fraction: number | null } {
   switch (s.stage) {
-    case "pictures": return { text: `Watching your clips: ${s.done + 1} of ${s.total}`, fraction: s.done / s.total };
-    case "download": return { text: "Getting the listening tool ready (only the first time)", fraction: s.fraction };
-    case "listening": return { text: `Listening to your clips: ${s.done + 1} of ${s.total}`, fraction: s.done / s.total };
-    case "thinking": return { text: "Making your film. This takes about half a minute", fraction: null };
+    case "pictures": return { crew: "camera", text: `Watching your clips: ${s.done + 1} of ${s.total}`, fraction: s.done / s.total };
+    case "download": return { crew: "sound", text: "Getting the listening tool ready (only the first time)", fraction: s.fraction };
+    case "listening": return { crew: "sound", text: `Listening to your clips: ${s.done + 1} of ${s.total}`, fraction: s.done / s.total };
+    case "thinking": return { crew: "editor", text: "Making your film. This takes about half a minute", fraction: null };
   }
 }
 
@@ -34,6 +34,15 @@ export function StoryStep(props: StepProps) {
   const [making, setMaking] = useState<Making>({ phase: "idle" });
   const [money, setMoney] = useState<{ spent: number; limit: number } | null>(null);
   const abort = useRef<AbortController | null>(null);
+  // The stills shown while the crew works, as object URLs: let go of them when done.
+  const [stills, setStills] = useState<string[]>([]);
+  const stillUrls = useRef<string[]>([]);
+  const clearStills = () => {
+    for (const u of stillUrls.current) URL.revokeObjectURL(u);
+    stillUrls.current = [];
+    setStills([]);
+  };
+  useEffect(() => clearStills, []);
   const box = useRef<HTMLTextAreaElement>(null);
   // Puts the cursor on the next ___ so it can be typed over.
   const selectBlankNow = (text: string, from: number) => {
@@ -59,12 +68,19 @@ export function StoryStep(props: StepProps) {
     const controller = new AbortController();
     abort.current = controller;
     setPending(null);
-    setMaking({ phase: "making", text: "Starting", fraction: 0 });
+    clearStills();
+    setMaking({ phase: "making", crew: "camera", text: "Starting", fraction: 0 });
     try {
       // Blanks nobody filled in go as "something", so the AI never sees "___" (backlog B2).
       const result = await makeFilm({ ...project, story: tidyStory(project.story ?? "") }, helper, (id) => clipRecord(id), {
         listen: consent === true,
-        onStage: (s) => setMaking({ phase: "making", ...stageText(s) }),
+        onStage: (s) => {
+          if (s.stage === "still") {
+            const url = URL.createObjectURL(s.jpeg);
+            stillUrls.current.push(url);
+            setStills([...stillUrls.current]);
+          } else setMaking({ phase: "making", ...stageText(s) });
+        },
         signal: controller.signal,
       });
       if (result.usage) {
@@ -72,14 +88,17 @@ export function StoryStep(props: StepProps) {
         setMoney((m) => (m ? { ...m, spent } : m));
       }
       if (!result.ok) {
+        clearStills();
         setMaking({ phase: "error", text: result.message });
         return;
       }
       setMaking({ phase: "idle" });
+      clearStills();
       setPending(result.applied);
       // Play the AI's film straight away.
       window.setTimeout(() => void player?.play(0), 300);
     } catch (e) {
+      clearStills();
       if (controller.signal.aborted) setMaking({ phase: "idle" });
       else {
         console.error(e);
@@ -168,7 +187,7 @@ export function StoryStep(props: StepProps) {
             </Message>
           ) : null}
           {making.phase === "making" ? (
-            <Progress testId="making-film" text={`${making.text}…`} fraction={making.fraction} onStop={() => abort.current?.abort()} />
+            <CrewAtWork crew={making.crew} text={making.text} fraction={making.fraction} stills={stills} onStop={() => abort.current?.abort()} />
           ) : (
             <div className="actions">
               <button type="button" className="main big" disabled={consent === null || consent === undefined || overLimit} onClick={() => void make()}>
