@@ -22,12 +22,14 @@ The rules in `CLAUDE.md` apply to every item. The ones that come up most here:
 | B8 | Browser coverage and a support check | Compatibility | M | Ready |
 | B9 | Low-power mode | Compatibility | S–M | Ready |
 | B10 | Save fallback, and working offline | Compatibility | M | Ready |
+| B11 | Touch and iPad | Compatibility | L | Ready (needs an iPad to try on) |
 
-**Suggested order:** B7 → B1 → B2 → B4 → B8 → B10 → B9 → B5 → B6, with B3 whenever its material arrives.
+**Suggested order:** B7 → B1 → B2 → B4 → B8 → B11 → B10 → B9 → B5 → B6, with B3 whenever its material arrives.
 
 - B7 comes first because it's the most likely day-one wall for real families.
 - B1, B2 and B4 are small, and they help the youngest children the most.
-- B8 has to come before B9 and B10, because it gives the support check that both of them rely on.
+- B8 has to come before B9, B10 and B11, because it gives the support check they all rely on.
+- B11 comes straight after B8, because its WebKit project is the start of iPad testing, and the touch work changes Cut and order before B5 and B6 build on it.
 
 ---
 
@@ -283,7 +285,7 @@ The rules in `CLAUDE.md` apply to every item. The ones that come up most here:
 - The table is filled in.
 - Each fallback screen has been seen by eye.
 
-**Open questions.** Is iPad a goal at launch? If so, touch and drag in Cut and order needs its own item.
+**iPad.** Keith confirmed on 2026-12-18 that iPad and touch are wanted. That work is B11.
 
 ---
 
@@ -351,3 +353,72 @@ This settles the open decision from Phase 0, when Keith's damaged profile refuse
 - Tried with Keith's damaged profile, if it still exists.
 
 **Open questions.** The service worker update policy: take a new version on the next visit, never mid-edit.
+
+---
+
+## B11. Touch and iPad
+
+**Goal.** Children can make a whole film on an iPad, or on a touch-screen laptop or Chromebook, with fingers only.
+
+There are two halves: touch everywhere, which helps every device, and iPad Safari itself, which has its own gaps. Start with touch, because it can be tested in Chromium's touch emulation before an iPad is to hand.
+
+### Part 1: Touch everywhere
+
+- **Big targets.** Every button, shot card and handle is at least 44 × 44 px with space between them. Audit with a browser test that measures the box of every interactive element.
+- **No hover.** Nothing may be reachable only by hovering: tooltips, trim handles that appear on hover, or the play button on a thumbnail. Anything shown on hover is also shown on tap or always.
+- **Reorder by dragging.** Cut and order supports dragging shots with Pointer Events, not HTML5 drag-and-drop, which doesn't work with touch on iPad.
+  - Long press (about 300 ms) picks up a card, with a small lift and shadow.
+  - Moving the card slides the others aside, and the row scrolls by itself near the edges.
+  - The existing ← → move buttons stay, for children who find dragging hard, and for the keyboard.
+  - `touch-action: none` goes only on the card being dragged, so the page still scrolls normally.
+- **Trim with fingers.**
+  - The trim handles get wide hit zones beyond their visible edge.
+  - While dragging, a zoomed frame shows the exact picture, because the finger covers the handle.
+  - A ± 0.1 s nudge pair is there for fine changes.
+- **Scrubbing.** The preview timeline can be dragged with a finger, and pausing the film stays on the frame.
+- **No accidents.**
+  - Turn off double-tap zoom on controls (`touch-action: manipulation`) and the long-press callout and selection on cards (`-webkit-touch-callout: none`, `user-select: none`).
+  - Keep pinch zoom for the page itself, for accessibility.
+- **Layout.** Both landscape and portrait iPad (about 1024 × 768 to 1366 × 1024), and iPad Split View down to about 500 px wide. When the on-screen keyboard is up, the story box and its buttons stay visible (the `visualViewport` resize event).
+
+### Part 2: iPad Safari
+
+Check each of these first, and record the result in the B8 support table:
+- `VideoDecoder`, `VideoEncoder`, `AudioEncoder`, WebGL2.
+- OPFS and `createSyncAccessHandle`.
+- `crossOriginIsolated` with our COOP/COEP headers.
+- WebGPU, for small.en speech.
+
+Then:
+- **Bringing clips in.** There's no folder picker on iPad, so import is **From this iPad** (`<input type=file accept="video/*" multiple>`).
+  - When clips come from Photos, iOS may convert HEVC to H.264 on the way in. Check what actually arrives (codec, size, rotation, date), because this could make B7 easier on iPad.
+  - Check that a camera on USB-C shows up in the Files picker.
+  - The camera guide gets an iPad version ("Plug the camera in, then choose it in Files").
+- **Sound.**
+  - On iPhone and iPad, the silent switch mutes Web Audio by default. Set `navigator.audioSession.type = "playback"` where it exists, so the film is heard.
+  - Start the `AudioContext` from the first tap, and resume it after the app comes back from the background.
+- **Memory.** iPad Safari kills tabs that use too much memory, without warning.
+  - Measure a 1-minute and a 5-minute export on a real iPad.
+  - Use low-power mode (B9) by default on iPad if needed.
+  - Free decoders and frames as soon as each clip is done.
+- **Saving the film.**
+  - A download on iPad opens a sheet, not the Downloads folder. Offer **Save to Photos or Files** through `navigator.share({ files })`, which works on iPad Safari, and fall back to a download link.
+  - Say plainly where the film went.
+- **Full screen.** Element full screen works on iPad, so the premiere (B6) works. If it doesn't, use a full-window layout.
+- **Keeping things.** Safari can clear storage for sites not used for 7 days unless the site is added to the Home Screen. Ask for persistent storage (already done), and tell grown-ups on iPad: "Add Directed by Kids to your Home Screen so your films are kept." Also add a web app manifest and icons, so it opens like an app (this fits B10's offline work).
+- **Speech.** Whisper base on wasm may be too slow or heavy on iPad. Measure it, and if it is, offer the AI with pictures only on iPad.
+
+### Done when
+
+- **Browser tests in Chromium touch emulation (`hasTouch`, `isMobile`):** import, story, drag to reorder, trim with the handles, play and export, all with taps and touch drags only.
+- **The 44 px target audit** passes on every screen.
+- **The Playwright WebKit project** (from B8) runs the same touch suite with an iPad viewport. Mark the known gaps with `test.fail` and a reason.
+- **On a real iPad** (Keith's, or a borrowed one):
+  - Make a film from Photos clips, hear it with the silent switch on, and save it to Photos.
+  - Record export time and whether the tab survived, in `docs/phase-1.md`.
+- **On a touch-screen Windows laptop or Chromebook,** if available.
+
+### Open questions
+
+- Which iPad and iPadOS version is the minimum? That decides whether WebCodecs audio encoding and WebGPU can be relied on.
+- iPhone is out of scope for now. The screen is too small for editing. Say so on phones: "Directed by Kids works best on a laptop or tablet."
