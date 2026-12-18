@@ -65,6 +65,12 @@ export function FilmsList({ onOpen, onAiSetup }: { onOpen: (id: string) => void;
           Your films and clips are kept in this browser on this computer. Nothing is uploaded.{" "}
           {kept === false ? "Clearing the browser's history or site data will delete them." : "The browser has agreed to keep them, but clearing its site data will still delete them."}
         </p>
+        {homeScreenTip() ? (
+          <p className="note" data-testid="home-screen-tip">
+            On an iPad: tap Share, then Add to Home Screen. Safari can clear films from sites that aren't on the Home Screen
+            if they aren't used for a week.
+          </p>
+        ) : null}
         <button type="button" onClick={onAiSetup}>✨ The AI helper</button>
       </section>
       <dialog ref={dialog} onClose={() => setDeleting(null)} aria-labelledby="delete-title">
@@ -127,4 +133,10 @@ function ReadAloudSwitch() {
       🔊 Read things out loud by themselves
     </label>
   );
+}
+
+/** Safari on iPads and iPhones, not yet opened from the Home Screen (it has navigator.standalone). */
+function homeScreenTip(): boolean {
+  const standalone = (navigator as Navigator & { standalone?: boolean }).standalone;
+  return standalone === false;
 }

@@ -23,7 +23,7 @@ The rules in `CLAUDE.md` apply to every item. The ones that come up most here:
 | B8 | Browser coverage and a support check | Compatibility | M | **Done** 2026-12-18 (Safari, iPad, Chromebook untried) |
 | B9 | Low-power mode | Compatibility | S–M | Ready |
 | B10 | Save fallback, and working offline | Compatibility | M | Ready |
-| B11 | Touch and iPad | Compatibility | L | Ready (needs an iPad to try on) |
+| B11 | Touch and iPad | Compatibility | L | **Done** 2026-12-18 for touch; iPad itself untried |
 
 **Suggested order:** B0 → B7 → B1 → B2 → B4 → B8 → B11 → B10 → B9 → B5 → B6, with B3 whenever its material arrives.
 
@@ -669,6 +669,49 @@ Then:
   - Make a film from Photos clips, hear it with the silent switch on, and save it to Photos.
   - Record export time and whether the tab survived, in `docs/phase-1.md`.
 - **On a touch-screen Windows laptop or Chromebook,** if available.
+
+### Done (2026-12-18)
+
+**Touch, built and tested:**
+- **Moving parts by dragging** (`src/app/useReorder.ts`) now uses pointer events instead of HTML drag and drop, which doesn't work with fingers.
+  - A finger holds a part for 0.3 s to pick it up, then slides it.
+  - A quick sideways swipe scrolls the row. Parts are `touch-action: pan-y`, and the hook scrolls the row itself.
+  - A mouse drags after moving 8 px.
+  - Moving is one undo step. ◀ ▶ still work.
+- **Trimming:** −0.1 s and +0.1 s buttons beside both trim sliders.
+- **Tapping:**
+  - Buttons don't zoom on double tap (`touch-action: manipulation`).
+  - Long-press menus and text selection are off on parts.
+  - Hover tints apply only where there's a mouse (`@media (hover: hover)`), so a tapped button doesn't stay tinted.
+
+**iPad, built but not tried on one:**
+- **Sound with the silent switch on:** `navigator.audioSession.type = "playback"` where it exists.
+- **Saving:** on touch screens that can share files, the finished film is saved with **📤 Save to Photos or Files** (the share sheet) instead of a download.
+- **Home Screen:**
+  - A web app manifest and home-screen icons (`public/icon-*.png`, made by `scripts/make-icons.ts`).
+  - In Safari on an iPad, **For grown-ups** suggests Add to Home Screen, so films aren't cleared after a week.
+
+**Verified** (`tests/e2e/app-touch.spec.ts`, Chromium with touch, 1024 × 768):
+- Every button, link, slider and field on every screen is at least 44 px.
+- A held finger drag reorders the parts, and Undo puts them back.
+- A quick tap selects a part.
+- A finger that moves straight away doesn't move a part.
+- A mouse drag reorders.
+- The nudge buttons trim by 0.1 s.
+- With a faked tablet, the film goes to the share sheet as "Film 1.mp4" (video/mp4).
+- The Home Screen tip shows only in iPad Safari.
+
+**Not verified:**
+- **A real iPad:**
+  - What iOS hands over from Photos.
+  - Memory during a long Make My Movie.
+  - The silent switch.
+  - The share sheet saving to Photos.
+  - Full screen.
+  - Whisper speed.
+- **Playwright's WebKit** gets the "use Chrome or Edge" screen on Windows, so it can't stand in for an iPad.
+- **The on-screen keyboard covering the story box:** not handled yet.
+- **Swiping a long row with a finger:** the test film's row doesn't overflow.
 
 ### Open questions
 

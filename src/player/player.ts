@@ -29,7 +29,7 @@ export class Player {
   private renderer: Renderer;
   private words: Words;
   private shape: FilmShape;
-  private audio = new AudioContext({ latencyHint: "interactive" });
+  private audio = playbackContext();
   private out = masterOut(this.audio);
   private slots: Slot[];
   private playingFrom: { film: number; clock: number } | null = null;
@@ -336,4 +336,20 @@ function seekVideo(el: HTMLVideoElement, sec: number): Promise<void> {
     el.addEventListener("error", done);
     el.currentTime = sec;
   });
+}
+
+/**
+ * The film's sound. On iPhones and iPads the silent switch mutes web sound unless the page says
+ * it's playing media, so say so where the browser lets us (Safari 17 and later, backlog B11).
+ */
+function playbackContext(): AudioContext {
+  const session = (navigator as Navigator & { audioSession?: { type: string } }).audioSession;
+  if (session) {
+    try {
+      session.type = "playback";
+    } catch {
+      // Not allowed here: the sound may follow the silent switch.
+    }
+  }
+  return new AudioContext({ latencyHint: "interactive" });
 }

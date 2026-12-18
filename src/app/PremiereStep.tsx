@@ -20,7 +20,7 @@ const SHAPE_NAMES: Record<FilmShape, string> = {
   "1:1": "Square",
 };
 
-type Making = { phase: "idle" } | { phase: "making"; fraction: number; stage: string } | { phase: "done"; url: string; note: string | null; film: Project["film"] } | { phase: "error"; message: string };
+type Making = { phase: "idle" } | { phase: "making"; fraction: number; stage: string } | { phase: "done"; url: string; file: Blob; note: string | null; film: Project["film"] } | { phase: "error"; message: string };
 
 const SAFE_NAME = /[^\p{L}\p{N} _-]+/gu;
 
@@ -69,7 +69,7 @@ export function PremiereStep({ project, edit, player, visible }: StepProps & { v
     handle.current = h;
     h.done.then(async (report) => {
       const file = await exportedFile(report.outputName);
-      setMaking({ phase: "done", url: URL.createObjectURL(file), note: report.fallbackNote, film: madeFrom });
+      setMaking({ phase: "done", url: URL.createObjectURL(file), file, note: report.fallbackNote, film: madeFrom });
     }, (e: unknown) => {
       if (e instanceof DOMException && e.name === "AbortError") setMaking({ phase: "idle" });
       else if (e instanceof NoRoomError) setMaking({ phase: "error", message: e.message });
@@ -124,15 +124,41 @@ export function PremiereStep({ project, edit, player, visible }: StepProps & { v
               {changedSince ? <Message live={false}>You've changed your film since this one was made. Press Make it again to save your changes.</Message> : null}
               <video ref={video} src={making.url} controls playsInline data-testid="film" />
               <div className="actions">
-                <a className={`button${changedSince ? "" : " main big"}`} href={making.url} download={fileName}>💾 Save my movie</a>
+                {shareable(making.file, fileName) ? (
+                  <button type="button" className={changedSince ? undefined : "main big"} onClick={() => void share(making.file, fileName)}>📤 Save to Photos or Files</button>
+                ) : (
+                  <a className={`button${changedSince ? "" : " main big"}`} href={making.url} download={fileName}>💾 Save my movie</a>
+                )}
                 <button type="button" onClick={() => void video.current?.requestFullscreen?.().then(() => video.current?.play())}>⛶ Watch full screen</button>
                 <button type="button" className={changedSince ? "main big" : undefined} onClick={make}>🎬 Make it again</button>
               </div>
-              <p className="note">Saving puts “{fileName}” in your Downloads folder.</p>
+              <p className="note">{shareable(making.file, fileName)
+                ? `Choose Save Video to put “${fileName}” in Photos, or Save to Files.`
+                : `Saving puts “${fileName}” in your Downloads folder.`}</p>
             </div>
           ) : null}
         </>
       )}
     </section>
   );
+}
+
+/**
+ * On a tablet, a download doesn't land anywhere children can find. The share sheet can save the
+ * film to Photos or Files instead (backlog B11). Laptops keep the plain download.
+ */
+function asFile(file: Blob, name: string): File {
+  return new File([file], name, { type: "video/mp4" });
+}
+
+function shareable(file: Blob, name: string): boolean {
+  return matchMedia("(pointer: coarse)").matches && !!navigator.canShare?.({ files: [asFile(file, name)] });
+}
+
+async function share(file: Blob, name: string) {
+  try {
+    await navigator.share({ files: [asFile(file, name)], title: name });
+  } catch {
+    // Closed without saving, which is fine.
+  }
 }

@@ -1,6 +1,5 @@
 // Step 2: one row of clips (SPEC 4.2). Trim with two handles, split at the playhead,
-// reorder by dragging or with buttons, and per clip: volume, mute and speed.
-import { useState } from "react";
+// reorder by dragging (finger or mouse) or with buttons, and per clip: volume, mute and speed.
 import { FPS, isClipShot, isTitle, shotSeconds, timeline, type ClipShot, type Shot, type Speed } from "../film/film.ts";
 import {
   LOUDER, deleteShot, duplicateShot, moveShot, placeClip, setAllClipVolumes, setClipSettings, splitAt, trimShot, voicesLouder, type Project,
@@ -8,7 +7,11 @@ import {
 import { Thumb } from "./ClipsStep.tsx";
 import type { StepProps } from "./Editor.tsx";
 import { formatLength } from "./format.ts";
+import { useReorder } from "./useReorder.ts";
 import { Instruction } from "./ui/Say.tsx";
+
+/** The small step for fine trimming: a finger covers the slider, so buttons help. */
+const NUDGE = 0.1;
 
 const SPEED_LABELS: { speed: Speed; label: string }[] = [
   { speed: 0.5, label: "🐢 Slow motion" },
@@ -19,8 +22,10 @@ const SPEED_LABELS: { speed: Speed; label: string }[] = [
 export function CutStep(props: StepProps) {
   const { project, edit, selected, select, player, time, clipsVersion } = props;
   const plan = timeline(project.film);
-  const [dragging, setDragging] = useState<number | null>(null);
-  const [dropAt, setDropAt] = useState<number | null>(null);
+  const reorder = useReorder(project.film.shots.length, (from, to) => {
+    edit((p) => moveShot(p, from, to));
+    select(to);
+  });
   const shots = project.film.shots;
   const nowShot = plan.shots.find((s) => time * FPS >= s.startFrame && time * FPS < s.endFrame);
   const canSplit = !!nowShot && nowShot.index >= 0 && splitAt(project, time) !== project;
@@ -36,46 +41,23 @@ export function CutStep(props: StepProps) {
     );
   }
 
-  const drop = (to: number) => {
-    if (dragging === null) return;
-    edit((p) => moveShot(p, dragging, to > dragging ? to - 1 : to));
-    select(to > dragging ? to - 1 : to);
-    setDragging(null);
-    setDropAt(null);
-  };
 
   return (
     <>
       <section className="panel" aria-labelledby="row-title">
         <h2 id="row-title">Your film, in order</h2>
         <div className="section-labels" aria-hidden="true"><span>Beginning</span><span>Middle</span><span>End</span></div>
-        <ol className="film-row" data-testid="row" onDragOver={(e) => e.preventDefault()} onDrop={() => drop(shots.length)}>
+        <ol className={`film-row${reorder.held !== null ? " reordering" : ""}`} data-testid="row" ref={reorder.row}>
           {shots.map((shot, i) => (
             <li key={shot.id ?? i}>
-              <button type="button" className={`shot${nowShot?.index === i ? " playing" : ""}${dropAt === i ? " drop-before" : ""}`}
-                aria-pressed={selected === i} draggable
+              <button type="button"
+                className={`shot${nowShot?.index === i ? " playing" : ""}${reorder.dropAt === i && reorder.held !== i ? " drop-before" : ""}${reorder.dropAt === shots.length && i === shots.length - 1 ? " drop-after" : ""}${reorder.held === i ? " lifted" : ""}`}
+                aria-pressed={selected === i}
                 aria-label={`Part ${i + 1}: ${describe(project, shot)}`}
+                {...reorder.handlers(i)}
                 onClick={() => {
                   select(i);
                   void player?.seek(startOf(i));
-                }}
-                onDragStart={(e) => {
-                  setDragging(i);
-                  e.dataTransfer.effectAllowed = "move";
-                }}
-                onDragOver={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  setDropAt(i);
-                }}
-                onDragLeave={() => setDropAt(null)}
-                onDrop={(e) => {
-                  e.stopPropagation();
-                  drop(i);
-                }}
-                onDragEnd={() => {
-                  setDragging(null);
-                  setDropAt(null);
                 }}>
                 {isTitle(shot)
                   ? <span className="card-thumb">{shot.text}</span>
@@ -171,11 +153,19 @@ function ClipControls({ project, edit, player, index, shot, startSec }: StepProp
     <>
       <div className="trim">
         <label htmlFor="trim-start">Start: {formatLength(shot.inSec)}</label>
-        <input id="trim-start" type="range" min={0} max={length} step={1 / FPS} value={shot.inSec}
-          onChange={(e) => trim("start", Number(e.target.value))} onPointerUp={() => void player?.seek(startSec)} />
+        <div className="nudge-row">
+          <button type="button" aria-label="Start a tenth of a second earlier" onClick={() => trim("start", Math.max(0, shot.inSec - NUDGE))}>−0.1 s</button>
+          <input id="trim-start" type="range" min={0} max={length} step={1 / FPS} value={shot.inSec}
+            onChange={(e) => trim("start", Number(e.target.value))} onPointerUp={() => void player?.seek(startSec)} />
+          <button type="button" aria-label="Start a tenth of a second later" onClick={() => trim("start", Math.min(shot.outSec, shot.inSec + NUDGE))}>+0.1 s</button>
+        </div>
         <label htmlFor="trim-finish">Finish: {formatLength(shot.outSec)}</label>
-        <input id="trim-finish" type="range" min={0} max={length} step={1 / FPS} value={shot.outSec}
-          onChange={(e) => trim("finish", Number(e.target.value))} onPointerUp={() => void player?.seek(startSec)} />
+        <div className="nudge-row">
+          <button type="button" aria-label="Finish a tenth of a second earlier" onClick={() => trim("finish", Math.max(shot.inSec, shot.outSec - NUDGE))}>−0.1 s</button>
+          <input id="trim-finish" type="range" min={0} max={length} step={1 / FPS} value={shot.outSec}
+            onChange={(e) => trim("finish", Number(e.target.value))} onPointerUp={() => void player?.seek(startSec)} />
+          <button type="button" aria-label="Finish a tenth of a second later" onClick={() => trim("finish", Math.min(length, shot.outSec + NUDGE))}>+0.1 s</button>
+        </div>
         <p className="note">This part plays for {formatLength(shotSeconds(shot))}.</p>
       </div>
       <div className="field">

@@ -168,8 +168,11 @@ button, .button {
   transition: background var(--quick);
 }
 
-button:hover:not(:disabled), .button:hover {
-  background: var(--brand-tint);
+/* Only where there's a mouse: on touch screens a tapped button would stay tinted. */
+@media (hover: hover) {
+  button:hover:not(:disabled), .button:hover {
+    background: var(--brand-tint);
+  }
 }
 
 button.main, .button.main {
@@ -178,8 +181,11 @@ button.main, .button.main {
   font-size: var(--text-large);
 }
 
-button.main:hover:not(:disabled), .button.main:hover {
-  background: var(--brand-dark);
+/* Only where there's a mouse: on touch screens a tapped button would stay tinted. */
+@media (hover: hover) {
+  button.main:hover:not(:disabled), .button.main:hover {
+    background: var(--brand-dark);
+  }
 }
 
 button.big, .button.big {
@@ -198,8 +204,11 @@ button.danger, .button.danger {
   color: var(--problem);
 }
 
-button.danger:hover:not(:disabled) {
-  background: var(--problem-tint);
+/* Only where there's a mouse: on touch screens a tapped button would stay tinted. */
+@media (hover: hover) {
+  button.danger:hover:not(:disabled) {
+    background: var(--problem-tint);
+  }
 }
 
 button:disabled {
@@ -214,8 +223,11 @@ button[aria-pressed="true"] {
   color: var(--ink);
 }
 
-button[aria-pressed="true"]:hover:not(:disabled) {
-  background: var(--chosen);
+/* Only where there's a mouse: on touch screens a tapped button would stay tinted. */
+@media (hover: hover) {
+  button[aria-pressed="true"]:hover:not(:disabled) {
+    background: var(--chosen);
+  }
 }
 
 :focus-visible {
@@ -558,8 +570,11 @@ dialog::backdrop {
   color: var(--on-brand);
 }
 
-.topbar button:hover:not(:disabled) {
-  background: var(--brand-dark);
+/* Only where there's a mouse: on touch screens a tapped button would stay tinted. */
+@media (hover: hover) {
+  .topbar button:hover:not(:disabled) {
+    background: var(--brand-dark);
+  }
 }
 
 .topbar .message {
@@ -1041,4 +1056,53 @@ button.starter {
 
 @keyframes crew-in {
   from { opacity: 0; transform: scale(0.8); }
+}
+
+/* Touch (backlog B11) */
+button, .button, summary, label {
+  touch-action: manipulation;
+}
+
+.nudge-row {
+  display: flex;
+  gap: var(--s2);
+  align-items: center;
+}
+
+.nudge-row input[type="range"] {
+  flex: 1;
+  min-width: 0;
+}
+
+.nudge-row button {
+  padding: 0 var(--s2);
+  font-size: var(--text-small);
+}
+
+/* Thicker slider thumbs, for fingers. */
+input[type="range"] {
+  height: var(--target);
+}
+
+.shot {
+  /* The page scrolls up and down from a part; sideways, useReorder scrolls the row itself. */
+  touch-action: pan-y;
+  -webkit-touch-callout: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.shot.lifted {
+  transform: translateY(-6px) scale(1.04);
+  box-shadow: 0 6px 16px var(--scrim);
+  border-color: var(--brand);
+  opacity: 0.85;
+}
+
+.film-row.reordering {
+  cursor: grabbing;
+}
+
+.shot.drop-after {
+  border-right: 6px solid var(--focus);
 }
