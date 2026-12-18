@@ -10,6 +10,8 @@ import { clipFile, clipRecord, soundBlob } from "./media.ts";
 import { Message } from "./ui/Message.tsx";
 import { Progress } from "./ui/Progress.tsx";
 import { Instruction } from "./ui/Say.tsx";
+import { level, useSupport } from "./support.ts";
+import { MissingList } from "./ui/MissingList.tsx";
 
 const SHAPE_NAMES: Record<FilmShape, string> = {
   "16:9": "Wide (like TV)",
@@ -24,6 +26,7 @@ const SAFE_NAME = /[^\p{L}\p{N} _-]+/gu;
 
 export function PremiereStep({ project, edit, player, visible }: StepProps & { visible: boolean }) {
   const [making, setMaking] = useState<Making>({ phase: "idle" });
+  const support = useSupport();
   const handle = useRef<ExportHandle | null>(null);
   const video = useRef<HTMLVideoElement>(null);
   const plan = timeline(project.film);
@@ -105,7 +108,12 @@ export function PremiereStep({ project, edit, player, visible }: StepProps & { v
           {making.phase === "making" ? (
             <Progress testId="making" text={`${making.stage}… ${Math.round(making.fraction * 100)}%`} fraction={making.fraction}
               onStop={() => handle.current?.cancel()} note="You can keep this page open and wait. Closing it stops the film." />
-          ) : making.phase === "done" ? null : (
+          ) : making.phase === "done" ? null : support && level(support) === "no-movie" ? (
+            <>
+              <Message kind="problem" live={false}>This browser can't save films yet. Try Chrome or Edge on a laptop. You can still make and change your film here.</Message>
+              <MissingList support={support} />
+            </>
+          ) : (
             <div className="actions"><button type="button" className="main big" onClick={make}>🎬 Make My Movie</button></div>
           )}
           {making.phase === "error" ? <Message kind="problem">{making.message}</Message> : null}

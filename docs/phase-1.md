@@ -154,3 +154,26 @@ Words and icons are listed in `src/app/ui/words.md`. Buttons stay plain `<button
 - Preview and film pictures, checked by eye at 4 points, are upright.
 
 **Not tried yet:** iPhone clips (HEVC, "Most Compatible" H.264, and slow motion). They need Keith to put some in `private-clips/phones/`, filmed without children. `app-private.spec.ts` picks them up from there.
+
+## Which browsers work (backlog B8, 2026-12-18)
+
+The editor checks what the browser can do when it opens (`src/app/support.ts`). It never checks a browser's name. There are three outcomes:
+- **Everything works.**
+- **Everything but Make My Movie:** there's no video encoder, or the browser can't write files from a worker. Premiere then says "This browser can't save films yet".
+- **A friendly "use Chrome or Edge" screen:** there's no video decoder, no WebGL 2, no OffscreenCanvas, or no browser file storage.
+
+In every case, **For grown-ups** lists what's missing. `<html data-support="…">` shows the result.
+
+| | Open | Bring in clips | Preview | AI stills and speech | Make My Movie | How we know |
+|---|---|---|---|---|---|---|
+| Chrome 160 (Windows) | ✓ | ✓ camera folder and laptop | ✓ | ✓ | ✓ | `browsers.spec.ts` (chromium) and all the `app-*` tests |
+| Edge (Windows) | ✓ | ✓ | ✓ | ✓ | ✓ | Same engine as Chrome. Voices checked (B1); the full journey not run in Edge itself |
+| Firefox 162 (Windows) | ✓ | ✓ from this laptop. No camera folder: "Use From this laptop" | ✓ | not tried | ✓ made a 12 s film | `browsers.spec.ts` (firefox) |
+| Playwright WebKit (Windows) | "Use Chrome or Edge" screen | — | — | — | — | `browsers.spec.ts` (webkit). Missing: WebCodecs, WebGL 2, OffscreenCanvas. This build isn't the same as Safari |
+| Safari (macOS) | ? | ? | ? | ? | ? | Not tried: needs a Mac |
+| iPad Safari | ? | ? | ? | ? | ? | Not tried: needs an iPad (B11) |
+| Chromebook | ? | ? | ? | ? | ? | Not tried: needs a Chromebook. Same engine as Chrome, but less memory (B9) |
+
+**Found and fixed while doing this:** in Firefox, **Make a new film** did nothing. It waited for the "keep storage?" question to be answered before opening the film, and Firefox asks the grown-up first. Copying clips waited on the same question. Neither waits now.
+
+CI runs `browsers.spec.ts` in Chromium, Firefox and WebKit on Linux. What each engine could do there is in the test report's annotations. On Linux they may differ from Windows.

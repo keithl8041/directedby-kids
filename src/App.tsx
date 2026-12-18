@@ -4,6 +4,8 @@ import { AiSetup } from "./app/AiSetup.tsx";
 import { Editor } from "./app/Editor.tsx";
 import { FilmsList } from "./app/FilmsList.tsx";
 import { Message } from "./app/ui/Message.tsx";
+import { level, missing, useSupport, type Support } from "./app/support.ts";
+import { MissingList } from "./app/ui/MissingList.tsx";
 
 /** "#/film/<id>" opens a film; anything else shows the list. Reloading keeps you where you were. */
 function filmFromHash(): string | null {
@@ -49,6 +51,7 @@ function usePhone(): boolean {
 
 function EditorApp() {
   const phone = usePhone();
+  const support = useSupport();
   const [hash, setHash] = useState(location.hash);
   useEffect(() => {
     const onHash = () => setHash(location.hash);
@@ -59,17 +62,15 @@ function EditorApp() {
     location.hash = to;
   };
   if (phone) return <PhoneScreen />;
-  if (!supported()) return <Unsupported />;
+  if (!support) return null;
+  // For tests and for grown-ups looking at the page: what this browser can do.
+  document.documentElement.dataset.support = `${level(support)} ${missing(support).join(" ")}`.trim();
+  if (level(support) === "none") return <Unsupported support={support} />;
   if (hash === "#/ai") return <AiSetup onClose={() => go("")} />;
   const filmId = filmFromHash();
   return filmId
     ? <Editor key={filmId} filmId={filmId} onClose={() => go("")} onAiSetup={() => go("#/ai")} />
     : <FilmsList onOpen={(id) => go(`#/film/${id}`)} onAiSetup={() => go("#/ai")} />;
-}
-
-/** Checks for what the editor needs, not for a browser name (SPEC 7). */
-function supported(): boolean {
-  return typeof VideoEncoder !== "undefined" && typeof OffscreenCanvas !== "undefined" && !!navigator.storage?.getDirectory;
 }
 
 function PhoneScreen() {
@@ -88,11 +89,12 @@ function PhoneScreen() {
   );
 }
 
-function Unsupported() {
+function Unsupported({ support }: { support: Support }) {
   return (
-    <main className="films">
+    <main className="films" data-testid="unsupported">
       <h1 className="brand">Directed by Kids</h1>
-      <Message kind="problem" live={false}>This browser can't make films yet. Please use Chrome or Edge on a laptop or desktop computer.</Message>
+      <Message kind="problem" live={false}>Directed by Kids needs Chrome or Edge on a laptop for now. This browser can't make films yet.</Message>
+      <MissingList support={support} />
     </main>
   );
 }

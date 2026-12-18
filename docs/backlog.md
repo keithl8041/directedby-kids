@@ -20,7 +20,7 @@ The rules in `CLAUDE.md` apply to every item. The ones that come up most here:
 | B5 | Storyboard of the AI's cut | Guiding | M | Ready |
 | B6 | Crew roles and a real premiere | Guiding | M | Ready |
 | B7 | Phone clips: HEVC, portrait, variable frame rate | Compatibility | M | **Done** 2026-12-18 (iPhone clips still to try) |
-| B8 | Browser coverage and a support check | Compatibility | M | Ready |
+| B8 | Browser coverage and a support check | Compatibility | M | **Done** 2026-12-18 (Safari, iPad, Chromebook untried) |
 | B9 | Low-power mode | Compatibility | S–M | Ready |
 | B10 | Save fallback, and working offline | Compatibility | M | Ready |
 | B11 | Touch and iPad | Compatibility | L | Ready (needs an iPad to try on) |
@@ -509,6 +509,33 @@ Details are in `docs/phase-1.md`.
 - The WebKit and Firefox projects run in CI.
 - The table is filled in.
 - Each fallback screen has been seen by eye.
+
+### Done (2026-12-18)
+
+The support table is in `docs/phase-1.md`.
+
+**What it is.**
+- `src/app/support.ts` checks for features and decides one of three outcomes:
+  - **full:** everything works.
+  - **no-movie:** the editor works, and Premiere explains that films can't be saved here.
+  - **none:** a friendly "use Chrome or Edge" screen.
+- Both of the last two list what's missing under **For grown-ups**.
+- A small worker checks for writing files from a worker.
+- The Chromium, Firefox and WebKit Playwright projects run one journey that adapts to the outcome: open, bring in a clip, preview, then Make My Movie.
+- CI installs all three browsers.
+
+**Found and fixed:** in Firefox, Make a new film and Copy both waited for the "keep storage?" question to be answered. They don't wait now.
+
+**Verified:**
+- Unit tests for the three outcomes.
+- Browser tests that hide `VideoDecoder` (shows the friendly screen) and `VideoEncoder` (the editor works and Premiere explains).
+- Chrome 160 and Firefox 162 made a film.
+- Playwright WebKit on Windows got the friendly screen.
+
+**Not verified:**
+- **Real Safari, iPad and Chromebook.** These need the devices.
+- **Edge,** apart from its voices.
+- **AI stills and speech in Firefox.**
 
 **iPad.** Keith confirmed on 2026-12-18 that iPad and touch are wanted. That work is B11.
 

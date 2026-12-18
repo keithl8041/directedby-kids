@@ -143,7 +143,8 @@ export class Importer {
   async copy(): Promise<void> {
     const queue = this.selected();
     if (!queue.length || !this.hasRoom()) return;
-    await navigator.storage.persist?.().catch(() => false);
+    // Ask to keep the clips, but don't wait: some browsers (Firefox) wait for the grown-up to answer.
+    void navigator.storage.persist?.().catch(() => false);
     this.abort = new AbortController();
     const signal = this.abort.signal;
     this.state.phase = "copying";

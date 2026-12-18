@@ -38,6 +38,23 @@ export default defineConfig({
       },
     },
     {
+      // The same short journey in each browser engine (backlog B8, tests/e2e/browsers.spec.ts).
+      name: "chromium",
+      testMatch: "browsers.spec.ts",
+      use: { ...devices["Desktop Chrome"], ...launch(), baseURL: process.env.APP_URL ?? `http://localhost:${labPort}` },
+    },
+    {
+      name: "firefox",
+      testMatch: "browsers.spec.ts",
+      use: { ...devices["Desktop Firefox"], baseURL: process.env.APP_URL ?? `http://localhost:${labPort}` },
+    },
+    {
+      // Playwright's WebKit, which is close to Safari but not the same (on Windows it has no WebCodecs).
+      name: "webkit",
+      testMatch: "browsers.spec.ts",
+      use: { ...devices["Desktop Safari"], baseURL: process.env.APP_URL ?? `http://localhost:${labPort}` },
+    },
+    {
       // Phase 0 lab pages exist only on the dev server.
       name: "lab",
       testMatch: "lab-*.spec.ts",

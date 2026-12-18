@@ -25,7 +25,8 @@ export function FilmsList({ onOpen, onAiSetup }: { onOpen: (id: string) => void;
   const create = async () => {
     const p = newProject(`Film ${(films?.length ?? 0) + 1}`);
     await projects.save(p);
-    setKept(await askToKeepStorage());
+    // Some browsers (Firefox) ask the grown-up first, and wait for an answer: don't wait with them.
+    void askToKeepStorage().then(setKept, () => setKept(false));
     onOpen(p.id);
   };
 
