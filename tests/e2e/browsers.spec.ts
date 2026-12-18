@@ -31,7 +31,16 @@ test("open, bring in a clip, watch it, and make the film, as far as this browser
 
   await page.getByRole("button", { name: /Make a new film/ }).click();
   await page.getByTestId("files").setInputFiles([clip]);
-  await page.getByRole("button", { name: "Copy 1 clip" }).click();
+  // If this browser can't play the clip, it says so on the clip rather than offering to copy it.
+  const copy = page.getByRole("button", { name: "Copy 1 clip" });
+  const cantPlay = page.locator(".clip-card.problem");
+  await expect(copy.or(cantPlay)).toBeVisible({ timeout: 60_000 });
+  if (await cantPlay.isVisible()) {
+    test.info().annotations.push({ type: "clip", description: (await cantPlay.innerText()).replace(/\s+/g, " ") });
+    expect(errors).toEqual([]);
+    return;
+  }
+  await copy.click();
   await expect(page.getByText(/All copied/)).toBeVisible({ timeout: 60_000 });
 
   // The preview plays: the clock moves.

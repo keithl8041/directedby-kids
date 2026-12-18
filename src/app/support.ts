@@ -4,7 +4,7 @@
 import { useEffect, useState } from "react";
 
 export type Feature =
-  | "videoDecoder" | "videoEncoder" | "videoEncode" | "audioEncode" | "webgl2" | "offscreenCanvas"
+  | "videoDecoder" | "videoDecode" | "videoEncoder" | "videoEncode" | "audioEncode" | "webgl2" | "offscreenCanvas"
   | "storage" | "syncFiles" | "isolated" | "cameraFolder";
 
 export type Support = Record<Feature, boolean>;
@@ -14,6 +14,7 @@ export type Level = "full" | "no-movie" | "none";
 /** What each feature is for, in words for grown-ups. */
 export const FEATURE_WORDS: Record<Feature, string> = {
   videoDecoder: "Reading video (WebCodecs VideoDecoder)",
+  videoDecode: "Reading H.264 video, which cameras and phones make",
   videoEncoder: "Making video (WebCodecs VideoEncoder)",
   videoEncode: "Making H.264 or VP9 video at film size",
   audioEncode: "Making AAC or Opus sound",
@@ -26,7 +27,7 @@ export const FEATURE_WORDS: Record<Feature, string> = {
 };
 
 /** Without these, the editor can't work at all. */
-const NEEDED: Feature[] = ["videoDecoder", "webgl2", "offscreenCanvas", "storage"];
+const NEEDED: Feature[] = ["videoDecoder", "videoDecode", "webgl2", "offscreenCanvas", "storage"];
 /** Without these, everything works except Make My Movie. */
 const FOR_MOVIE: Feature[] = ["videoEncoder", "videoEncode", "syncFiles"];
 
@@ -38,6 +39,13 @@ export function level(s: Support): Level {
 
 export function missing(s: Support): Feature[] {
   return (Object.keys(FEATURE_WORDS) as Feature[]).filter((f) => !s[f]);
+}
+
+/** Cameras and phones record H.264, so without it there's nothing to edit. */
+async function decodesH264(): Promise<boolean> {
+  if (typeof VideoDecoder === "undefined") return false;
+  const r = await VideoDecoder.isConfigSupported({ codec: "avc1.640028", codedWidth: 1920, codedHeight: 1080 }).catch(() => null);
+  return !!r?.supported;
 }
 
 async function encodes(): Promise<boolean> {
@@ -90,9 +98,10 @@ let checked: Promise<Support> | null = null;
 
 export function checkSupport(): Promise<Support> {
   checked ??= (async () => {
-    const [videoEncode, audioEncode, sync] = await Promise.all([encodes(), encodesAudio(), syncFiles()]);
+    const [videoDecode, videoEncode, audioEncode, sync] = await Promise.all([decodesH264(), encodes(), encodesAudio(), syncFiles()]);
     return {
       videoDecoder: typeof VideoDecoder !== "undefined",
+      videoDecode,
       videoEncoder: typeof VideoEncoder !== "undefined",
       videoEncode,
       audioEncode,

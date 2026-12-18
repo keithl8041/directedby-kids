@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { level, missing, type Support } from "../../src/app/support.ts";
 
 const all: Support = {
-  videoDecoder: true, videoEncoder: true, videoEncode: true, audioEncode: true, webgl2: true,
+  videoDecoder: true, videoDecode: true, videoEncoder: true, videoEncode: true, audioEncode: true, webgl2: true,
   offscreenCanvas: true, storage: true, syncFiles: true, isolated: true, cameraFolder: true,
 };
 
@@ -23,7 +23,7 @@ describe("support level", () => {
     expect(level({ ...all, [f]: false })).toBe("no-movie");
   });
 
-  it.each(["videoDecoder", "webgl2", "offscreenCanvas", "storage"] as const)("can't edit at all without %s", (f) => {
+  it.each(["videoDecoder", "videoDecode", "webgl2", "offscreenCanvas", "storage"] as const)("can't edit at all without %s", (f) => {
     expect(level({ ...all, [f]: false })).toBe("none");
     expect(level({ ...all, [f]: false, videoEncoder: false })).toBe("none");
   });
