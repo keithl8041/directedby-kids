@@ -90,7 +90,7 @@ async function checkFilm(path: string, r: Result) {
 
 test.skip(spawnSync("ffmpeg", ["-version"]).status !== 0, "needs ffmpeg");
 
-test("exports all four shapes in sync, with the filter on one clip", async ({ page }, info) => {
+test("exports all four shapes in sync, with the filter on one clip", { tag: "@full" }, async ({ page }, info) => {
   test.setTimeout(15 * 60_000);
   await importFakeCard(page);
   await page.goto("/lab/export.html");
@@ -117,7 +117,7 @@ test("exports all four shapes in sync, with the filter on one clip", async ({ pa
 });
 
 // Opt in with LONG_EXPORT=1: about 5 minutes of 1080p video.
-test("a 5-minute film exports without running out of memory", async ({ page }, info) => {
+test("a 5-minute film exports without running out of memory", { tag: "@full" }, async ({ page }, info) => {
   test.skip(!process.env.LONG_EXPORT, "set LONG_EXPORT=1 to run");
   test.setTimeout(60 * 60_000);
   await importFakeCard(page);
@@ -174,7 +174,7 @@ test("a 5-minute film exports without running out of memory", async ({ page }, i
   console.log(summary);
 });
 
-test("says plainly when there isn't room, and clears old films", async ({ page }) => {
+test("says plainly when there isn't room, and clears old films", { tag: "@full" }, async ({ page }) => {
   test.setTimeout(8 * 60_000);
   await importFakeCard(page);
   await page.goto("/lab/export.html");

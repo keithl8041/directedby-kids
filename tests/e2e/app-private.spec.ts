@@ -10,7 +10,7 @@ import { repoRoot } from "../fake-card.ts";
 const folder = [join(repoRoot, "private-clips", "phones"), join(repoRoot, "private-clips")].find((d) => existsSync(d) && readdirSync(d).some((f) => /\.(mp4|mov)$/i.test(f)));
 const files = folder ? readdirSync(folder).filter((f) => /\.(mp4|mov)$/i.test(f)).sort().map((f) => join(folder, f)) : [];
 
-test("real phone clips import, preview and make a film of the right length", async ({ page }) => {
+test("real phone clips import, preview and make a film of the right length", { tag: "@full" }, async ({ page }) => {
   test.skip(!files.length, "no clips in private-clips/");
   test.setTimeout(10 * 60_000);
   const errors: string[] = [];

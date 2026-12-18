@@ -13,7 +13,7 @@ function loudness(path: string): number[] {
   return [...out.matchAll(/RMS_level=(-?[\d.]+|-inf)/g)].map((m) => (m[1] === "-inf" ? -91 : Number(m[1])));
 }
 
-test("library sounds and voiceover play at the right times in the finished film", async ({ page }, info) => {
+test("library sounds and voiceover play at the right times in the finished film", { tag: "@full" }, async ({ page }, info) => {
   test.setTimeout(5 * 60_000);
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));

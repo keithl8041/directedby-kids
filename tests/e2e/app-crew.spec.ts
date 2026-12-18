@@ -21,7 +21,7 @@ async function filmWithCrew(page: Page) {
   await page.getByLabel("Who did it").fill("Grandma");
 }
 
-test("the film crew goes on the end card, which stays up longer to read", async ({ page }) => {
+test("the film crew goes on the end card, which stays up longer to read", { tag: "@full" }, async ({ page }) => {
   test.setTimeout(3 * 60_000);
   await filmWithCrew(page);
   await page.getByRole("button", { name: "4. Premiere" }).click();
@@ -48,7 +48,7 @@ test("the film crew goes on the end card, which stays up longer to read", async 
   await expect(page.getByLabel("Who did it")).toHaveValue("Grandma");
 });
 
-test("the premiere: curtains and Now showing, the film, then clapping and Watch again", async ({ page }) => {
+test("the premiere: curtains and Now showing, the film, then clapping and Watch again", { tag: "@full" }, async ({ page }) => {
   test.setTimeout(3 * 60_000);
   const sounds: string[] = [];
   page.on("request", (r) => r.url().includes("/sounds/") && sounds.push(r.url()));

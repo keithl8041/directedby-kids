@@ -43,7 +43,7 @@ const filmLength = (page: Page) => page.getByTestId("film").evaluate(async (v: H
   return v.duration;
 });
 
-test("storage full: a short film is made in memory instead, and can be saved", async ({ page }) => {
+test("storage full: a short film is made in memory instead, and can be saved", { tag: "@full" }, async ({ page }) => {
   test.setTimeout(3 * 60_000);
   await setUp(page, { full: true });
   await page.getByRole("button", { name: "🎬 Make My Movie" }).click();
@@ -62,7 +62,7 @@ test("storage full: a short film is made in memory instead, and can be saved", a
   expect(kept).toBe(0);
 });
 
-test("storage full and too long for memory: the grown-up picks where to save it", async ({ page }) => {
+test("storage full and too long for memory: the grown-up picks where to save it", { tag: "@full" }, async ({ page }) => {
   test.setTimeout(3 * 60_000);
   await setUp(page, { full: true, memoryGb: 0.000_1, picker: true });
   await page.getByRole("button", { name: "🎬 Make My Movie" }).click();

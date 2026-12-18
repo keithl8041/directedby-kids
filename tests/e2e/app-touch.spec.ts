@@ -136,7 +136,7 @@ test("trim by a tenth of a second with buttons, for fingers that cover the slide
   await expect(page.getByText("This part plays for 7.7 s.")).toBeVisible();
 });
 
-test("on a tablet, the finished film goes to the share sheet (Photos or Files), not Downloads", async ({ page }) => {
+test("on a tablet, the finished film goes to the share sheet (Photos or Files), not Downloads", { tag: "@full" }, async ({ page }) => {
   test.setTimeout(3 * 60_000);
   await page.addInitScript(() => {
     const shared: string[] = [];

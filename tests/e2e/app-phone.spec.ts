@@ -61,7 +61,7 @@ async function newFilm(page: Page, files: string[]) {
 const TOP: [number, number] = [0.5, 0.04];
 const BOTTOM: [number, number] = [0.5, 0.96];
 
-test("portrait phone clips stay the right way up: thumbnail, preview and the finished film", async ({ page }) => {
+test("portrait phone clips stay the right way up: thumbnail, preview and the finished film", { tag: "@full" }, async ({ page }) => {
   test.setTimeout(4 * 60_000);
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
@@ -100,7 +100,7 @@ test("portrait phone clips stay the right way up: thumbnail, preview and the fin
   expect(errors).toEqual([]);
 });
 
-test("a variable frame rate clip and a clip with no sound make a film of the right length", async ({ page }) => {
+test("a variable frame rate clip and a clip with no sound make a film of the right length", { tag: "@full" }, async ({ page }) => {
   test.setTimeout(4 * 60_000);
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));

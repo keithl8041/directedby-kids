@@ -29,7 +29,7 @@ async function makeFilm(page: Page): Promise<{ width: number; height: number; pr
   return { ...size, preview };
 }
 
-test("a laptop with little memory makes 720p films and a smaller preview, and says why", async ({ page }) => {
+test("a laptop with little memory makes 720p films and a smaller preview, and says why", { tag: "@full" }, async ({ page }) => {
   test.setTimeout(3 * 60_000);
   await pretend(page, 2, 8);
   await page.goto("/");
@@ -38,7 +38,7 @@ test("a laptop with little memory makes 720p films and a smaller preview, and sa
   expect(made).toEqual({ width: 1280, height: 720, preview: 640 });
 });
 
-test("a grown-up can choose full size on the same laptop", async ({ page }) => {
+test("a grown-up can choose full size on the same laptop", { tag: "@full" }, async ({ page }) => {
   test.setTimeout(3 * 60_000);
   await pretend(page, 2, 8);
   await page.goto("/");
@@ -58,7 +58,7 @@ test("a grown-up can choose full size on the same laptop", async ({ page }) => {
   expect(made).toEqual({ width: 1920, height: 1080, preview: 960 });
 });
 
-test("a powerful laptop makes full-size films", async ({ page }) => {
+test("a powerful laptop makes full-size films", { tag: "@full" }, async ({ page }) => {
   test.setTimeout(3 * 60_000);
   await pretend(page, 16, 12);
   await page.goto("/");
@@ -66,7 +66,7 @@ test("a powerful laptop makes full-size films", async ({ page }) => {
   expect(await makeFilm(page)).toEqual({ width: 1920, height: 1080, preview: 960 });
 });
 
-test("when Make My Movie is slower than the film, smaller films are used next time", async ({ page }) => {
+test("when Make My Movie is slower than the film, smaller films are used next time", { tag: "@full" }, async ({ page }) => {
   test.setTimeout(4 * 60_000);
   await pretend(page, 16, 12);
   await page.goto("/");

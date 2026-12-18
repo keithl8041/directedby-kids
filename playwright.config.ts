@@ -8,6 +8,10 @@ const launch = () => (executablePath ? { launchOptions: { executablePath } } : {
 
 export default defineConfig({
   testDir: "tests/e2e",
+  // Tests tagged @full each make whole films, so they take minutes. Every push runs the quick
+  // set (which still makes one film, and one in each browser engine); FULL=1 runs them all,
+  // as the nightly CI does (.github/workflows/full.yml).
+  ...(process.env.FULL ? {} : { grepInvert: /@full/ }),
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? "github" : "list",

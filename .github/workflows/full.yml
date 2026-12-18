@@ -1,0 +1,47 @@
+name: Full tests
+
+# Everything, including the slow tests that each make whole films and the 5-minute export.
+# Nightly, and whenever someone starts it from the Actions tab.
+on:
+  schedule:
+    - cron: "0 2 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      # ffmpeg builds the fake CS-8 card. espeak-ng makes the synthetic speech clip (a test tool, never shipped).
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg fonts-dejavu-core espeak-ng
+      - run: bash scripts/make-speech-clip.sh
+      # The tiny speech model for the speech test. Pinned and hash-checked, so the cache key is the model list.
+      - uses: actions/cache@v4
+        with:
+          path: models/
+          key: speech-models-tiny-wasm-${{ hashFiles('src/speech/models.ts') }}
+      - run: node scripts/fetch-models.ts --model tiny --device wasm
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run licences
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium firefox webkit
+      - run: npm run test:e2e:full
+        env:
+          WRANGLER_SEND_METRICS: "false"
+          LONG_EXPORT: "1"
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report-full
+          path: playwright-report/
+          retention-days: 7
