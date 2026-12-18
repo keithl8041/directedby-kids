@@ -1,13 +1,14 @@
 // Words the directors see. Short sentences, plain verbs (CLAUDE.md).
 import type { Problem } from "./probe.ts";
 
-export const problemText: Record<Problem | "unsupported-format" | "cant-read", string> = {
+export const problemText: Record<Problem | "unsupported-format" | "cant-read" | "cant-check", string> = {
   empty: "This clip is empty. The camera may have stopped before it saved anything.",
   unreadable: "We can't open this clip. It may be broken.",
   "no-video": "There's no video in this file.",
   "cant-play": "This laptop can't play this kind of video.",
   "unsupported-format": "This is a kind of video we can't open yet.",
   "cant-read": "We couldn't read this clip. Is the camera still plugged in?",
+  "cant-check": "This browser couldn't check this clip. Try Chrome or Edge on a laptop.",
 };
 
 /**

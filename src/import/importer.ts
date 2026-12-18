@@ -84,15 +84,17 @@ export class Importer {
     this.state = { ...Importer.emptyState(), phase: "checking", origin, candidates, ignored: scan.ignored };
     this.emit();
 
-    const known = await library.fingerprints();
+    // Clips already in the library are found by their fingerprints. If the library can't be read,
+    // carry on without: a clip copied twice is better than a page stuck "looking".
+    const known = await library.fingerprints().catch(() => new Set<string>());
     const seen = new Map<string, Candidate>();
     for (const c of candidates) {
       if (c.status !== "checking") continue;
       try {
         c.inspection = await this.inspectFile(await c.source.getFile());
-      } catch {
+      } catch (e) {
         c.status = "problem";
-        c.message = problemText["cant-read"];
+        c.message = problemText[e instanceof Error && e.name === "CheckerBroken" ? "cant-check" : "cant-read"];
         this.emit();
         continue;
       }
