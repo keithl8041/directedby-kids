@@ -128,7 +128,7 @@ async function run(req: ExportRequest) {
             const vf = sample.toVideoFrame();
             renderer.render(vf, {
               sourceWidth: track.displayWidth, sourceHeight: track.displayHeight,
-              filterId: chosen?.id, strength: chosen?.strength, time: frame / FPS, overlay: caption,
+              filterId: chosen?.id, strength: chosen?.strength, time: frame / FPS, overlay: caption, rotation: sample.rotation,
             });
             vf.close();
             sample.close();

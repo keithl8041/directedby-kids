@@ -26,9 +26,14 @@ uniform float blur;     // 0 = sharp
 uniform float dim;
 uniform bool flipY;
 uniform bool keepAlpha;
+uniform int turn;       // quarter turns clockwise to show the stored picture upright (phones store portrait sideways)
 out vec4 color;
 void main() {
   vec2 t = flipY ? vec2(uv.x, 1.0 - uv.y) : uv;
+  // Where this point of the upright picture is in the stored one.
+  if (turn == 1) t = vec2(t.y, 1.0 - t.x);
+  else if (turn == 2) t = vec2(1.0 - t.x, 1.0 - t.y);
+  else if (turn == 3) t = vec2(1.0 - t.y, t.x);
   vec3 c = vec3(0.0);
   if (blur > 0.0) {
     float total = 0.0;
@@ -93,6 +98,13 @@ export type FrameOptions = {
   time: number;
   /** A caption to lay over the picture after the filter. Re-uploaded only when the key changes. */
   overlay?: { source: Source; key: string } | undefined;
+  /**
+   * Degrees clockwise to turn the frame to show it upright, from the clip's rotation flag.
+   * Phones store portrait video sideways. A <video> element turns it already, so the preview
+   * passes 0; frames decoded for export pass the clip's rotation. sourceWidth and sourceHeight
+   * are the upright size.
+   */
+  rotation?: 0 | 90 | 180 | 270 | undefined;
 };
 
 export class Renderer {
@@ -188,6 +200,7 @@ export class Renderer {
       gl.uniform1f(loc("dim"), 1);
       gl.uniform1i(loc("flipY"), 0);
       gl.uniform1i(loc("keepAlpha"), 0);
+      gl.uniform1i(loc("turn"), 0);
     });
   }
 
@@ -202,6 +215,7 @@ export class Renderer {
       gl.uniform1f(loc("dim"), 1);
       gl.uniform1i(loc("flipY"), 0);
       gl.uniform1i(loc("keepAlpha"), 1);
+      gl.uniform1i(loc("turn"), 0);
     });
     gl.disable(gl.BLEND);
   }
@@ -216,6 +230,7 @@ export class Renderer {
 
     const W = this.width;
     const H = this.height;
+    const turn = ((o.rotation ?? 0) / 90) | 0;
     const fg = containRect(o.sourceWidth, o.sourceHeight, W, H);
     const fills = fg.width >= W - 1 && fg.height >= H - 1;
 
@@ -230,6 +245,7 @@ export class Renderer {
         gl.uniform1f(loc("dim"), 1);
         gl.uniform1i(loc("flipY"), 0);
         gl.uniform1i(loc("keepAlpha"), 0);
+        gl.uniform1i(loc("turn"), turn);
       });
       this.draw(this.place, this.blurred, s.tex, { x: 0, y: 0, width: s.width, height: s.height }, s.width, s.height, (loc) => {
         gl.uniform2f(loc("texel"), 1 / s.width, 1 / s.height);
@@ -237,12 +253,14 @@ export class Renderer {
         gl.uniform1f(loc("dim"), 0.55);
         gl.uniform1i(loc("flipY"), 1);
         gl.uniform1i(loc("keepAlpha"), 0);
+        gl.uniform1i(loc("turn"), 0);
       });
       this.draw(this.place, this.composite, this.blurred.tex, { x: 0, y: 0, width: W, height: H }, W, H, (loc) => {
         gl.uniform1f(loc("blur"), 0);
         gl.uniform1f(loc("dim"), 1);
         gl.uniform1i(loc("flipY"), 1);
         gl.uniform1i(loc("keepAlpha"), 0);
+        gl.uniform1i(loc("turn"), 0);
       });
     }
     this.draw(this.place, this.composite, this.source, fg, W, H, (loc) => {
@@ -250,6 +268,7 @@ export class Renderer {
       gl.uniform1f(loc("dim"), 1);
       gl.uniform1i(loc("flipY"), 0);
       gl.uniform1i(loc("keepAlpha"), 0);
+      gl.uniform1i(loc("turn"), turn);
     });
 
     this.draw(this.filter, null, this.composite.tex, { x: 0, y: 0, width: W, height: H }, W, H, (loc) => {

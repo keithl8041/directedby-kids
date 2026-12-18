@@ -9,6 +9,7 @@ playwright-report/
 
 # Test footage: generated, or private. Never commit video of children.
 fake-cs8/
+fake-phone/
 fake-speech/
 models/
 private-clips/

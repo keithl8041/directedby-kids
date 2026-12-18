@@ -4,7 +4,7 @@ import { copyIntoStorage } from "./clipstore.ts";
 import { isBelievable, sortClips, type Ordering } from "./dates.ts";
 import type { Inspection } from "./inspect.ts";
 import { library, type ClipRecord } from "./library.ts";
-import { problemText, noteText } from "./messages.ts";
+import { problemText, problemMessage, noteText } from "./messages.ts";
 import { comparePaths, extensionOf, type ScanResult, type SourceFile } from "./scan.ts";
 
 export const OOPS_SECONDS = 1;
@@ -101,7 +101,7 @@ export class Importer {
       c.recordedAt = isBelievable(date) ? date : null;
       if (!ins.probe.ok) {
         c.status = "problem";
-        c.message = problemText[ins.probe.problem];
+        c.message = problemMessage(ins.probe.problem, ins.probe.detail);
       } else if (ins.fingerprint && known.has(ins.fingerprint)) {
         c.status = "already";
         c.message = noteText.already;

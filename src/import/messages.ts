@@ -10,6 +10,19 @@ export const problemText: Record<Problem | "unsupported-format" | "cant-read", s
   "cant-read": "We couldn't read this clip. Is the camera still plugged in?",
 };
 
+/**
+ * What to say about a clip that can't be used. Phone video in HEVC (iPhones record it by
+ * default) only plays where the laptop can decode it, so say how to avoid it next time.
+ */
+export function problemMessage(problem: Problem, detail?: string): string {
+  if (problem === "cant-play" && /^(hevc|hvc1|hev1)/i.test(detail ?? "")) return phoneFormatText;
+  return problemText[problem];
+}
+
+export const phoneFormatText =
+  "This clip is from a phone, in a kind of video this laptop can't play. Try it in Chrome or Edge. " +
+  "For next time, on an iPhone: Settings, Camera, Formats, Most Compatible.";
+
 export const noteText = {
   oops: "Oops? This clip is very short.",
   cutOff: "Only the start of this clip was saved.",

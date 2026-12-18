@@ -19,7 +19,7 @@ The rules in `CLAUDE.md` apply to every item. The ones that come up most here:
 | B4 | The crew at work (fun waiting) | Guiding | S | Ready |
 | B5 | Storyboard of the AI's cut | Guiding | M | Ready |
 | B6 | Crew roles and a real premiere | Guiding | M | Ready |
-| B7 | Phone clips: HEVC, portrait, variable frame rate | Compatibility | M | Ready (needs real phone clips) |
+| B7 | Phone clips: HEVC, portrait, variable frame rate | Compatibility | M | **Done** 2026-12-18 (iPhone clips still to try) |
 | B8 | Browser coverage and a support check | Compatibility | M | Ready |
 | B9 | Low-power mode | Compatibility | S–M | Ready |
 | B10 | Save fallback, and working offline | Compatibility | M | Ready |
@@ -386,6 +386,25 @@ The full before and after table is in `docs/phase-1.md`.
 - Each real phone clip has been tried: import, preview, AI stills and export. Results go in `docs/phase-1.md`.
 - CI covers rotated and VFR fakes.
 - An HEVC clip on a laptop without support gets the new message at import.
+
+### Done (2026-12-18)
+
+Details are in `docs/phase-1.md`.
+
+**Fixed:** portrait phone clips came out of Make My Movie sideways. The export now honours the rotation flag.
+
+**Verified:**
+- `tests/e2e/app-phone.spec.ts`, using fake clips that CI builds:
+  - Rotated portrait clips are upright in the thumbnail, the preview and the film, checked by pixel colour.
+  - A variable frame rate clip stays in sync with its sound.
+  - A clip with no sound exports.
+  - An HEVC clip gets the new phone message where it can't play.
+- Keith's 10 real Pixel clips import, preview and export upright, and the film is the right length (`app-private.spec.ts`, local only).
+- The audio cases (no sound, mono, 44.1 kHz and 48 kHz) are covered by the fakes.
+
+**Not verified:**
+- **Real iPhone clips** (HEVC, Most Compatible, slow motion). Blocked on Keith.
+- **HEVC on a laptop that can play it:** the browser test only took the "can't play" path.
 
 **Open questions.** Transcoding HEVC in the browser isn't possible without a decoder, and a WASM HEVC decoder brings licensing problems. So the plan is the message, not conversion.
 

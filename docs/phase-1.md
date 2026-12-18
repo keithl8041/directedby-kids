@@ -125,3 +125,32 @@ Screenshots before and after: `SCREENS=<label> npx playwright test --project=app
 | Phones | The editor squashed onto a phone | One screen: "Directed by Kids works best on a laptop", with a Copy link button |
 
 Words and icons are listed in `src/app/ui/words.md`. Buttons stay plain `<button>`s with a kind class (main, plain, quiet, danger, big), because a React wrapper added nothing; the rules for them are in `app.css` and `words.md`.
+
+## Phone clips (backlog B7, 2026-12-18)
+
+**What was wrong.** Phones store portrait video sideways, with a rotation flag. The preview uses a `<video>` element, which reads the flag, so it was fine there. The export decodes raw frames, and it ignored the flag, so portrait phone clips came out of Make My Movie sideways and squashed. The `app-phone` test showed it: in the finished film, the bottom of the first part was cyan where it should be blue.
+
+**Fixed.**
+- The renderer takes the frame's rotation (`FrameOptions.rotation`, from Mediabunny's `VideoSample.rotation`) and turns the picture as it samples it.
+- It's one renderer, so the preview path passes 0, because the `<video>` element has already turned it.
+- AI stills were already right: Mediabunny's `CanvasSink` applies the rotation.
+
+**HEVC.** iPhones record HEVC by default. Where the browser can't decode it, the importer now says: "This clip is from a phone, in a kind of video this laptop can't play. Try it in Chrome or Edge. For next time, on an iPhone: Settings, Camera, Formats, Most Compatible." That shows at import, not at export. Playwright's Chromium has no HEVC decoder, so the test sees the message. A Chrome with hardware HEVC imports the clip instead.
+
+**Fake phone clips** (`scripts/make-fake-phone.sh` → `fake-phone/`, built by the tests when missing). Each upright picture has a red bar at the top and a blue bar at the bottom.
+
+| Clip | What it tests | Result |
+|---|---|---|
+| portrait-a, portrait-b | 720×1280 stored as 1280×720, rotation +90 and −90 | Thumbnail tall. Preview and finished film red at the top, blue at the bottom |
+| vfr | 30 fps for 3 s, then 60 fps; mono 44.1 kHz | Right length. The sync square is on at 4.05 s and off at 4.5 s |
+| no-sound | No sound track | Mixes and exports |
+| hevc | HEVC (made only if ffmpeg has libx265) | The phone message, here |
+
+**Keith's real Pixel clips** (`private-clips/`, 10 clips; `tests/e2e/app-private.spec.ts`, local only):
+- All are H.264 1920×1080, with rotation +90 or −90.
+- Four are 120 fps, and two are variable rate (29.9 fps).
+- All 10 imported with no problems.
+- The film was 86.0 s; the screen said 1:25.
+- Preview and film pictures, checked by eye at 4 points, are upright.
+
+**Not tried yet:** iPhone clips (HEVC, "Most Compatible" H.264, and slow motion). They need Keith to put some in `private-clips/phones/`, filmed without children. `app-private.spec.ts` picks them up from there.

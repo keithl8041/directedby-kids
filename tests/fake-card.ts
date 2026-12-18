@@ -44,3 +44,13 @@ export function snapshot(dir: string): Record<string, string> {
 export function listFiles(dir: string): string[] {
   return Object.keys(snapshot(dir)).sort();
 }
+
+export const fakePhone = join(repoRoot, "fake-phone");
+
+/** Makes sure the pretend phone clips exist (scripts/make-fake-phone.sh, needs ffmpeg). */
+export function ensureFakePhone(): string {
+  if (!existsSync(fakePhone)) {
+    execFileSync(bash(), [join(repoRoot, "scripts/make-fake-phone.sh"), fakePhone], { stdio: "inherit" });
+  }
+  return fakePhone;
+}
