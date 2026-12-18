@@ -3,7 +3,7 @@ import { AI_FILTER_STRENGTH, applyPlan } from "../../src/ai/apply.ts";
 import { makeCatalog } from "../../src/ai/catalog.ts";
 import type { EditPlan } from "../../src/ai/editPlan.ts";
 import { isClipShot, isTitle, timeline } from "../../src/film/film.ts";
-import { addClips, addSound, newProject, setCredits } from "../../src/project/project.ts";
+import { addClips, addSound, backToAi, changedSinceAi, deleteShot, differsFromAi, duplicateShot, newProject, setClipSettings, setCredits } from "../../src/project/project.ts";
 
 const catalog = makeCatalog([
   { id: "c1", durationSec: 8, width: 1920, height: 1080, fps: 30 },
@@ -82,5 +82,44 @@ describe("applyPlan", () => {
   it("skips shots whose clip it can't find", () => {
     const { project: p } = applyPlan(project(), { ...plan, shots: [{ ...plan.shots[0]!, clipId: "c9" }] }, catalog, realId, { model: "m", costUsd: 0 });
     expect(p.film.shots.filter(isClipShot)).toEqual([]);
+  });
+});
+
+describe("going back to the AI's version (backlog B5)", () => {
+  const made = () => applyPlan(project(), plan, catalog, realId, { model: "m", costUsd: 0 }).project;
+
+  it("keeps the film as the AI made it, and nothing has changed at first", () => {
+    const p = made();
+    expect(p.ai?.film).toEqual(p.film);
+    expect(changedSinceAi(p).size).toBe(0);
+    expect(differsFromAi(p)).toBe(false);
+  });
+
+  it("marks parts the directors changed or added, and goes back to the AI's film", () => {
+    let p = made();
+    const searchId = p.film.shots[2]?.id ?? "";
+    p = setClipSettings(p, 2, { speed: 0.5 });
+    p = duplicateShot(p, 1);
+    const changed = changedSinceAi(p);
+    expect(changed.has(searchId)).toBe(true);
+    expect(changed.size).toBe(2); // the slowed part and the copy
+    expect(differsFromAi(p)).toBe(true);
+    const back = backToAi(p);
+    expect(back.film.shots).toEqual(p.ai?.film?.shots);
+    expect(differsFromAi(back)).toBe(false);
+  });
+
+  it("keeps the directors' names on the end card when going back", () => {
+    let p = made();
+    p = setCredits(p, { names: "Ada and Sam" });
+    expect(differsFromAi(p)).toBe(false); // names alone don't count as a change to the AI's film
+    p = deleteShot(p, 1);
+    expect(backToAi(p).film.credits?.names).toBe("Ada and Sam");
+  });
+
+  it("does nothing for films the AI didn't make", () => {
+    const p = project();
+    expect(backToAi(p)).toBe(p);
+    expect(differsFromAi(p)).toBe(false);
   });
 });

@@ -17,6 +17,8 @@ export type AiNotes = {
   /** Why each part was chosen, by shot id, with its place in the story. */
   parts: Record<string, { section: "beginning" | "middle" | "end"; reason: string }>;
   unused: { clipId: string; reason: string }[];
+  /** The film exactly as the AI helper made it, for going back to it (backlog B5). */
+  film?: Film | undefined;
   model: string;
   costUsd: number;
   madeAt: string;
@@ -291,4 +293,30 @@ export function readProject(value: unknown): Project | null {
   if (p.projectVersion !== PROJECT_VERSION || typeof p.id !== "string" || typeof p.name !== "string") return null;
   if (!Array.isArray(p.bin) || !p.film || !Array.isArray(p.film.shots)) return null;
   return p as Project;
+}
+
+/**
+ * Puts the film back exactly as the AI helper made it (backlog B5), as one undoable change.
+ * The directors' names on the end card stay as they are: those are theirs.
+ */
+export function backToAi(p: Project): Project {
+  const made = p.ai?.film;
+  if (!made) return p;
+  return { ...p, film: { ...made, ...(p.film.credits ? { credits: p.film.credits } : {}) } };
+}
+
+/** The parts the directors have changed or added since the AI helper made the film, by shot id. */
+export function changedSinceAi(p: Project): Set<string> {
+  const made = new Map((p.ai?.film?.shots ?? []).map((s) => [s.id, JSON.stringify(s)]));
+  const changed = new Set<string>();
+  if (!p.ai?.film) return changed;
+  for (const s of p.film.shots) if (s.id && made.get(s.id) !== JSON.stringify(s)) changed.add(s.id);
+  return changed;
+}
+
+/** Whether the film is different from the AI helper's version, apart from the end card's names. */
+export function differsFromAi(p: Project): boolean {
+  const made = p.ai?.film;
+  if (!made) return false;
+  return JSON.stringify(backToAi(p).film) !== JSON.stringify(p.film);
 }

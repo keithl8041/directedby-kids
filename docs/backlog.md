@@ -17,7 +17,7 @@ The rules in `CLAUDE.md` apply to every item. The ones that come up most here:
 | B2 | Story starters | Guiding | S | **Done** 2026-12-18 (wording waits for Keith) |
 | B3 | Try it with our clips | Guiding | M | **On hold: needs the sample clips** |
 | B4 | The crew at work (fun waiting) | Guiding | S | **Done** 2026-12-18 |
-| B5 | Storyboard of the AI's cut | Guiding | M | Ready |
+| B5 | Storyboard of the AI's cut | Guiding | M | **Done** 2026-12-18 |
 | B6 | Crew roles and a real premiere | Guiding | M | Ready |
 | B7 | Phone clips: HEVC, portrait, variable frame rate | Compatibility | M | **Done** 2026-12-18 (iPhone clips still to try) |
 | B8 | Browser coverage and a support check | Compatibility | M | **Done** 2026-12-18 (Safari, iPad, Chromebook untried) |
@@ -381,6 +381,37 @@ The full before and after table is in `docs/phase-1.md`.
 - Browser test: change a part, go back, the change is gone, Undo brings it back.
 - Tapping a card seeks the preview.
 - Films made before this change (no `ai.film`) hide the button.
+
+### Done (2026-12-18)
+
+**What it is** (`src/app/Storyboard.tsx`):
+- The AI's film as picture cards in film order, grouped under Beginning, Middle and End.
+- Each card shows its length and the AI's reason in a speech bubble. Titles show as word cards.
+- The clips it left out show faded, with why.
+- Parts the directors have changed or added are marked ✏.
+- It's shown on "Here's your film!", where tapping a card plays the film from there, and at the top of Change it, where tapping picks that part in Cut and order.
+- **↺ Go back to the AI's version** appears once something has changed.
+  - It restores the AI's film as one undoable step and keeps the directors' names on the end card.
+  - The AI's film is kept in `project.ai.film` when it's made.
+  - The old AI notes list (`AiNotesView`) is gone.
+
+**Verified:**
+- Unit tests:
+  - The AI's film is kept.
+  - Changed and added parts are marked.
+  - Going back restores the AI's parts but keeps the names.
+  - Names alone don't count as a change.
+  - Films the AI didn't make are left alone.
+- The AI browser test:
+  - The storyboard shows reasons under the right sections and the left-out clip.
+  - Slowing a part marks ✏ on it.
+  - Going back clears the mark, and Undo brings it back.
+  - Tapping a card picks the part.
+- Screenshots at 1366 px, checked by eye.
+
+**Not verified, or left for later:**
+- **Films made before this change** have no `ai.film`, so they have no go-back button. They still read fine, with no version bump.
+- **The overlap on Change it:** the storyboard and the Cut and order row show the same parts twice. Worth merging later, perhaps so the storyboard is the row once the AI has made the film.
 
 **Open questions.** Bump `projectVersion` for `ai.film`? It's optional, so old projects still read fine. Probably no bump needed.
 

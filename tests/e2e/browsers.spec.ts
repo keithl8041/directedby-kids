@@ -18,7 +18,10 @@ async function supportOf(page: Page): Promise<{ level: string; missing: string[]
 test("open, bring in a clip, watch it, and make the film, as far as this browser can", async ({ page, browserName }) => {
   test.setTimeout(4 * 60_000);
   const errors: string[] = [];
+  const consoleLines: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
+  page.on("console", (m) => consoleLines.push(`${m.type()}: ${m.text()}`));
+  page.on("worker", (w) => w.on("console", (m) => consoleLines.push(`worker ${m.type()}: ${m.text()}`)));
   await page.goto("/");
   const { level } = await supportOf(page);
 
@@ -34,7 +37,13 @@ test("open, bring in a clip, watch it, and make the film, as far as this browser
   // If this browser can't play the clip, it says so on the clip rather than offering to copy it.
   const copy = page.getByRole("button", { name: "Copy 1 clip" });
   const cantPlay = page.locator(".clip-card.problem");
-  await expect(copy.or(cantPlay)).toBeVisible({ timeout: 60_000 });
+  await expect(copy.or(cantPlay)).toBeVisible({ timeout: 60_000 }).catch(async (e: unknown) => {
+    // Say what the page was doing, for engines we can only run in CI.
+    const shown = await page.getByTestId("import").innerText().catch(() => "(no import area)");
+    console.log(`[${browserName}] stuck bringing in the clip. Page: ${shown.replace(/\s+/g, " ").slice(0, 400)}`);
+    console.log(`[${browserName}] console:\n${consoleLines.join("\n")}\nerrors: ${errors.join("; ")}`);
+    throw e;
+  });
   if (await cantPlay.isVisible()) {
     test.info().annotations.push({ type: "clip", description: (await cantPlay.innerText()).replace(/\s+/g, " ") });
     expect(errors).toEqual([]);

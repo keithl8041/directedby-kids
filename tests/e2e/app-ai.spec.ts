@@ -86,8 +86,11 @@ test("the AI helper makes the film from clips and a story; the directors keep it
   await page.getByRole("button", { name: "✨ Make my film" }).click();
   await expect(page.getByTestId("ai-film")).toBeVisible({ timeout: 120_000 });
   await expect(page.getByTestId("ai-summary")).toHaveText(plan.storySummary);
-  await expect(page.getByText("Beginning: Shows the tall card first")).toBeVisible();
-  await expect(page.getByText("Clips it left out (1)")).toBeVisible();
+  // The storyboard: parts under Beginning and End, each with the AI's reason; the left-out clip faded.
+  const board = page.getByTestId("storyboard");
+  await expect(board.getByRole("region", { name: "Beginning" })).toContainText("Shows the tall card first");
+  await expect(board.getByRole("region", { name: "End" })).toContainText("A happy ending");
+  await expect(board.getByTestId("board-left-out")).toContainText("The square one repeats the others");
 
   // Nothing has changed yet: the directors decide.
   await page.getByRole("button", { name: "✅ Use this film" }).click();
@@ -109,6 +112,18 @@ test("the AI helper makes the film from clips and a story; the directors keep it
   await expect(page.getByText("AI helper: A happy ending")).toBeVisible();
   await page.getByRole("button", { name: "🐢 Slow motion" }).click();
   await expect(page.getByText("This part plays for 8.0 s.")).toBeVisible();
+  // The storyboard marks it as changed, and the AI's version is one tap away (and one Undo back).
+  const changedCard = page.getByTestId("board-card").filter({ hasText: "✏" });
+  await expect(changedCard).toHaveCount(1);
+  await expect(changedCard).toContainText("A happy ending");
+  await page.getByRole("button", { name: "↺ Go back to the AI's version" }).click();
+  await expect(page.getByTestId("board-card").filter({ hasText: "✏" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "↺ Go back to the AI's version" })).toHaveCount(0);
+  await page.getByRole("button", { name: "↶ Undo" }).click();
+  await expect(changedCard).toHaveCount(1);
+  // Tapping a card picks that part.
+  await page.getByTestId("board-card").nth(1).click();
+  await expect(row.nth(1)).toHaveAttribute("aria-pressed", "true");
 
   // The film: 3 s title + 3 s + 8 s + 4 s credits.
   await page.getByRole("button", { name: "4. Premiere" }).click();

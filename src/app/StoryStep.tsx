@@ -9,7 +9,7 @@ import { formatBytes } from "../import/messages.ts";
 import { MAX_STORY, setStory } from "../project/project.ts";
 import type { StepProps } from "./Editor.tsx";
 import { clipRecord } from "./media.ts";
-import { AiNotesView } from "./AiNotesView.tsx";
+import { Storyboard } from "./Storyboard.tsx";
 import { Message } from "./ui/Message.tsx";
 import { CrewAtWork, type Crew } from "./CrewAtWork.tsx";
 import { Instruction } from "./ui/Say.tsx";
@@ -123,8 +123,10 @@ export function StoryStep(props: StepProps) {
       <section className="panel" aria-labelledby="ai-film-title" data-testid="ai-film">
         <Instruction>
           <h2 id="ai-film-title">🎬 Here's your film!</h2>
-          <AiNotesView notes={pending.notes} bin={project.bin} />
+          <p className="status" data-testid="ai-summary">{pending.notes.storySummary}</p>
         </Instruction>
+        <Storyboard project={pending.project} notes={pending.notes} clipsVersion={props.clipsVersion}
+          onPick={(_, at) => void player?.seek(at).then(() => player?.play())} />
         <div className="actions">
           <button type="button" className="main" onClick={() => {
             const next = pending.project;

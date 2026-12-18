@@ -58,6 +58,7 @@ export function applyPlan(
     };
   });
 
+  const film = { ...p.film, shots, sounds: [...ownSounds, ...aiSounds] };
   const notes: AiNotes = {
     storySummary: plan.storySummary,
     parts,
@@ -65,9 +66,10 @@ export function applyPlan(
     model: usage.model,
     costUsd: usage.costUsd,
     madeAt: now.toISOString(),
+    film,
   };
   return {
-    project: { ...p, film: { ...p.film, shots, sounds: [...ownSounds, ...aiSounds] }, ai: notes },
+    project: { ...p, film, ai: notes },
     notes,
   };
 }
