@@ -23,17 +23,12 @@ beep() { # <rate> <channels>
   echo "aevalsrc=0.4*sin(2*PI*440*t)*lt(mod(t\,1)\,0.1):s=$1:c=$2"
 }
 
-# Sets a display rotation (counter-clockwise degrees) without re-encoding. ffmpeg 7 and later
-# use -display_rotation; older ones (Ubuntu's 6.1 in CI) still honour the rotate tag.
+# Sets a display rotation (counter-clockwise degrees) without re-encoding, by writing the
+# track header's matrix (scripts/set-rotation.ts): ffmpeg 6 and 8 disagree on how to do it.
+here="$(cd "$(dirname "$0")" && pwd)"
 rotate() { # <in> <out> <degrees>
-  if ffmpeg -hide_banner -h full 2>/dev/null | grep -q -- "-display_rotation"; then
-    ffmpeg -nostdin -v error -display_rotation:v:0 "$3" -i "$1" -c copy -movflags +faststart "$2"
-  else
-    ffmpeg -nostdin -v error -i "$1" -c copy -metadata:s:v:0 rotate="$(( (360 - $3) % 360 ))" -movflags +faststart "$2"
-  fi
-  local got
-  got="$(ffprobe -v error -select_streams v:0 -show_entries stream_side_data=rotation -of csv=p=0 "$2" | tr -d '[:space:]')"
-  [ -n "$got" ] || { echo "Couldn't set a rotation on $2" >&2; exit 1; }
+  ffmpeg -nostdin -v error -i "$1" -c copy -movflags +faststart "$2"
+  node "$here/set-rotation.ts" "$2" "$3"
 }
 
 # 1 and 2: portrait clips (720 x 1280 upright) stored sideways (1280 x 720), as phones store them.
