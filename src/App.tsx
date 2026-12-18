@@ -6,6 +6,7 @@ import { FilmsList } from "./app/FilmsList.tsx";
 import { Message } from "./app/ui/Message.tsx";
 import { level, missing, useSupport, type Support } from "./app/support.ts";
 import { MissingList } from "./app/ui/MissingList.tsx";
+import { loadPower } from "./power.ts";
 
 /** "#/film/<id>" opens a film; anything else shows the list. Reloading keeps you where you were. */
 function filmFromHash(): string | null {
@@ -58,6 +59,10 @@ function usePhone(): boolean {
 function EditorApp() {
   const phone = usePhone();
   const support = useSupport();
+  const [powerLoaded, setPowerLoaded] = useState(false);
+  useEffect(() => {
+    void loadPower().finally(() => setPowerLoaded(true));
+  }, []);
   const [hash, setHash] = useState(location.hash);
   useEffect(() => {
     const onHash = () => setHash(location.hash);
@@ -68,7 +73,7 @@ function EditorApp() {
     location.hash = to;
   };
   if (phone) return <PhoneScreen />;
-  if (!support) return null;
+  if (!support || !powerLoaded) return null;
   // For tests and for grown-ups looking at the page: what this browser can do.
   document.documentElement.dataset.support = `${level(support)} ${missing(support).join(" ")}`.trim();
   if (level(support) === "none") return <Unsupported support={support} />;

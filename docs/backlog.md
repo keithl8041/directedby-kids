@@ -21,7 +21,7 @@ The rules in `CLAUDE.md` apply to every item. The ones that come up most here:
 | B6 | Crew roles and a real premiere | Guiding | M | Ready |
 | B7 | Phone clips: HEVC, portrait, variable frame rate | Compatibility | M | **Done** 2026-12-18 (iPhone clips still to try) |
 | B8 | Browser coverage and a support check | Compatibility | M | **Done** 2026-12-18 (Safari, iPad, Chromebook untried) |
-| B9 | Low-power mode | Compatibility | S–M | Ready |
+| B9 | Low-power mode | Compatibility | S–M | **Done** 2026-12-18 |
 | B10 | Save fallback, and working offline | Compatibility | M | **Done** 2026-12-18 |
 | B11 | Touch and iPad | Compatibility | L | **Done** 2026-12-18 for touch; iPad itself untried |
 
@@ -570,6 +570,25 @@ The support table is in `docs/phase-1.md`.
 - Unit test: the signals map to the right mode.
 - Browser test: force low power, then the export is 720p and the preview canvas is smaller.
 - Measured on the slowest machine available: time to export 1 minute, and peak memory (the same method as Phase 0). Results go in `docs/phase-1.md`.
+
+### Done (2026-12-18)
+
+**What it is** (`src/power.ts`).
+- **When it's on:** low-power mode is on when the laptop reports 4 GB of memory or less, or 4 processors or fewer, or when the last Make My Movie ran slower than the film plays (judged over its first 5 seconds).
+- **What changes:** films are made at 720p (`filmSize`), the preview is a third of full size instead of half, and speech uses the base model on the processor.
+- **The grown-up's control:** For grown-ups on My films has **Film size**: "Let the laptop decide", "Full size (1080p)" or "Smaller (720p)". It says when smaller films are being made, and why. The choice is kept in `settings`.
+
+**Verified:**
+- Unit tests for when it's on, and for the 720p sizes in every shape.
+- `app-power.spec.ts`:
+  - A laptop claiming 2 GB makes a 1280×720 film with a 640 px preview, and says why.
+  - Choosing Full size there makes 1920×1080 and stays chosen after a reload.
+  - A 16 GB, 12-core laptop makes full size.
+  - With the processor slowed 20 times, a slow Make My Movie is remembered, and smaller films are used next time.
+
+**Not verified:**
+- **The measurement on a slow machine:** export time and peak memory for 1 minute, at full size and at 720p. Keith's laptop is fast, and there's no Chromebook to hand.
+- **The speech model choice:** low power forces base, but this was checked by reading the code only.
 
 ---
 

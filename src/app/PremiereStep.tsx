@@ -1,6 +1,6 @@
 // Step 4: Make My Movie, watch it full screen, and save the MP4 (SPEC 3 and 4.6).
 import { useEffect, useRef, useState } from "react";
-import { FILM_SHAPES, OUTPUT_SIZE, isClipShot, suggestShape, timeline, type FilmShape } from "../film/film.ts";
+import { FILM_SHAPES, filmSize, isClipShot, suggestShape, timeline, type FilmShape } from "../film/film.ts";
 import { setShape, type Project } from "../project/project.ts";
 import type { ExportClip, ExportTarget } from "../render/export-types.ts";
 import { NO_ROOM, fitsInMemory } from "../render/space.ts";
@@ -13,6 +13,7 @@ import { Progress } from "./ui/Progress.tsx";
 import { Instruction } from "./ui/Say.tsx";
 import { level, useSupport } from "./support.ts";
 import { MissingList } from "./ui/MissingList.tsx";
+import { lowPower, rememberSlow } from "../power.ts";
 
 const SHAPE_NAMES: Record<FilmShape, string> = {
   "16:9": "Wide (like TV)",
@@ -71,7 +72,7 @@ export function PremiereStep({ project, edit, player, visible }: StepProps & { v
 
   /** When the browser's storage is full or broken: memory for a short film, or a file the grown-up picks. */
   const fallBack = () => {
-    const { width, height } = OUTPUT_SIZE[project.film.shape];
+    const { width, height } = filmSize(project.film.shape, lowPower());
     const memory = (navigator as Navigator & { deviceMemory?: number }).deviceMemory;
     if (fitsInMemory(timeline(project.film).durationSec, width, height, memory ?? 4)) run({ kind: "memory" });
     else if ("showSaveFilePicker" in window) setMaking({ phase: "choose-file" });
@@ -100,7 +101,21 @@ export function PremiereStep({ project, edit, player, visible }: StepProps & { v
     // Leave out parts whose clip has gone from the browser, rather than failing.
     const madeFrom = project.film;
     const film = { ...project.film, shots: project.film.shots.filter((s) => !isClipShot(s) || clips.some((c) => c.id === s.clipId)) };
-    const h = exportFilm(film, clips, clipFile, outputName, (fraction, stage) => setMaking({ phase: "making", fraction, stage }), soundBlob, target);
+    // Slower than the film plays, over its first 5 seconds? Then use low-power mode next time (backlog B9).
+    const filmSeconds = timeline(film).durationSec;
+    let started = 0;
+    let judged = false;
+    const onProgress = (fraction: number, stage: string) => {
+      setMaking({ phase: "making", fraction, stage });
+      if (stage !== "Making the film" || judged) return;
+      started ||= performance.now();
+      const done = fraction * filmSeconds;
+      if (done >= Math.min(5, filmSeconds * 0.9)) {
+        judged = true;
+        if ((performance.now() - started) / 1000 > done && !lowPower()) void rememberSlow();
+      }
+    };
+    const h = exportFilm(film, clips, clipFile, outputName, onProgress, soundBlob, target, lowPower());
     handle.current = h;
     h.done.then(async (report) => {
       const file = report.film ?? (target.kind === "file" ? await target.handle.getFile() : await exportedFile(report.outputName));

@@ -6,6 +6,7 @@ import { run } from "../import/library.ts";
 import { downloadBytes, modelById, type SpeechDevice } from "../speech/models.ts";
 import { SpeechWorker, hasWebGpu } from "../speech/speech.ts";
 import { STILLS } from "./config.ts";
+import { lowPower } from "../power.ts";
 import type { ClipSound } from "./prompt.ts";
 import { StillsMaker } from "./stills.ts";
 
@@ -35,7 +36,8 @@ const analysisStore = {
 
 /** Which speech model suits this laptop: small with a graphics card, base without (SPEC 5.5). */
 export async function speechChoice(): Promise<{ modelId: string; device: SpeechDevice; bytes: number }> {
-  const device: SpeechDevice = (await hasWebGpu()) ? "webgpu" : "wasm";
+  // Low-power laptops always get the smaller model on the processor (backlog B9).
+  const device: SpeechDevice = !lowPower() && (await hasWebGpu()) ? "webgpu" : "wasm";
   const modelId = device === "webgpu" ? "small" : "base";
   const model = modelById(modelId);
   return { modelId, device, bytes: model ? downloadBytes(model, device) + 27_000_000 : 0 };

@@ -6,7 +6,7 @@ import {
   ALL_FORMATS, AudioSample, AudioSampleSource, BlobSource, CanvasSource, Input, Mp4OutputFormat, Output,
   BufferTarget, QUALITY_HIGH, StreamTarget, type StreamTargetChunk, VideoSampleSink, getFirstEncodableAudioCodec, getFirstEncodableVideoCodec,
 } from "mediabunny";
-import { FPS, OUTPUT_SIZE, filterFor, isClipShot, sourceTimeForFrame, timeline } from "../film/film.ts";
+import { FPS, filmSize, filterFor, isClipShot, sourceTimeForFrame, timeline } from "../film/film.ts";
 import { Words } from "./compose.ts";
 import { NO_ROOM, bytesNeeded, hasRoom, isQuotaError } from "./space.ts";
 import { Renderer } from "./renderer.ts";
@@ -31,7 +31,7 @@ class NoRoom extends Error {
 async function run(req: ExportRequest) {
   const started = performance.now();
   const { film } = req;
-  const { width, height } = OUTPUT_SIZE[film.shape];
+  const { width, height } = filmSize(film.shape, req.small);
   const plan = timeline(film);
   const clips = new Map(req.clips.map((c) => [c.id, c]));
 

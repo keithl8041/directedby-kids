@@ -18,6 +18,8 @@ export type ExportRequest = {
   /** Mixed sound, one Float32Array per channel. */
   audio: { sampleRate: number; channels: Float32Array[] } | null;
   outputName: string;
+  /** Make it 720p, on low-power laptops (backlog B9). */
+  small?: boolean;
 };
 
 export type ExportReport = {

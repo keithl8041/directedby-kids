@@ -14,6 +14,15 @@ export const OUTPUT_SIZE: Record<FilmShape, { width: number; height: number }> =
   "1:1": { width: 1080, height: 1080 },
 };
 
+/** The film's size: full (1080p), or smaller (720p) on low-power laptops (backlog B9). Same shape either way. */
+export function filmSize(shape: FilmShape, small = false): { width: number; height: number } {
+  const full = OUTPUT_SIZE[shape];
+  if (!small) return full;
+  // Two thirds: 1080 becomes 720. Kept even, as video encoders need.
+  const even = (n: number) => Math.round((n * 2) / 3 / 2) * 2;
+  return { width: even(full.width), height: even(full.height) };
+}
+
 export type FilterChoice = { id: string; strength: number };
 
 /** Slow motion, normal, or sped up (SPEC 4.2). */

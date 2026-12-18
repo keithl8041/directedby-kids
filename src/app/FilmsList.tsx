@@ -5,6 +5,7 @@ import { duplicateProject, filmSeconds, newProject, rename, type Project } from 
 import { askToKeepStorage, projects } from "../project/store.ts";
 import { Instruction } from "./ui/Say.tsx";
 import { setAutoRead, useSpeech } from "./speak.ts";
+import { lowPowerReason, powerChoice, setPowerChoice, type PowerChoice } from "../power.ts";
 
 export function FilmsList({ onOpen, onAiSetup }: { onOpen: (id: string) => void; onAiSetup: () => void }) {
   const [films, setFilms] = useState<Project[] | null>(null);
@@ -71,6 +72,7 @@ export function FilmsList({ onOpen, onAiSetup }: { onOpen: (id: string) => void;
             if they aren't used for a week.
           </p>
         ) : null}
+        <FilmSize />
         <button type="button" onClick={onAiSetup}>✨ The AI helper</button>
       </section>
       <dialog ref={dialog} onClose={() => setDeleting(null)} aria-labelledby="delete-title">
@@ -139,4 +141,28 @@ function ReadAloudSwitch() {
 function homeScreenTip(): boolean {
   const standalone = (navigator as Navigator & { standalone?: boolean }).standalone;
   return standalone === false;
+}
+
+/** For grown-ups: full-size films, or smaller ones that are kinder to older laptops (backlog B9). */
+function FilmSize() {
+  const [choice, setChoice] = useState<PowerChoice>(powerChoice());
+  const reason = lowPowerReason();
+  const pick = (c: PowerChoice) => {
+    setChoice(c);
+    void setPowerChoice(c);
+  };
+  return (
+    <div className="field" data-testid="film-size">
+      <span id="film-size-label" className="label">Film size</span>
+      <div className="choices" role="group" aria-labelledby="film-size-label">
+        <button type="button" aria-pressed={choice === "auto"} onClick={() => pick("auto")}>Let the laptop decide</button>
+        <button type="button" aria-pressed={choice === "full"} onClick={() => pick("full")}>Full size (1080p)</button>
+        <button type="button" aria-pressed={choice === "low"} onClick={() => pick("low")}>Smaller (720p)</button>
+      </div>
+      <p className="note">
+        {reason ? `Making smaller films on this laptop to keep things smooth. ${reason}` : "Making full-size films."}
+        {" "}Smaller films are quicker to make and kinder to older laptops and Chromebooks.
+      </p>
+    </div>
+  );
 }

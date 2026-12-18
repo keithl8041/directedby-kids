@@ -10,6 +10,7 @@ import { duckCurve, schedule, talkingSpans } from "../film/sound.ts";
 import { masterOut } from "../render/audio.ts";
 import { Words } from "../render/compose.ts";
 import { Renderer } from "../render/renderer.ts";
+import { lowPower } from "../power.ts";
 
 export type PlayerSources = {
   /** A URL the browser can play for a stored clip. */
@@ -54,7 +55,9 @@ export class Player {
   /** Half the export size: plenty for the page, and much quicker. */
   static size(shape: FilmShape) {
     const { width, height } = OUTPUT_SIZE[shape];
-    return { width: Math.round(width / 2), height: Math.round(height / 2) };
+    // Half the film's full size, or a third on low-power laptops (backlog B9).
+    const by = lowPower() ? 3 : 2;
+    return { width: Math.round(width / by), height: Math.round(height / by) };
   }
 
   private slot(): Slot {

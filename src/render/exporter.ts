@@ -1,5 +1,5 @@
 // Main-thread side of an export: mix the sound, then hand everything to the worker.
-import { OUTPUT_SIZE, timeline, type Film } from "../film/film.ts";
+import { filmSize, timeline, type Film } from "../film/film.ts";
 import { mixFilm, type OpenSound } from "./audio.ts";
 import type { ExportClip, ExportMessage, ExportReport, ExportRequest, ExportTarget } from "./export-types.ts";
 import { NO_ROOM, bytesNeeded, hasRoom } from "./space.ts";
@@ -26,6 +26,7 @@ export function exportFilm(
   onProgress: (fraction: number, stage: string) => void,
   openSound?: OpenSound,
   target: ExportTarget = { kind: "storage" },
+  small = false,
 ): ExportHandle {
   const worker = new Worker(new URL("./export.worker.ts", import.meta.url), { type: "module" });
   let cancelled = false;
@@ -35,7 +36,7 @@ export function exportFilm(
   });
   const work = (async () => {
     // Check for room before the slow part, so a full laptop is said straight away.
-    const { width, height } = OUTPUT_SIZE[film.shape];
+    const { width, height } = filmSize(film.shape, small);
     if (target.kind === "storage") {
       const estimate = await navigator.storage.estimate().catch(() => ({}));
       if (!hasRoom(bytesNeeded(timeline(film).durationSec, width, height), estimate)) throw new NoRoomError();
@@ -45,7 +46,7 @@ export function exportFilm(
     if (cancelled) throw new DOMException("Stopped", "AbortError");
     const channels = mix ? Array.from({ length: mix.numberOfChannels }, (_, i) => mix.getChannelData(i).slice()) : [];
     const req: ExportRequest = {
-      type: "export", target, film, clips, outputName,
+      type: "export", target, film, clips, outputName, small,
       audio: mix ? { sampleRate: mix.sampleRate, channels } : null,
     };
     return new Promise<ExportResult>((resolve, reject) => {
