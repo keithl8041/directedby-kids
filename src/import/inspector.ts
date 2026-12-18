@@ -17,7 +17,11 @@ export class Inspector {
       for (const job of this.waiting.values()) job.reject(this.broken);
       this.waiting.clear();
     };
-    this.worker.onerror = (e) => fail(`The clip checker stopped: ${e.message || "it couldn't start"}`);
+    this.worker.onerror = (e) => {
+      // Handled here: shown on the clip, not as an uncaught error.
+      e.preventDefault();
+      fail(`The clip checker stopped: ${e.message || "it couldn't start"}`);
+    };
     this.worker.onmessageerror = () => fail("The clip checker couldn't read a message");
     this.worker.onmessage = (event: MessageEvent<InspectResponse>) => {
       const msg = event.data;

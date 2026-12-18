@@ -180,7 +180,8 @@ test("says plainly when there isn't room, and clears old films", async ({ page }
   await page.goto("/lab/export.html");
   await expect(page.locator("body")).toHaveAttribute("data-ready", "true");
   await page.getByRole("button", { name: "Make My Movie" }).click();
-  await expect(page.locator("#status")).toHaveText("Done.", { timeout: 5 * 60_000 });
+  // About 5 minutes in CI, more when Firefox and WebKit tests run alongside.
+  await expect(page.locator("#status")).toHaveText("Done.", { timeout: 7 * 60_000 });
 
   // Coming back clears the film made last time: it can't be saved from here any more.
   await page.reload();

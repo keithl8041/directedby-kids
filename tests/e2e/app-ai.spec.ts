@@ -127,9 +127,9 @@ test("the AI helper makes the film from clips and a story; the directors keep it
   await page.getByTestId("board-card").nth(1).click();
   await expect(row.nth(1)).toHaveAttribute("aria-pressed", "true");
 
-  // The film: 3 s title + 3 s + 8 s + 4 s credits.
+  // The film: 3 s title + 3 s + 8 s + 5 s credits (4 s, and a second for the camera crew).
   await page.getByRole("button", { name: "4. Premiere" }).click();
-  await expect(page.getByText("Your film is 0:18 long.")).toBeVisible();
+  await expect(page.getByText("Your film is 0:19 long.")).toBeVisible();
 
   // What was sent: the key only as Anthropic's auth, the story, stills, sound notes,
   // short clip IDs. No file names, no directors' names, no video.

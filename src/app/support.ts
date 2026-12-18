@@ -77,6 +77,16 @@ function webgl2(): boolean {
   }
 }
 
+/** The browser's file storage, where clips are kept. Some browsers have it but won't open it (private windows, some test builds). */
+async function opensStorage(): Promise<boolean> {
+  try {
+    await navigator.storage.getDirectory();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /** Sync access handles only exist inside workers, so ask one. */
 function syncFiles(): Promise<boolean> {
   return new Promise((resolve) => {
@@ -101,7 +111,7 @@ let checked: Promise<Support> | null = null;
 
 export function checkSupport(): Promise<Support> {
   checked ??= (async () => {
-    const [videoDecode, videoEncode, audioEncode, sync] = await Promise.all([decodesH264(), encodes(), encodesAudio(), syncFiles()]);
+    const [videoDecode, videoEncode, audioEncode, sync, storage] = await Promise.all([decodesH264(), encodes(), encodesAudio(), syncFiles(), opensStorage()]);
     return {
       videoDecoder: typeof VideoDecoder !== "undefined",
       videoDecode,
@@ -110,7 +120,7 @@ export function checkSupport(): Promise<Support> {
       audioEncode,
       webgl2: webgl2(),
       offscreenCanvas: typeof OffscreenCanvas !== "undefined",
-      storage: !!navigator.storage?.getDirectory,
+      storage,
       syncFiles: sync,
       isolated: typeof crossOriginIsolated !== "undefined" && crossOriginIsolated,
       cameraFolder: "showDirectoryPicker" in window,
