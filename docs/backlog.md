@@ -120,6 +120,14 @@ Small React components in `src/app/ui/`, used by every screen:
 - **Laptop-first, at 1366 × 768,** which is the most common school and family laptop screen. Everything important shows without scrolling there. Tablet widths (B11) still work.
 - **Phones** (under about 600 px, or a phone user agent) get one friendly screen: "Directed by Kids works best on a laptop." It has a link to copy and send to yourself. Keith decided this on 2026-12-18.
 
+### 5b. Fonts in the film itself
+
+- **Fonts chosen and shipped (2026-12-18).** Andika for reading text and Fredoka for headings and buttons, both OFL-1.1, in `src/app/fonts/`.
+- **Still to do: the title looks.** The looks in `src/render/titles.ts` use whatever fonts the laptop has: Comic Sans MS, Impact, Georgia, system-ui. So the same film looks different on Windows, a Mac and a Chromebook, and Chromebooks have none of those fonts.
+- **The fix.** Use our shipped fonts for the "Bold" and "Fun" looks. Find one more open font each for "Old movie" (a serif) and "Comic" (a bold condensed or comic face).
+- **Loading them.** Load the fonts with `FontFace` in both the page and the export worker before drawing, so preview and export stay one path.
+- **Size.** Keep the total of all fonts under about 150 KB.
+
 ### 6. Accessibility pass
 
 Do this while each screen is being touched:
@@ -141,8 +149,8 @@ Do this while each screen is being touched:
 ### Open questions for Keith
 
 - Keep the current colours and friendly feel (purple, yellow, warm paper), or refresh them? The plan above keeps them and tidies them.
-- A font: keep the system font (fast, nothing to download, no third party), or ship a friendly rounded font in our own files (needs a font with an open licence, about 50–100 KB)?
-- Dark mode: skip for now? Children mostly use the app in the daytime, and a second set of colours doubles the contrast checking.
+- **Font: decided (Keith, 2026-12-18).** Ship a friendly open font: Andika and Fredoka, 68 KB together.
+- **Dark mode: decided (Keith, 2026-12-18).** Skipped.
 
 ---
 
