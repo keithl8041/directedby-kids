@@ -829,3 +829,43 @@ Then:
 
 - Which iPad and iPadOS version is the minimum? That decides whether WebCodecs audio encoding and WebGPU can be relied on.
 - **iPhone: decided (Keith, 2026-12-18).** Out of scope. Phones get a friendly screen: "Directed by Kids works best on a laptop." Tablets carry on with B11's work.
+
+---
+
+## Summary for Keith (2026-12-18)
+
+Every item is done except **B3**, which is on hold until there are sample clips. Everything is live on lab.directedby.kids, and CI is green: run 50320916097 on `44a65a7` had 52 browser tests passed, 196 unit tests passed, and the licence check passed.
+
+**What's new for children:**
+- One look across every screen (B0), with friendly open fonts.
+- 🔊 read-aloud on every instruction and message (B1).
+- Story starter cards (B2).
+- The film crew at work while the AI helper thinks (B4).
+- The AI's film as a storyboard, with Go back to the AI's version (B5).
+- Crew roles on the end card, and a real premiere with curtains and applause (B6).
+- Parts can be moved with a finger, and there are trim nudges (B11).
+
+**What's new for laptops and browsers:**
+- Phone clips stay the right way up. HEVC clips explain what to change on the phone (B7).
+- Each browser gets everything, everything but Make My Movie, or a friendly "use Chrome or Edge" screen. Firefox now works (B8).
+- Smaller films on low-power laptops (B9).
+- Make My Movie no longer dead-ends when storage is full, and the editor works offline after one visit (B10).
+- iPad support: the share sheet, the silent switch, and Add to Home Screen (B11).
+
+**Bugs found and fixed along the way:**
+- Portrait phone clips came out of Make My Movie sideways.
+- In Firefox, Make a new film did nothing.
+- Stop didn't stop the AI request.
+- Bringing in clips could hang for ever when the browser couldn't start the clip checker.
+
+**What I need from you:**
+1. **Listen:** press a 🔊 to check the voice and pace, and press 👏 Clap! at the end of a premiere.
+2. **Read the 18 story starter sentences** in `src/app/storyStarters.ts`.
+3. **Phone clips from an iPhone,** without children in them, in `private-clips/phones/`: one in the default format (HEVC), one in Most Compatible, and one in slow motion. `tests/e2e/app-private.spec.ts` picks them up.
+4. **A real iPad, a Mac with Safari, or a Chromebook** for an hour, if you can borrow one. Everything there has only been tried in emulation.
+5. **Still to do from before:** make a film with your own key and judge the cut and its cost (AI-first Iteration 1), and review the proposed SPEC changes in `docs/phase-1.md`.
+
+**Worth doing next:**
+- **Merge the storyboard and the Cut and order row** on Change it. They show the same parts twice.
+- **Use our own fonts for the title cards in the film.** They still use the laptop's fonts (B0, section 5b).
+- **Start AI-first Iteration 2:** typed notes, and the Funnier, Scarier, Faster, Shorter and Clearer story buttons.
