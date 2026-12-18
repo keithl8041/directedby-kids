@@ -13,6 +13,7 @@ import { AiNotesView } from "./AiNotesView.tsx";
 import { Message } from "./ui/Message.tsx";
 import { Progress } from "./ui/Progress.tsx";
 import { Instruction } from "./ui/Say.tsx";
+import { BLANK, STARTERS, nextBlank, pickPattern, surprise, tidyStory, type Starter } from "./storyStarters.ts";
 
 type Making = { phase: "idle" } | { phase: "making"; text: string; fraction: number | null } | { phase: "error"; text: string };
 
@@ -33,6 +34,17 @@ export function StoryStep(props: StepProps) {
   const [making, setMaking] = useState<Making>({ phase: "idle" });
   const [money, setMoney] = useState<{ spent: number; limit: number } | null>(null);
   const abort = useRef<AbortController | null>(null);
+  const box = useRef<HTMLTextAreaElement>(null);
+  // Puts the cursor on the next ___ so it can be typed over.
+  const selectBlankNow = (text: string, from: number) => {
+    const el = box.current;
+    if (!el) return;
+    const at = nextBlank(text, from);
+    el.focus();
+    if (at) el.setSelectionRange(at.start, at.end);
+  };
+  // The same, once the box shows new text.
+  const selectBlank = (text: string, from: number) => requestAnimationFrame(() => selectBlankNow(text, from));
 
   useEffect(() => {
     void aiHelper().then(setHelper);
@@ -49,7 +61,8 @@ export function StoryStep(props: StepProps) {
     setPending(null);
     setMaking({ phase: "making", text: "Starting", fraction: 0 });
     try {
-      const result = await makeFilm(project, helper, (id) => clipRecord(id), {
+      // Blanks nobody filled in go as "something", so the AI never sees "___" (backlog B2).
+      const result = await makeFilm({ ...project, story: tidyStory(project.story ?? "") }, helper, (id) => clipRecord(id), {
         listen: consent === true,
         onStage: (s) => setMaking({ phase: "making", ...stageText(s) }),
         signal: controller.signal,
@@ -114,15 +127,26 @@ export function StoryStep(props: StepProps) {
   return (
     <section className="panel" aria-labelledby="story-title">
       <Instruction>
-      <h2 id="story-title">What's your film about?</h2>
-      <div className="field">
+        <h2 id="story-title">What's your film about?</h2>
         <label htmlFor="story">Tell the AI helper your story. Who's in it? What happens? How does it end?</label>
-        <textarea id="story" rows={5} maxLength={MAX_STORY} value={project.story ?? ""} disabled={making.phase === "making"}
+      </Instruction>
+      <StoryStarters disabled={making.phase === "making"} onPick={(text) => {
+        edit((p) => setStory(p, text));
+        selectBlank(text, 0);
+      }} />
+      <div className="field">
+        <textarea id="story" ref={box} rows={4} maxLength={MAX_STORY} value={project.story ?? ""} disabled={making.phase === "making"}
           placeholder="Our teddy goes missing and we search the whole house. We find him hiding in the washing basket!"
           onChange={(e) => edit((p) => setStory(p, e.target.value), "story")} />
+        {(project.story ?? "").includes(BLANK) ? (
+          <div className="row">
+            <button type="button" onMouseDown={(e) => e.preventDefault()}
+              onClick={() => selectBlankNow(box.current?.value ?? "", box.current?.selectionEnd ?? 0)}>✏️ Fill in the next blank</button>
+            <span className="note">Change each ___ to your own words.</span>
+          </div>
+        ) : null}
         <p className="note">You can leave it empty, and the AI helper will make up the best story it can from your clips.</p>
       </div>
-      </Instruction>
 
       {helper === undefined ? null : helper === null ? (
         <>
@@ -159,5 +183,25 @@ export function StoryStep(props: StepProps) {
         </>
       )}
     </section>
+  );
+}
+
+/** Picture cards that start a story off (backlog B2). */
+function StoryStarters({ onPick, disabled }: { onPick: (text: string) => void; disabled: boolean }) {
+  const pick = (starter: Starter) => onPick(pickPattern(starter));
+  return (
+    <div className="field">
+      <span className="label" id="starters-label">Stuck? Pick a kind of story to start you off:</span>
+      <div className="starters" role="group" aria-labelledby="starters-label">
+        {STARTERS.map((st) => (
+          <button key={st.id} type="button" className="starter" disabled={disabled} onClick={() => pick(st)}>
+            <span className="starter-icon" aria-hidden="true">{st.icon}</span> {st.name}
+          </button>
+        ))}
+        <button type="button" className="starter" disabled={disabled} onClick={() => pick(surprise())}>
+          <span className="starter-icon" aria-hidden="true">🎲</span> Surprise me
+        </button>
+      </div>
+    </div>
   );
 }

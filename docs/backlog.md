@@ -14,7 +14,7 @@ The rules in `CLAUDE.md` apply to every item. The ones that come up most here:
 |---|------|------|------|--------|
 | B0 | Clean, consistent screens (interim) | Look and feel | M | **Done** 2026-12-18 |
 | B1 | Read it to me | Guiding | S | **Done** 2026-12-18 |
-| B2 | Story starters | Guiding | S | Ready |
+| B2 | Story starters | Guiding | S | **Done** 2026-12-18 (wording waits for Keith) |
 | B3 | Try it with our clips | Guiding | M | **On hold: needs the sample clips** |
 | B4 | The crew at work (fun waiting) | Guiding | S | Ready |
 | B5 | Storyboard of the AI's cut | Guiding | M | Ready |
@@ -257,7 +257,26 @@ The full before and after table is in `docs/phase-1.md`.
 - Browser test: tap a card, then the story box contains the pattern, then Make my film sends tidied text.
 - Fits phone width.
 
-**Open questions.** Keith to review the starter wording. Same check as rule 9.
+### Done (2026-12-18)
+
+**What it is.**
+- Seven cards above the story box: 🕵️ Mystery, 🚀 Adventure, 😂 Silly, 🐾 Pet star, 🦸 Hero, 🎉 Party and 🎲 Surprise me.
+- Each card fills the box with one of three sentences to finish (`src/app/storyStarters.ts`).
+- The first ___ is selected, so typing replaces it.
+- **✏️ Fill in the next blank** moves to the next one.
+- A card replaces what's in the box, and Undo brings it back.
+- Blanks left empty are sent to the AI as "something". The box keeps what the directors typed.
+
+**Verified:**
+- 22 unit tests:
+  - Each sentence avoids a list of words unfit for age 7, has a blank, fits the box, and has 16 words or fewer.
+  - Finding blanks, and tidying them before sending.
+- A browser test with a stand-in AI: tap a card, type into the first blank, fill the next, then Make my film. The request carries the tidied story and no "___". Run 8 times, to cover the random sentences.
+- Screenshots at 1366 and 700 px.
+
+**Waiting for Keith: the wording.** These are the 18 sentences in `src/app/storyStarters.ts`. Please read them; they ship as they are until you change them.
+
+**Open questions.** Keith to review the starter wording, under the same check as rule 9.
 
 ---
 

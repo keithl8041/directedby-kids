@@ -60,7 +60,7 @@ test("🔊 reads exactly the words on screen", async ({ page }) => {
   const instruction = page.locator(".instruction").first();
   await sayButton(instruction).click();
   expect((await said(page)).at(-1)).toBe(
-    "What's your film about? Tell the AI helper your story. Who's in it? What happens? How does it end? You can leave it empty, and the AI helper will make up the best story it can from your clips.",
+    "What's your film about? Tell the AI helper your story. Who's in it? What happens? How does it end?",
   );
   // Pressing it again while it's reading stops it.
   await page.getByRole("button", { name: "Stop reading" }).first().click();

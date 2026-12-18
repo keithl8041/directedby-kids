@@ -157,3 +157,36 @@ test("listening: what's said in a clip is sent as text", async ({ page }) => {
   expect(body.toLowerCase()).toContain("footprints in the sand");
   expect(body).toMatch(/Clip c1: \d/);
 });
+
+test("story starters fill the box, the blanks can be typed over, and blanks left empty aren't sent", async ({ page }) => {
+  test.setTimeout(3 * 60_000);
+  const sent: Sent[] = [];
+  await standIn(page, sent);
+  await switchOnAi(page);
+  await newFilm(page, clips.slice(0, 2));
+  const box = page.locator("#story");
+  await page.getByRole("button", { name: "Adventure" }).click();
+  await expect(box).toHaveValue(/___/);
+  const pattern = await box.inputValue();
+  // The first blank is chosen, so typing replaces it.
+  await expect(box).toBeFocused();
+  await page.keyboard.type("Biscuit");
+  await expect(box).toHaveValue(pattern.replace("___", "Biscuit"));
+  // The next one, with the helper button.
+  await page.getByRole("button", { name: "✏️ Fill in the next blank" }).click();
+  await page.keyboard.type("the ball");
+  const story = await box.inputValue();
+  expect(story).toContain("Biscuit");
+  expect(story).toContain("the ball");
+  expect(story).toContain("___"); // one left for the AI to fill
+  await page.getByTestId("listen-ask").getByRole("button", { name: "No, just look" }).click();
+  await page.getByRole("button", { name: "✨ Make my film" }).click();
+  await expect(page.getByText(/AI's plan didn't make sense|Here's your film/)).toBeVisible({ timeout: 120_000 });
+  const body = sent.find((s) => s.url.endsWith("/v1/messages"))?.body ?? "";
+  expect(body).toContain(story.replace(/_{2,}/g, "something").replace(/\s+/g, " ").trim());
+  expect(body).not.toContain("___");
+  // What the directors typed is kept as they typed it.
+  const changeStory = page.getByRole("button", { name: "✏️ Change my story" });
+  if (await changeStory.isVisible()) await changeStory.click();
+  await expect(box).toHaveValue(story);
+});
