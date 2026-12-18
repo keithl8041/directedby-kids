@@ -78,12 +78,22 @@ export function drawCard(ctx: Ctx2D, w: number, h: number, text: string, style: 
   }
   const shown = look.upper ? text.toLocaleUpperCase("en-GB") : text;
   if (credits) {
-    const [first = "", ...rest] = shown.split("\n");
+    const [top = "", crew = ""] = shown.split("\n\n");
+    const [first = "", ...rest] = top.split("\n");
     const small = unit * 0.06;
     ctx.font = fontOf(look, small);
-    drawLines(ctx, look, [first], small, w / 2, h * 0.3);
-    const names = fit(ctx, look, rest.join("\n"), w * 0.8, h * 0.34, unit * 0.13);
-    drawLines(ctx, look, names.lines, names.size, w / 2, h * 0.54);
+    if (crew) {
+      // With a crew: everything moves up to make room for the roles underneath.
+      drawLines(ctx, look, [first], small, w / 2, h * 0.16);
+      const names = fit(ctx, look, rest.join("\n"), w * 0.8, h * 0.22, unit * 0.11);
+      drawLines(ctx, look, names.lines, names.size, w / 2, h * 0.32);
+      const roles = fit(ctx, look, crew, w * 0.84, h * 0.38, unit * 0.06);
+      drawLines(ctx, look, roles.lines, roles.size, w / 2, h * 0.63);
+    } else {
+      drawLines(ctx, look, [first], small, w / 2, h * 0.3);
+      const names = fit(ctx, look, rest.join("\n"), w * 0.8, h * 0.34, unit * 0.13);
+      drawLines(ctx, look, names.lines, names.size, w / 2, h * 0.54);
+    }
     const site = unit * 0.035;
     drawLines(ctx, { ...look, shadow: null, font: '600 {size}px system-ui, "Segoe UI", sans-serif' }, ["directedby.kids"], site, w / 2, h * 0.86);
   } else {

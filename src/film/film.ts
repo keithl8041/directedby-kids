@@ -60,8 +60,21 @@ export type TitleShot = {
 export type Shot = ClipShot | TitleShot;
 
 /** The "Directed by" card at the end of every film (SPEC 4.3). Never sent to the AI. */
-export type Credits = { show: boolean; names: string; style: TitleStyle };
+/** A job on the film crew and who did it, for the end card (backlog B6). Never sent to the AI. */
+export type CrewRole = { role: string; names: string };
+export type Credits = { show: boolean; names: string; style: TitleStyle; roles?: CrewRole[] | undefined };
 export const CREDITS_SECONDS = 4;
+export const MAX_ROLES = 6;
+
+/** The roles with someone in them. */
+export function filledRoles(c: Credits): CrewRole[] {
+  return (c.roles ?? []).filter((r) => r.role.trim() && r.names.trim()).slice(0, MAX_ROLES);
+}
+
+/** Longer with more roles, so there's time to read them: 4 s, plus a second for every two roles, up to 10 s. */
+export function creditsSeconds(c: Credits): number {
+  return Math.min(10, CREDITS_SECONDS + Math.ceil(filledRoles(c).length / 2));
+}
 
 export type SoundSource =
   | { kind: "library"; soundId: string }
@@ -116,13 +129,17 @@ export type Timeline = { shots: TimedShot[]; frameCount: number; durationSec: nu
 export function creditsShot(film: Film): TitleShot | null {
   const c = film.credits;
   if (!c?.show) return null;
-  return { kind: "title", id: "credits", text: creditsText(c), style: c.style, durationSec: CREDITS_SECONDS };
+  return { kind: "title", id: "credits", text: creditsText(c), style: c.style, durationSec: creditsSeconds(c) };
 }
 
-/** "Directed by" with the names, or "Directed by kids" when they're left blank. */
+/**
+ * "Directed by" with the names, or "Directed by kids" when they're left blank, then each crew
+ * role on its own line after a blank line: "Camera: Sam".
+ */
 export function creditsText(c: Credits): string {
   const names = c.names.trim();
-  return `Directed by\n${names || "kids"}`;
+  const roles = filledRoles(c).map((r) => `${r.role.trim()}: ${r.names.trim()}`);
+  return `Directed by\n${names || "kids"}${roles.length ? `\n\n${roles.join("\n")}` : ""}`;
 }
 
 /**

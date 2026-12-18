@@ -1187,3 +1187,92 @@ input[type="range"] {
 .board-card.faded {
   opacity: 0.6;
 }
+
+/* The premiere (PremiereShow.tsx): curtains, then the film. */
+.show {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: var(--screen);
+  color: var(--on-brand);
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+
+.show video {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.show video[hidden] {
+  display: none;
+}
+
+.now-showing, .show-end {
+  text-align: center;
+  font-family: var(--font-show);
+  z-index: 1;
+}
+
+.now {
+  font-size: var(--text-heading);
+  color: var(--chosen);
+  margin: 0;
+}
+
+.show-title {
+  font-size: var(--text-huge);
+  font-weight: 700;
+  margin: 0 var(--s4) var(--s5);
+  line-height: var(--line-heading);
+}
+
+.curtain {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 51%;
+  background: repeating-linear-gradient(90deg, var(--problem) 0 28px, var(--problem-line) 28px 40px);
+  transition: transform 1.6s ease-in-out;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.curtain.left {
+  left: 0;
+}
+
+.curtain.right {
+  right: 0;
+}
+
+.show.open .curtain.left {
+  transform: translateX(-100%);
+}
+
+.show.open .curtain.right {
+  transform: translateX(100%);
+}
+
+/* The curtains are closed over "Now showing" until they open. */
+.show.curtains:not(.open) .now-showing {
+  visibility: hidden;
+}
+
+.show-close {
+  position: absolute;
+  top: var(--s3);
+  right: var(--s3);
+  z-index: 3;
+  background: transparent;
+  color: var(--on-brand);
+  border-color: var(--on-brand);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .curtain {
+    display: none;
+  }
+}

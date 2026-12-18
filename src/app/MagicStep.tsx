@@ -1,6 +1,6 @@
 // Step 3, Change it: the look, the words and the sound tabs (SPEC 4.3 and 4.4).
 import { useEffect, useRef, useState } from "react";
-import { TITLE_STYLES, isClipShot, isTitle, type SoundPlacement, type TitleStyle } from "../film/film.ts";
+import { TITLE_STYLES, isClipShot, isTitle, type CrewRole, type SoundPlacement, type TitleStyle } from "../film/film.ts";
 import { addSound, addTitle, removeSound, setClipSettings, setCredits, setFilmFilter, setSound, setTitle } from "../project/project.ts";
 import { saveSoundFile } from "../project/store.ts";
 import { CHOOSABLE_FILTERS, FILTERS } from "../render/filters.ts";
@@ -169,6 +169,7 @@ function Words({ project, edit, selected, player }: StepProps) {
           <TextField id="names" label="Directors' names (first names or made-up director names)" max={80} value={credits.names}
             onChange={(names) => edit((p) => setCredits(p, { names }), "credits-names")} />
           <p className="note">Leave it empty and it says “Directed by kids”. Names stay on this computer.</p>
+          <Crew roles={credits.roles ?? []} onChange={(roles) => edit((p) => setCredits(p, { roles }), "credits-roles")} />
           <span id="credits-style" className="sr-only">Credits style</span>
           <StylePicker id="credits-style" value={credits.style} onChange={(style) => edit((p) => setCredits(p, { style }))} />
           <div className="row">
@@ -178,6 +179,54 @@ function Words({ project, edit, selected, player }: StepProps) {
         </>
       ) : <button type="button" onClick={() => edit((p) => setCredits(p, { show: true }))}>＋ Put the “Directed by” card back</button>}
     </>
+  );
+}
+
+/** The jobs children usually share out. A last one they can name themselves. */
+const CREW_ROLES: { role: string; icon: string }[] = [
+  { role: "Camera", icon: "🎥" },
+  { role: "Sound", icon: "🎧" },
+  { role: "Starring", icon: "⭐" },
+  { role: "Editor", icon: "✂" },
+];
+
+/** The film crew for the end card (backlog B6): who did each job. Never sent to the AI. */
+function Crew({ roles, onChange }: { roles: CrewRole[]; onChange: (roles: CrewRole[]) => void }) {
+  const namesFor = (role: string) => roles.find((r) => r.role === role)?.names ?? "";
+  const custom = roles.find((r) => !CREW_ROLES.some((c) => c.role === r.role)) ?? { role: "", names: "" };
+  const set = (role: string, names: string) => {
+    const next = [...roles.filter((r) => r.role !== role), { role, names }];
+    // Keep the usual jobs in their order, then the one they named.
+    next.sort((a, b) => order(a.role) - order(b.role));
+    onChange(next);
+  };
+  const order = (role: string) => {
+    const i = CREW_ROLES.findIndex((c) => c.role === role);
+    return i < 0 ? CREW_ROLES.length : i;
+  };
+  const setCustom = (change: Partial<CrewRole>) => {
+    const next = { ...custom, ...change };
+    onChange([...roles.filter((r) => CREW_ROLES.some((c) => c.role === r.role)), next]);
+  };
+  return (
+    <details className="field crew-roles" open={roles.some((r) => r.names.trim())}>
+      <summary>The film crew (if you like)</summary>
+      <p className="note">Who did each job? They go on the end card. One name can do lots of jobs.</p>
+      {CREW_ROLES.map((c) => (
+        <div key={c.role} className="field">
+          <label htmlFor={`role-${c.role}`}>{c.icon} {c.role}</label>
+          <input id={`role-${c.role}`} type="text" maxLength={80} value={namesFor(c.role)} onChange={(e) => set(c.role, e.target.value)} />
+        </div>
+      ))}
+      <div className="field">
+        <label htmlFor="role-own">Another job</label>
+        <div className="row">
+          <input id="role-own" type="text" maxLength={24} placeholder="Snacks" value={custom.role} onChange={(e) => setCustom({ role: e.target.value })} />
+          <label className="sr-only" htmlFor="role-own-names">Who did it</label>
+          <input id="role-own-names" type="text" maxLength={80} placeholder="Who did it" value={custom.names} onChange={(e) => setCustom({ names: e.target.value })} />
+        </div>
+      </div>
+    </details>
   );
 }
 

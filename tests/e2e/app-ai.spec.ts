@@ -79,6 +79,8 @@ test("the AI helper makes the film from clips and a story; the directors keep it
   await page.getByRole("button", { name: "3. Change it" }).click();
   await page.getByRole("tab", { name: "🔤 Words" }).click();
   await page.locator("#names").fill("Zelda Quokka");
+  await page.getByText("The film crew (if you like)").click();
+  await page.getByLabel("🎥 Camera").fill("Wombat Jones");
   await page.getByRole("button", { name: "2. Story" }).click();
 
   await page.locator("#story").fill("A rainbow goes looking for its best friend.");
@@ -142,6 +144,7 @@ test("the AI helper makes the film from clips and a story; the directors keep it
   expect(body).not.toContain("MOV_0001");
   expect(body).not.toContain("Zelda");
   expect(body).not.toContain("Quokka");
+  expect(body).not.toContain("Wombat");
   expect(body).not.toMatch(/ftypisom|ftypmp42|AAAAIGZ0eXBpc29t/);
   for (const s of sent) expect(s.url).not.toContain(KEY);
   expect(errors).toEqual([]);

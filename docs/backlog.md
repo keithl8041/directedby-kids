@@ -18,7 +18,7 @@ The rules in `CLAUDE.md` apply to every item. The ones that come up most here:
 | B3 | Try it with our clips | Guiding | M | **On hold: needs the sample clips** |
 | B4 | The crew at work (fun waiting) | Guiding | S | **Done** 2026-12-18 |
 | B5 | Storyboard of the AI's cut | Guiding | M | **Done** 2026-12-18 |
-| B6 | Crew roles and a real premiere | Guiding | M | Ready |
+| B6 | Crew roles and a real premiere | Guiding | M | **Done** 2026-12-18 |
 | B7 | Phone clips: HEVC, portrait, variable frame rate | Compatibility | M | **Done** 2026-12-18 (iPhone clips still to try) |
 | B8 | Browser coverage and a support check | Compatibility | M | **Done** 2026-12-18 (Safari, iPad, Chromebook untried) |
 | B9 | Low-power mode | Compatibility | S–M | **Done** 2026-12-18 |
@@ -448,6 +448,37 @@ The full before and after table is in `docs/phase-1.md`.
 - Browser test: add roles, then Premiere shows them, and the export length includes the longer credits.
 - Request bodies contain no role names.
 - Full screen tried on Windows and a Chromebook if we have one.
+
+### Done (2026-12-18)
+
+**Crew roles.**
+- The Words tab, under "Directed by", has **The film crew (if you like)**: 🎥 Camera, 🎧 Sound, ⭐ Starring, ✂ Editor, and **Another job** the children name themselves.
+- The end card shows the directors' names big, then each job with someone in it ("Camera: Sam").
+- It stays up for 4 s, plus 1 s for every two jobs, up to 10 s. There are six jobs at most.
+- Older projects (with no roles) read as before.
+- Crew names are never sent to the AI.
+
+**The premiere.**
+- **🎟 Start the premiere**, once the film is made, opens full screen. It replaces "Watch full screen".
+- Red curtains open on "Now showing" and the film's name, then the film plays.
+- At the end: **👏 Clap!**, which plays a new Applause sound in our library (`scripts/make-sounds.ts`), and **▶ Watch again**. Esc or ✕ Close leaves.
+- Curtains are off with reduced motion.
+- The "Now showing" card isn't in the saved film.
+
+**Verified:**
+- Unit tests: the end card text with and without a crew, the card's length, the film's length, and tidying.
+- `app-crew.spec.ts`:
+  - Crew fields go on the end card. The film is 14 s (8 s clip plus a 6 s card).
+  - The fields are kept after a reload.
+  - The premiere shows Now showing with the film's name, plays the film, shows the end, fetches the applause sound on Clap, and plays again on Watch again. Close returns.
+- The AI test now also checks that a crew name isn't sent.
+- Screenshots of the end card and the curtains, checked by eye.
+
+**Not verified:**
+- **How Applause sounds,** by ear.
+- **Full screen on a real iPad or Chromebook.**
+
+**Note:** re-running `npm run sounds` rewrites every .ogg file with different bytes (the Ogg stream number is random), even though the sound is the same. Only `applause.ogg` was added; the others were kept as they were.
 
 ---
 

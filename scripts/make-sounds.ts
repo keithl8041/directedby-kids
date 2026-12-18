@@ -204,6 +204,17 @@ const SOUNDS: Sound[] = [
       for (const n of ch) tone(b, t0, 4 * beat, () => note(n) * (1 + 0.003 * Math.sin(TAU * 0.5 * bar)), (t) => Math.sin((Math.PI * t) / (4 * beat)) * 0.15, [1, 0.2]);
       [0, 1, 2, 3].forEach((k) => tone(b, t0 + k * beat, beat, () => note((ch[k % 3] ?? 57) + 12), (t) => env(t, 0.002, 0.3) * 0.2, [1, 0, 0.2]));
     }, 8) },
+  // Last, so adding it didn't change the random numbers (and so the sound) of any before it.
+  { id: "applause", name: "Applause", group: "Things", make: () => {
+    const b = buffer(3.5);
+    // Lots of hands: short bright bursts, thick in the middle, thinning out at the end.
+    for (let i = 0; i < 320; i++) {
+      const at = Math.abs(rand()) * 3.3;
+      const loud = at < 0.3 ? at / 0.3 : at > 2.4 ? Math.max(0, 1 - (at - 2.4) / 0.9) : 1;
+      noise(b, at, 0.03, (t) => loud * (0.6 + 0.4 * Math.abs(rand())) * Math.exp(-t * 120), 2200 + Math.abs(rand()) * 2500);
+    }
+    return b;
+  } },
 ];
 
 function wav(samples: Float32Array): Buffer {

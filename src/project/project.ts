@@ -2,8 +2,8 @@
 // own list of clips. It's a plain JSON document (CLAUDE.md). Every change is a pure
 // function from one project to the next, so undo is just keeping the old ones.
 import {
-  FPS, isClipShot, isTitle, shotSeconds, suggestShape, timeline,
-  type ClipShot, type FilmShape, type Film, type FilterChoice, type Shot, type SoundPlacement, type Speed, type TitleShot, type TitleStyle,
+  FPS, MAX_ROLES, isClipShot, isTitle, shotSeconds, suggestShape, timeline,
+  type ClipShot, type CrewRole, type FilmShape, type Film, type FilterChoice, type Shot, type SoundPlacement, type Speed, type TitleShot, type TitleStyle,
 } from "../film/film.ts";
 
 export const PROJECT_VERSION = 1;
@@ -234,13 +234,15 @@ export function setTitle(p: Project, index: number, change: { text?: string; sty
   return replaceShot(p, index, next);
 }
 
-export function setCredits(p: Project, change: { show?: boolean; names?: string; style?: TitleStyle }): Project {
+export function setCredits(p: Project, change: { show?: boolean; names?: string; style?: TitleStyle; roles?: CrewRole[] }): Project {
   const now = p.film.credits ?? { show: true, names: "", style: "bold" as const };
+  const roles = change.roles ?? now.roles;
   return film(p, {
     credits: {
       show: change.show ?? now.show,
       names: change.names !== undefined ? cleanText(change.names, MAX_NAMES, 2) : now.names,
       style: change.style ?? now.style,
+      ...(roles ? { roles: roles.slice(0, MAX_ROLES).map((r) => ({ role: cleanText(r.role, 24, 1), names: cleanText(r.names, MAX_NAMES, 1) })) } : {}),
     },
   });
 }

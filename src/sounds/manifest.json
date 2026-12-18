@@ -198,5 +198,15 @@
     "source": "Made by scripts/make-sounds.ts in this repo",
     "author": "Directed by Kids",
     "licence": "Own work, same terms as this repo"
+  },
+  {
+    "id": "applause",
+    "name": "Applause",
+    "group": "Things",
+    "file": "applause.ogg",
+    "durationSec": 3.5,
+    "source": "Made by scripts/make-sounds.ts in this repo",
+    "author": "Directed by Kids",
+    "licence": "Own work, same terms as this repo"
   }
 ]

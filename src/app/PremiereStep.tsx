@@ -14,6 +14,7 @@ import { Instruction } from "./ui/Say.tsx";
 import { level, useSupport } from "./support.ts";
 import { MissingList } from "./ui/MissingList.tsx";
 import { lowPower, rememberSlow } from "../power.ts";
+import { PremiereShow } from "./PremiereShow.tsx";
 
 const SHAPE_NAMES: Record<FilmShape, string> = {
   "16:9": "Wide (like TV)",
@@ -37,6 +38,7 @@ const SAFE_NAME = /[^\p{L}\p{N} _-]+/gu;
 export function PremiereStep({ project, edit, player, visible }: StepProps & { visible: boolean }) {
   const [making, setMaking] = useState<Making>({ phase: "idle" });
   const support = useSupport();
+  const [showing, setShowing] = useState(false);
   const handle = useRef<ExportHandle | null>(null);
   const video = useRef<HTMLVideoElement>(null);
   const plan = timeline(project.film);
@@ -190,9 +192,13 @@ export function PremiereStep({ project, edit, player, visible }: StepProps & { v
                 ) : (
                   <a className={`button${changedSince ? "" : " main big"}`} href={making.url} download={fileName}>💾 Save my movie</a>
                 )}
-                <button type="button" onClick={() => void video.current?.requestFullscreen?.().then(() => video.current?.play())}>⛶ Watch full screen</button>
+                <button type="button" onClick={() => {
+                  video.current?.pause();
+                  setShowing(true);
+                }}>🎟 Start the premiere</button>
                 <button type="button" className={changedSince ? "main big" : undefined} onClick={make}>🎬 Make it again</button>
               </div>
+              {showing ? <PremiereShow url={making.url} title={project.name} onClose={() => setShowing(false)} /> : null}
               <p className="note">{making.savedAs ? "Make it again to save a new copy." : shareable(making.file, fileName)
                 ? `Choose Save Video to put “${fileName}” in Photos, or Save to Files.`
                 : `Saving puts “${fileName}” in your Downloads folder.`}</p>
