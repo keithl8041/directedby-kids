@@ -22,7 +22,7 @@ The rules in `CLAUDE.md` apply to every item. The ones that come up most here:
 | B7 | Phone clips: HEVC, portrait, variable frame rate | Compatibility | M | **Done** 2026-12-18 (iPhone clips still to try) |
 | B8 | Browser coverage and a support check | Compatibility | M | **Done** 2026-12-18 (Safari, iPad, Chromebook untried) |
 | B9 | Low-power mode | Compatibility | S–M | Ready |
-| B10 | Save fallback, and working offline | Compatibility | M | Ready |
+| B10 | Save fallback, and working offline | Compatibility | M | **Done** 2026-12-18 |
 | B11 | Touch and iPad | Compatibility | L | **Done** 2026-12-18 for touch; iPad itself untried |
 
 **Suggested order:** B0 → B7 → B1 → B2 → B4 → B8 → B11 → B10 → B9 → B5 → B6, with B3 whenever its material arrives.
@@ -604,7 +604,38 @@ This settles the open decision from Phase 0, when Keith's damaged profile refuse
   - After one online visit, going offline (`context.setOffline(true)`) still opens the editor, plays a film and exports it.
 - Tried with Keith's damaged profile, if it still exists.
 
-**Open questions.** The service worker update policy: take a new version on the next visit, never mid-edit.
+### Done (2026-12-18)
+
+**Save fallback.**
+- The browser's storage is tried first, as before.
+- If it's full or won't write, a short film is made **in memory** automatically. It must fit in an eighth of the laptop's memory, capped at 500 MB, which is about 4 minutes at 1080p on a 4 GB laptop.
+- A longer film asks **"💾 Choose where to save your film"**, and the film is written straight into that file (Chrome and Edge).
+- With neither, it says plainly that there isn't room.
+- Browsers without file writing in workers now make films this way too. They no longer lose Make My Movie.
+- **Changed from the plan:** memory comes before the file picker. The picker needs a tap, while memory happens by itself, which is better for children.
+
+**Offline.**
+- `scripts/make-sw.ts` writes `sw.js` after each build, listing every built file (57 on lab, about 4.6 MB). They're kept on the first visit.
+- The page comes from the network when there is one, and from the kept copy when not. Other files come from the kept copy.
+- A new version waits until every tab of the old one is closed.
+- It's registered only on builds where the editor is live, never on the dev server.
+- The Story step says **"The AI helper needs the internet"** when offline, and Make it myself still works.
+
+**Verified:**
+- `app-save.spec.ts`:
+  - Storage looks full: the film is made in memory, is the right length, downloads, and nothing is written to storage.
+  - Too long for memory: the picker path writes the film to the picked file and plays it back.
+  - Neither: the no-room message.
+- `app-ai.spec.ts`: the offline message, and Make it myself works.
+- `app-offline.spec.ts` against the lab build under `wrangler dev`, with the real headers:
+  - After one visit, with the network off, it opens (still cross-origin isolated), copies a clip, plays it and makes the film.
+- Unit tests for the memory budget.
+
+**Not verified:**
+- **A storage failure part-way through writing.** The routing is the same as for the up-front check, but that case was only faked up front.
+- **The real file picker dialog:** it was stubbed with a real file handle.
+- **Speech models offline:** they come from the model host, and transformers.js keeps its own copy, but this wasn't tested offline.
+- **Keith's damaged profile:** gone.
 
 ---
 

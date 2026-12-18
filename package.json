@@ -27,14 +27,14 @@
   },
   "scripts": {
     "dev": "vite",
-    "build": "tsc && node scripts/check-sounds.ts && vite build",
+    "build": "tsc && node scripts/check-sounds.ts && vite build && node scripts/make-sw.ts dist",
     "preview": "npm run build && wrangler dev",
     "test": "vitest run",
     "test:e2e": "playwright test",
     "typecheck": "tsc",
     "licences": "node scripts/licences.ts",
     "deploy": "npm run build && wrangler deploy",
-    "build:lab": "tsc && node scripts/check-sounds.ts && vite build --mode lab && node scripts/trim-lab.ts",
+    "build:lab": "tsc && node scripts/check-sounds.ts && vite build --mode lab && node scripts/trim-lab.ts && node scripts/make-sw.ts dist-lab",
     "deploy:lab": "npm run build:lab && wrangler deploy -c wrangler.lab.jsonc",
     "sounds": "node scripts/make-sounds.ts"
   }

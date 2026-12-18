@@ -33,6 +33,7 @@ export function StoryStep(props: StepProps) {
   const [downloadSize, setDownloadSize] = useState(0);
   const [making, setMaking] = useState<Making>({ phase: "idle" });
   const [money, setMoney] = useState<{ spent: number; limit: number } | null>(null);
+  const online = useOnline();
   const abort = useRef<AbortController | null>(null);
   // The stills shown while the crew works, as object URLs: let go of them when done.
   const [stills, setStills] = useState<string[]>([]);
@@ -177,6 +178,9 @@ export function StoryStep(props: StepProps) {
         </>
       ) : (
         <>
+          {!online && making.phase !== "making" ? (
+            <Message live={false} testId="offline">The AI helper needs the internet. You can make it yourself now, or come back when you're online.</Message>
+          ) : null}
           {consent === null && making.phase !== "making" ? (
             <Message live={false} testId="listen-ask">
               <p>Can the AI helper listen to what people say in your clips? It needs to download a listening tool once ({formatBytes(downloadSize)}). The sound stays on this computer.</p>
@@ -190,7 +194,7 @@ export function StoryStep(props: StepProps) {
             <CrewAtWork crew={making.crew} text={making.text} fraction={making.fraction} stills={stills} onStop={() => abort.current?.abort()} />
           ) : (
             <div className="actions">
-              <button type="button" className="main big" disabled={consent === null || consent === undefined || overLimit} onClick={() => void make()}>
+              <button type="button" className="main big" disabled={consent === null || consent === undefined || overLimit || !online} onClick={() => void make()}>
                 ✨ Make my film
               </button>
               <button type="button" onClick={() => goTo("change")}>Make it myself</button>
@@ -223,4 +227,19 @@ function StoryStarters({ onPick, disabled }: { onPick: (text: string) => void; d
       </div>
     </div>
   );
+}
+
+/** Whether the browser thinks it's online (the AI helper needs the internet; nothing else does). */
+function useOnline(): boolean {
+  const [online, setOnline] = useState(() => navigator.onLine);
+  useEffect(() => {
+    const on = () => setOnline(navigator.onLine);
+    window.addEventListener("online", on);
+    window.addEventListener("offline", on);
+    return () => {
+      window.removeEventListener("online", on);
+      window.removeEventListener("offline", on);
+    };
+  }, []);
+  return online;
 }

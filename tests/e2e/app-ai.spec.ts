@@ -236,3 +236,16 @@ test("Stop, while the editor works, goes back to the story with nothing changed"
   await expect(page.getByTestId("making-film")).toHaveCount(0);
   await expect(page.getByTestId("ai-film")).toHaveCount(0);
 });
+
+test("offline: the AI helper says it needs the internet, and making it yourself still works", async ({ page, context }) => {
+  const sent: Sent[] = [];
+  await standIn(page, sent);
+  await switchOnAi(page);
+  await newFilm(page, clips.slice(0, 1));
+  await context.setOffline(true);
+  await expect(page.getByTestId("offline")).toContainText("The AI helper needs the internet.");
+  await expect(page.getByRole("button", { name: "✨ Make my film" })).toBeDisabled();
+  await page.getByRole("button", { name: "Make it myself" }).click();
+  await expect(page.getByTestId("row").locator("button.shot")).toHaveCount(1);
+  await context.setOffline(false);
+});

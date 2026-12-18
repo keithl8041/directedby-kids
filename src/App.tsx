@@ -19,6 +19,12 @@ function filmFromHash(): string | null {
  */
 const EDITOR_LIVE = import.meta.env.MODE !== "production";
 
+// Keep the editor working offline (backlog B10): only in a real build, never on the dev server,
+// and only where the editor is live.
+if (EDITOR_LIVE && import.meta.env.PROD && "serviceWorker" in navigator) {
+  void navigator.serviceWorker.register("/sw.js").catch(() => undefined);
+}
+
 export function App() {
   return EDITOR_LIVE ? <EditorApp /> : <ComingSoon />;
 }
