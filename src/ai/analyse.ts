@@ -4,9 +4,8 @@
 // children agree to first; without it, the AI gets pictures and loudness only.
 import { run } from "../import/library.ts";
 import { downloadBytes, modelById, type SpeechDevice } from "../speech/models.ts";
-import { SpeechWorker, hasWebGpu } from "../speech/speech.ts";
+import { SpeechWorker, modelIsHere } from "../speech/speech.ts";
 import { STILLS } from "./config.ts";
-import { lowPower } from "../power.ts";
 import type { ClipSound } from "./prompt.ts";
 import { StillsMaker } from "./stills.ts";
 
@@ -37,11 +36,14 @@ const analysisStore = {
   put: (a: ClipAnalysis) => run("analysis", "readwrite", (s) => s.put(a)),
 };
 
-/** Which speech model suits this laptop: small with a graphics card, base without (SPEC 5.5). */
+/**
+ * The speech model: base on the processor, for every laptop (SPEC 5.5, backlog B13). About 100 MB
+ * in files of 54 MB or less. Small on the graphics card was better on paper, but its 440 MB
+ * took 10 minutes or more on slow broadband, and phase 0 found base caught nearly every word.
+ */
 export async function speechChoice(): Promise<{ modelId: string; device: SpeechDevice; bytes: number }> {
-  // Low-power laptops always get the smaller model on the processor (backlog B9).
-  const device: SpeechDevice = !lowPower() && (await hasWebGpu()) ? "webgpu" : "wasm";
-  const modelId = device === "webgpu" ? "small" : "base";
+  const device: SpeechDevice = "wasm";
+  const modelId = "base";
   const model = modelById(modelId);
   return { modelId, device, bytes: model ? downloadBytes(model, device) + 27_000_000 : 0 };
 }
@@ -52,16 +54,6 @@ const CONSENT = "speechConsent";
 export const speechConsent = {
   get: () => run<boolean | undefined>("settings", "readonly", (s) => s.get(CONSENT) as IDBRequest<boolean | undefined>).then((v) => v ?? null),
   set: (ok: boolean) => run("settings", "readwrite", (s) => s.put(ok, CONSENT)),
-};
-
-// The speech models that have loaded once, as "model:device", so later loads don't say "first time".
-const LOADED = "speechLoaded";
-const speechLoaded = {
-  get: (): Promise<string[]> => run<string[] | undefined>("settings", "readonly", (s) => s.get(LOADED) as IDBRequest<string[] | undefined>).then((v) => v ?? []).catch(() => []),
-  add: async (key: string) => {
-    const keys = await speechLoaded.get();
-    if (!keys.includes(key)) await run("settings", "readwrite", (s) => s.put([...keys, key], LOADED)).catch(() => undefined);
-  },
 };
 
 /** Whether there's room to keep a download of this size, with some to spare. Unknown counts as room. */
@@ -110,21 +102,24 @@ export async function analyseClips(
   }
 
   // Sound: loudness always, speech when allowed and the model loads.
-  const speech = new SpeechWorker();
+  let speech = new SpeechWorker();
   let listening = listen;
   try {
     if (listening) {
       const choice = await speechChoice();
-      const key = `${choice.modelId}:${choice.device}`;
-      const first = !(await speechLoaded.get()).includes(key);
+      const first = !(await modelIsHere(choice.modelId, choice.device));
       if (first && !(await roomFor(choice.bytes))) {
         listening = false;
         onStage({ stage: "noRoom" });
       } else try {
-        await speech.load(choice.modelId, choice.device, (loaded, total) => onStage({ stage: "download", fraction: total ? loaded / total : 0, first }));
-        await speechLoaded.add(key);
+        onStage({ stage: "download", fraction: 0, first });
+        await speech.load(choice.modelId, choice.device, (loaded, total) => onStage({ stage: "download", fraction: total ? loaded / total : 0, first }), signal);
       } catch {
+        signal.throwIfAborted();
+        // It may still be busy (a stalled download): start a fresh one for the loudness.
         listening = false;
+        speech.close();
+        speech = new SpeechWorker();
       }
     }
     for (const [i, c] of todo.entries()) {

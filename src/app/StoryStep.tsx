@@ -21,7 +21,7 @@ type Making = { phase: "idle" } | { phase: "making"; crew: Crew; text: string; f
 function stageText(s: Exclude<MakeStage, { stage: "still" }>): { crew: Crew; text: string; fraction: number | null } {
   switch (s.stage) {
     case "pictures": return { crew: "camera", text: `Watching your clips: ${s.done + 1} of ${s.total}`, fraction: s.done / s.total };
-    case "download": return { crew: "sound", text: s.first ? "Getting the listening tool ready (only the first time)" : "Getting the listening tool ready", fraction: s.fraction };
+    case "download": return { crew: "sound", text: s.first ? "Downloading the listening tool. This only happens once" : "Getting the listening tool ready", fraction: s.fraction };
     case "noRoom": return { crew: "sound", text: "There isn't room for the listening tool, so the crew will just look this time", fraction: null };
     case "listening": return { crew: "sound", text: `Listening to your clips: ${s.done + 1} of ${s.total}`, fraction: s.done / s.total };
     case "thinking": return { crew: "editor", text: "Making your film. This takes about half a minute", fraction: null };

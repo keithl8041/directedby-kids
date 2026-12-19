@@ -1,13 +1,19 @@
 // Main-thread side of the speech worker.
-import type { SpeechDevice } from "./models.ts";
+import { filesFor, modelById, type SpeechDevice } from "./models.ts";
+import { modelHost } from "./host.ts";
+import { modelPath } from "./paths.ts";
 import type { SpeechEvent, SpeechRequest } from "./speech.worker.ts";
 
 export type Loaded = Extract<SpeechEvent, { type: "loaded" }>;
 export type Heard = Extract<SpeechEvent, { type: "done" }>;
 
+/** How long a load may go without any progress before giving up. Starting the model after the download sends none, so this allows for that too. */
+export const STALL_MS = 90_000;
+
 export class SpeechWorker {
   private worker = new Worker(new URL("./speech.worker.ts", import.meta.url), { type: "module" });
   private listener: ((e: SpeechEvent) => void) | null = null;
+  private onActivity: (() => void) | null = null;
 
   constructor() {
     this.worker.onmessage = (e: MessageEvent<SpeechEvent>) => this.listener?.(e.data);
@@ -29,9 +35,38 @@ export class SpeechWorker {
     });
   }
 
-  load(modelId: string, device: SpeechDevice, onProgress: (loaded: number, total: number) => void): Promise<Loaded> {
-    return this.ask({ type: "load", modelId, device }, "loaded", (e) => {
-      if (e.type === "progress") onProgress(e.loaded, e.total);
+  /**
+   * Downloads (the first time) and starts the model. Gives up if nothing arrives for `stallMs`,
+   * and stops the worker if `signal` is aborted (backlog B13).
+   */
+  load(modelId: string, device: SpeechDevice, onProgress: (loaded: number, total: number) => void, signal?: AbortSignal, stallMs = STALL_MS): Promise<Loaded> {
+    let timer = 0;
+    const stalled = new Promise<never>((_, reject) => {
+      const arm = () => {
+        clearTimeout(timer);
+        timer = self.setTimeout(() => reject(new Error("The listening tool stopped downloading.")), stallMs);
+      };
+      arm();
+      this.onActivity = arm;
+    });
+    const stopped = new Promise<never>((_, reject) => {
+      if (!signal) return;
+      const stop = () => {
+        this.close();
+        reject(signal.reason instanceof Error ? signal.reason : new DOMException("Stopped", "AbortError"));
+      };
+      if (signal.aborted) stop();
+      else signal.addEventListener("abort", stop, { once: true });
+    });
+    const loaded = this.ask({ type: "load", modelId, device }, "loaded", (e) => {
+      if (e.type === "progress") {
+        this.onActivity?.();
+        onProgress(e.loaded, e.total);
+      }
+    });
+    return Promise.race([loaded, stalled, stopped]).finally(() => {
+      clearTimeout(timer);
+      this.onActivity = null;
     });
   }
 
@@ -44,6 +79,23 @@ export class SpeechWorker {
 
   close() {
     this.worker.terminate();
+  }
+}
+
+/**
+ * Whether a model's files are already in the browser's cache, so loading it downloads nothing.
+ * Transformers.js keeps each file under its full address in the "transformers-cache" cache.
+ */
+export async function modelIsHere(modelId: string, device: SpeechDevice): Promise<boolean> {
+  const model = modelById(modelId);
+  if (!model || typeof caches === "undefined") return false;
+  try {
+    const cache = await caches.open("transformers-cache");
+    const host = modelHost();
+    for (const file of filesFor(model, device)) if (!(await cache.match(`${host}${modelPath(model, file)}`))) return false;
+    return true;
+  } catch {
+    return false;
   }
 }
 

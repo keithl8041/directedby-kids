@@ -191,13 +191,40 @@ test("listening: what's said in a clip is sent as text", async ({ page }) => {
   await newFilm(page, [speechClip]);
   await page.getByTestId("listen-ask").getByRole("button", { name: "Yes, listen too" }).click();
   await page.getByRole("button", { name: "✨ Make my film" }).click();
-  await expect(page.getByText("Getting the listening tool ready (only the first time)")).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByText("Downloading the listening tool. This only happens once")).toBeVisible({ timeout: 60_000 });
   // The stand-in's plan names clips this film doesn't have, so the AI's answer is refused: that's fine here.
   await expect(page.getByText(/AI's plan didn't make sense|Here's your film/)).toBeVisible({ timeout: 4 * 60_000 });
   const body = sent.find((s) => s.url.endsWith("/v1/messages"))?.body ?? "";
   expect(body.toLowerCase()).toContain("footprints in the sand");
   expect(body).toMatch(/Clip c1: \d/);
 
+  // A second film gets the listening tool from the browser: nothing is fetched from the model host.
+  const fetched: string[] = [];
+  page.on("request", (r) => {
+    if (r.url().includes("/model-host/")) fetched.push(r.url());
+  });
+  await page.getByRole("button", { name: "← My films" }).click();
+  await newFilm(page, [clips[0] as string]);
+  await page.getByRole("button", { name: "✨ Make my film" }).click();
+  await expect(page.getByText(/AI's plan didn't make sense|Here's your film/)).toBeVisible({ timeout: 4 * 60_000 });
+  expect(fetched).toEqual([]);
+});
+
+test("Stop while the listening tool downloads goes straight back to the story", async ({ page }) => {
+  test.skip(!existsSync(baseModel), "needs the base model in models/");
+  test.setTimeout(2 * 60_000);
+  const sent: Sent[] = [];
+  await standIn(page, sent);
+  // The model host never finishes sending.
+  await page.context().route("**/model-host/**", () => new Promise(() => undefined));
+  await switchOnAi(page);
+  await newFilm(page, clips.slice(0, 1));
+  await page.getByTestId("listen-ask").getByRole("button", { name: "Yes, listen too" }).click();
+  await page.getByRole("button", { name: "✨ Make my film" }).click();
+  await expect(page.getByText("Downloading the listening tool. This only happens once")).toBeVisible({ timeout: 60_000 });
+  await page.getByRole("button", { name: /Stop/ }).click();
+  await expect(page.getByRole("button", { name: "✨ Make my film" })).toBeVisible({ timeout: 5_000 });
+  expect(sent.filter((s) => s.url.endsWith("/v1/messages"))).toEqual([]);
 });
 
 test("story starters fill the box, the blanks can be typed over, and blanks left empty aren't sent", async ({ page }) => {

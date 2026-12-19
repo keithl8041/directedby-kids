@@ -223,7 +223,7 @@ Dropping a new clip on the slot fills it and ticks the item. The list can be pri
 ### 5.5 How it sees and hears
 
 - **Stills:** detect scene changes in the browser and pick frames from each shot, at least one per clip. Scale them down. Set a limit per film. Label each with its clip ID and time.
-- **Speech:** transcribe in the browser with a Whisper model, giving timed text. Needs a one-off model download, with progress shown. If it fails or is declined, carry on with stills only. Default to base.en on the processor, or small.en when WebGPU is available (phase 0: both caught nearly every word on a noisy clip; tiny.en garbled some). Confirm on a typical school laptop.
+- **Speech:** transcribe in the browser with a Whisper model, giving timed text. Needs a one-off model download, with progress shown. If it fails or is declined, carry on with stills only. Use base.en on the processor for every laptop (phase 0: base.en and small.en both caught nearly every word on a noisy clip; tiny.en garbled some). It's about 100 MB. small.en on WebGPU was about 440 MB, which took 10 minutes or more on slow broadband (backlog B13). Skip the download when there isn't room for it, and give up on a download that stalls. Confirm on a typical school laptop.
 - **Loudness:** measure in the browser, so the AI knows where there is a scream, a bang or silence.
 - Cache results per clip. Never analyse the same clip twice.
 

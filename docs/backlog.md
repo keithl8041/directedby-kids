@@ -25,7 +25,7 @@ The rules in `CLAUDE.md` apply to every item. The ones that come up most here:
 | B10 | Save fallback, and working offline | Compatibility | M | **Done** 2026-12-18 |
 | B11 | Touch and iPad | Compatibility | L | **Done** 2026-12-18 for touch; iPad itself untried |
 | B12 | Room on this computer: free space, say when it's full | Bug | M | **Done** 2026-12-19 |
-| B13 | A smaller listening tool that never starts again from nothing | Bug | M | To do |
+| B13 | A smaller listening tool that never starts again from nothing | Bug | M | **Done** 2026-12-19 |
 | B14 | Clips glide into the film | Look and feel | S | To do |
 | B15 | Always show the way to the next step | Guiding | S | To do |
 | B16 | Story questions, one at a time | Guiding | L | To do |
@@ -909,6 +909,25 @@ Fixed that evening:
 **Done when:**
 - Browser test: stop partway, start again, and the files already there aren't fetched again.
 - Browser test: the second film fetches nothing from the model host.
+
+### Done (2026-12-19)
+
+**What it is:**
+- **SPEC 5.5 changed (please review):** base.en on the processor for every laptop. That's about 100 MB in files of 54 MB or less, instead of about 440 MB for small.en on the graphics card.
+- **A correction to the plan:** Transformers.js does keep each file once it has fully arrived. What hurt was two huge files (176 and 233 MB) that never finished on slow broadband, and a full cache that kept nothing (B12). With base, the biggest loss from leaving partway is one 54 MB file. Resuming inside a file wasn't needed.
+- Whether it's the first time is now worked out from the browser's own cache (`modelIsHere`), so the wording stays true even if the browser clears it. The first time it says "Downloading the listening tool. This only happens once", and afterwards "Getting the listening tool ready".
+- The download message shows as soon as the load starts, not only once bytes arrive.
+- If nothing arrives for 90 seconds, the crew gives up on listening and carries on with pictures and loudness, using a fresh worker.
+- Stop stops the download straight away.
+
+**Verified:**
+- Browser test: the listening test's second film fetches nothing from the model host.
+- Browser test: with a model host that never answers, the download message shows, and Stop goes straight back to the story without asking the AI.
+- The lab speech test still passes.
+
+**Not verified:**
+- **The 90-second give-up:** no test waits that long.
+- **Slow broadband on the real site:** not tried with base.
 
 ## B14. Clips glide into the film
 
