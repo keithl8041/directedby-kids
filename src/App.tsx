@@ -7,6 +7,7 @@ import { Message } from "./app/ui/Message.tsx";
 import { level, missing, useSupport, type Support } from "./app/support.ts";
 import { MissingList } from "./app/ui/MissingList.tsx";
 import { loadPower } from "./power.ts";
+import { tidyOnStart } from "./project/space.ts";
 
 /** "#/film/<id>" opens a film; anything else shows the list. Reloading keeps you where you were. */
 function filmFromHash(): string | null {
@@ -62,6 +63,7 @@ function EditorApp() {
   const [powerLoaded, setPowerLoaded] = useState(false);
   useEffect(() => {
     void loadPower().finally(() => setPowerLoaded(true));
+    void tidyOnStart();
   }, []);
   const [hash, setHash] = useState(location.hash);
   useEffect(() => {

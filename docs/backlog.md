@@ -24,7 +24,7 @@ The rules in `CLAUDE.md` apply to every item. The ones that come up most here:
 | B9 | Low-power mode | Compatibility | S–M | **Done** 2026-12-18 |
 | B10 | Save fallback, and working offline | Compatibility | M | **Done** 2026-12-18 |
 | B11 | Touch and iPad | Compatibility | L | **Done** 2026-12-18 for touch; iPad itself untried |
-| B12 | Room on this computer: free space, say when it's full | Bug | M | To do |
+| B12 | Room on this computer: free space, say when it's full | Bug | M | **Done** 2026-12-19 |
 | B13 | A smaller listening tool that never starts again from nothing | Bug | M | To do |
 | B14 | Clips glide into the film | Look and feel | S | To do |
 | B15 | Always show the way to the next step | Guiding | S | To do |
@@ -876,6 +876,25 @@ Fixed that evening:
 - Browser test: two films share a clip; delete one, and the shared clip stays while its own clip goes.
 - Browser test: Make room deletes unused clips.
 - Browser test: a forced `QuotaExceededError` during Make my film shows the out-of-room message.
+
+### Done (2026-12-19)
+
+**What it is** (`src/project/space.ts`):
+- Deleting a film deletes the clips only that film used, and its recordings. Clips another film uses stay. The delete question now says so.
+- **Room on this computer**, for grown-ups on My films: how much the site uses of what the browser allows, and how many clips aren't in any film. **🧹 Make room** deletes those clips, recordings no film uses, and stored files nothing knows about. It turns red when under 10% or 1 GB is left.
+- When the app starts, it deletes half-finished copies (`removePartials` was never called before) and finished films already offered for saving.
+- One message for a full disk, used when saving a change, making the film with the AI helper, and copying clips: "This computer is out of room for films. A grown-up can make room on the My films page."
+- The AI helper skips the listening tool's first download when there isn't room for it, and says so, instead of failing.
+
+**Verified:**
+- 7 unit tests: unused clips (including a clip in the bin but not the cut), recordings found anywhere in a film, and "nearly full".
+- Browser test (`app-room.spec.ts`): two films share a clip; deleting one leaves the shared clip and deletes its own. Clips left behind the old way show in the panel, and Make room deletes them.
+- Browser test: storage refusing writes during Make my film shows the out-of-room message, not "Something went wrong".
+- Screenshot of the panel, checked by eye.
+
+**Not verified:**
+- **A really full disk.** The tests fake it.
+- **Keith's own storage:** Make room should free most of it, but I haven't seen his numbers.
 
 ## B13. A smaller listening tool that never starts again from nothing
 

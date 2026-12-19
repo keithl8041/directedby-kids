@@ -5,6 +5,8 @@ import { duplicateProject, filmSeconds, newProject, rename, type Project } from 
 import { askToKeepStorage, projects } from "../project/store.ts";
 import { Instruction } from "./ui/Say.tsx";
 import { setAutoRead, useSpeech } from "./speak.ts";
+import { formatBytes } from "../import/messages.ts";
+import { deleteFilm, makeRoom, nearlyFull, room, type Room } from "../project/space.ts";
 import { lowPowerReason, powerChoice, setPowerChoice, type PowerChoice } from "../power.ts";
 
 export function FilmsList({ onOpen, onAiSetup }: { onOpen: (id: string) => void; onAiSetup: () => void }) {
@@ -73,14 +75,15 @@ export function FilmsList({ onOpen, onAiSetup }: { onOpen: (id: string) => void;
           </p>
         ) : null}
         <FilmSize />
+        <RoomPanel films={films} />
         <button type="button" onClick={onAiSetup}>✨ The AI helper</button>
       </section>
       <dialog ref={dialog} onClose={() => setDeleting(null)} aria-labelledby="delete-title">
         <h2 id="delete-title">Delete “{deleting?.name}”?</h2>
-        <p>This can't be undone. The clips stay, so you can use them in another film.</p>
+        <p>This can't be undone. Clips only this film uses are deleted from this computer too. The camera keeps its own.</p>
         <div className="actions">
           <button type="button" className="danger" onClick={async () => {
-            if (deleting) await projects.remove(deleting.id);
+            if (deleting) await deleteFilm(deleting.id).catch((e: unknown) => console.error("Deleting the film failed", e));
             setDeleting(null);
             load();
           }}>Delete the film</button>
@@ -163,6 +166,44 @@ function FilmSize() {
         {reason ? `Making smaller films on this laptop to keep things smooth. ${reason}` : "Making full-size films."}
         {" "}Smaller films are quicker to make and kinder to older laptops and Chromebooks.
       </p>
+    </div>
+  );
+}
+
+/** How much room the films use, and Make room for clips no film uses (backlog B12). */
+function RoomPanel({ films }: { films: Project[] | null }) {
+  const [r, setR] = useState<Room | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [freed, setFreed] = useState<number | null>(null);
+  // Look again whenever the films change (a film deleted frees its clips).
+  useEffect(() => void room().then(setR), [films]);
+  if (!r) return null;
+  const full = nearlyFull(r);
+  return (
+    <div className="field" data-testid="room">
+      <span className="label">Room on this computer</span>
+      <p className={full ? "note problem-text" : "note"}>
+        {r.used !== null ? `Films and clips use ${formatBytes(r.used)}` : "Films and clips are kept here"}
+        {r.used !== null && r.quota !== null ? ` of the ${formatBytes(r.quota)} this browser allows.` : "."}
+        {full ? " That's nearly full." : ""}
+        {r.unused.length ? ` ${r.unused.length} ${r.unused.length === 1 ? "clip isn't" : "clips aren't"} in any film (${formatBytes(r.unusedBytes)}).` : ""}
+      </p>
+      {r.unused.length || full ? (
+        <div className="row">
+          <button type="button" disabled={busy} onClick={async () => {
+            setBusy(true);
+            const n = await makeRoom().catch((e: unknown) => {
+              console.error("Making room failed", e);
+              return 0;
+            });
+            setFreed(n);
+            setR(await room());
+            setBusy(false);
+          }}>🧹 Make room</button>
+          <span className="note">Deletes clips that aren't in any film. Films keep all their clips.</span>
+        </div>
+      ) : null}
+      {freed !== null ? <p className="note" role="status">{freed === 0 ? "Nothing to delete." : `Deleted ${freed} ${freed === 1 ? "clip" : "clips"}.`}</p> : null}
     </div>
   );
 }

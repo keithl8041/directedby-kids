@@ -6,6 +6,7 @@ import { aiHelper, aiLimit, aiSpend } from "../ai/keyStore.ts";
 import { makeFilm, type MakeStage } from "../ai/makeFilm.ts";
 import type { ClaudeProvider } from "../ai/claude.ts";
 import { formatBytes } from "../import/messages.ts";
+import { OUT_OF_ROOM, isQuotaError } from "../render/space.ts";
 import { MAX_STORY, setStory } from "../project/project.ts";
 import type { StepProps } from "./Editor.tsx";
 import { clipRecord } from "./media.ts";
@@ -21,6 +22,7 @@ function stageText(s: Exclude<MakeStage, { stage: "still" }>): { crew: Crew; tex
   switch (s.stage) {
     case "pictures": return { crew: "camera", text: `Watching your clips: ${s.done + 1} of ${s.total}`, fraction: s.done / s.total };
     case "download": return { crew: "sound", text: s.first ? "Getting the listening tool ready (only the first time)" : "Getting the listening tool ready", fraction: s.fraction };
+    case "noRoom": return { crew: "sound", text: "There isn't room for the listening tool, so the crew will just look this time", fraction: null };
     case "listening": return { crew: "sound", text: `Listening to your clips: ${s.done + 1} of ${s.total}`, fraction: s.done / s.total };
     case "thinking": return { crew: "editor", text: "Making your film. This takes about half a minute", fraction: null };
   }
@@ -103,7 +105,7 @@ export function StoryStep(props: StepProps) {
       if (controller.signal.aborted) setMaking({ phase: "idle" });
       else {
         console.error(e);
-        setMaking({ phase: "error", text: "Something went wrong making your film. Your clips are fine. Try again." });
+        setMaking({ phase: "error", text: isQuotaError(e) ? OUT_OF_ROOM : "Something went wrong making your film. Your clips are fine. Try again." });
       }
     }
   };

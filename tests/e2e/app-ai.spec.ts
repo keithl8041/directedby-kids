@@ -150,6 +150,27 @@ test("the AI helper makes the film from clips and a story; the directors keep it
   expect(errors).toEqual([]);
 });
 
+test("storage full while making the film: says how to make room, not 'something went wrong'", async ({ page }) => {
+  test.setTimeout(2 * 60_000);
+  const sent: Sent[] = [];
+  await standIn(page, sent);
+  await switchOnAi(page);
+  await newFilm(page, clips);
+  await page.getByTestId("listen-ask").getByRole("button", { name: "No, just look" }).click();
+  await expect(page.getByTestId("listen-ask")).toHaveCount(0);
+  // From now on, the browser's storage refuses anything new, as it does when full.
+  await page.evaluate(() => {
+    const put = IDBObjectStore.prototype.put;
+    IDBObjectStore.prototype.put = function (this: IDBObjectStore, ...args: Parameters<typeof put>) {
+      if (this.name === "settings") throw new DOMException("The quota has been exceeded.", "QuotaExceededError");
+      return put.apply(this, args);
+    };
+  });
+  await page.getByRole("button", { name: "✨ Make my film" }).click();
+  await expect(page.getByText(/out of room for films\. A grown-up can make room on the My films page/)).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByText(/Something went wrong/)).toHaveCount(0);
+});
+
 test("with no key, the directors make it themselves", async ({ page }) => {
   await page.goto("/");
   await newFilm(page, clips.slice(0, 1));

@@ -33,6 +33,9 @@ export function fitsInMemory(durationSec: number, width: number, height: number,
   return film <= budget;
 }
 
+/** What to say when the site's own storage is full, wherever it happens (backlog B12). */
+export const OUT_OF_ROOM = "This computer is out of room for films. A grown-up can make room on the My films page.";
+
 export function isQuotaError(e: unknown): boolean {
   return e instanceof DOMException && e.name === "QuotaExceededError";
 }

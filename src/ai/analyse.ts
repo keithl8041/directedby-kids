@@ -26,7 +26,9 @@ export type AnalyseStage =
   | { stage: "still"; clipId: string; jpeg: Blob }
   /** `first` until this model has loaded once here; after that it comes from the browser's cache. */
   | { stage: "download"; fraction: number; first: boolean }
-  | { stage: "listening"; done: number; total: number };
+  | { stage: "listening"; done: number; total: number }
+  /** No room for the listening tool, so the crew only looks this time (backlog B12). */
+  | { stage: "noRoom" };
 
 export type ClipToAnalyse = { clipId: string; storedName: string };
 
@@ -61,6 +63,13 @@ const speechLoaded = {
     if (!keys.includes(key)) await run("settings", "readwrite", (s) => s.put([...keys, key], LOADED)).catch(() => undefined);
   },
 };
+
+/** Whether there's room to keep a download of this size, with some to spare. Unknown counts as room. */
+async function roomFor(bytes: number): Promise<boolean> {
+  const e = await navigator.storage?.estimate?.().catch(() => null);
+  if (!e?.quota || e.usage === undefined) return true;
+  return e.quota - e.usage > bytes * 1.2;
+}
 
 /**
  * Analyses every clip not already done. With `listen`, also turns speech into text,
@@ -108,7 +117,10 @@ export async function analyseClips(
       const choice = await speechChoice();
       const key = `${choice.modelId}:${choice.device}`;
       const first = !(await speechLoaded.get()).includes(key);
-      try {
+      if (first && !(await roomFor(choice.bytes))) {
+        listening = false;
+        onStage({ stage: "noRoom" });
+      } else try {
         await speech.load(choice.modelId, choice.device, (loaded, total) => onStage({ stage: "download", fraction: total ? loaded / total : 0, first }));
         await speechLoaded.add(key);
       } catch {

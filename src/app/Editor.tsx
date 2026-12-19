@@ -5,7 +5,7 @@ import type { Player } from "../player/player.ts";
 import { apply, canRedo, canUndo, redo, startHistory, undo, type History } from "../project/history.ts";
 import { rename, type Project } from "../project/project.ts";
 import { projects } from "../project/store.ts";
-import { isQuotaError } from "../render/space.ts";
+import { OUT_OF_ROOM, isQuotaError } from "../render/space.ts";
 import { ClipsStep } from "./ClipsStep.tsx";
 import type { Applied } from "../ai/apply.ts";
 import { ChangeStep } from "./ChangeStep.tsx";
@@ -190,7 +190,7 @@ export function Editor({ filmId, onClose, onAiSetup }: { filmId: string; onClose
       </header>
       {saveError ? (
         <Message kind="problem">
-          {saveError === "room" ? "We couldn't save your latest change. There isn't enough room on this computer." : "We couldn't save your latest change. Try that again."}
+          {saveError === "room" ? `We couldn't save your latest change. ${OUT_OF_ROOM}` : "We couldn't save your latest change. Try that again."}
         </Message>
       ) : null}
       <h1 className="sr-only">{present.name}: {STEPS.find((s) => s.id === step)?.label}</h1>

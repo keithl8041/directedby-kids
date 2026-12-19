@@ -1276,3 +1276,6 @@ input[type="range"] {
     display: none;
   }
 }
+
+/* Room on this computer (B12): nearly full. */
+.note.problem-text { color: var(--problem); font-weight: 600; }

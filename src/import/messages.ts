@@ -35,7 +35,7 @@ export const finishedText = "All copied. You can unplug the camera now. Eject it
 export const finishedFilesText = "All copied.";
 export const interruptedText = (saved: number) =>
   `The camera stopped answering. ${saved} ${saved === 1 ? "clip is" : "clips are"} safe. Plug it back in and press Carry on.`;
-export const noRoomText = "There isn't room for all of these. Untick some clips.";
+export const noRoomText = "There isn't room for all of these. Untick some clips, or a grown-up can make room on the My films page.";
 export const cameraGoneText = "We can't find the camera. Plug it in, switch it on and choose it again.";
 export const nothingFoundText =
   "We didn't find any clips. Try another cable first, because some cables only charge. Then check the camera is on, and try another port.";
