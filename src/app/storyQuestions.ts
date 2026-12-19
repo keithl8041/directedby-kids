@@ -159,7 +159,10 @@ export const kindById = (id: string | undefined) => KINDS.find((k) => k.id === i
 const capitalise = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 /** What 🔊 reads for the kinds of film: the question, then every choice (backlog B20). */
-export const readKinds = () => `What kind of film is it? ${KINDS.map((k) => k.name).join(", ")}. Or Surprise me, or I'll write it myself.`;
+export const readKinds = () =>
+  `What kind of film is it? Pick one: ${KINDS.map((k) => k.name).join(", ")}. Or Surprise me, or I'll write it myself. ${KINDS_THEN}`;
+/** Shown under "What kind of film is it?", and read after its choices. */
+export const KINDS_THEN = "Then answer a few questions, and the AI helper will make your film.";
 
 /** What 🔊 reads for a question: the question, then its answers, for children who can't read them yet. */
 export const readQuestion = (q: Question) => `${q.ask} ${q.chips.map(capitalise).join(", ")}. Or type your own.`;

@@ -67,7 +67,8 @@ test("everything to tap is at least 44 px, on every screen", async ({ page }) =>
   await check("Story");
   await page.getByRole("button", { name: "3. Change it" }).click();
   await parts(page).nth(1).click();
-  await check("Cut and order");
+  await check("A part");
+  await page.getByRole("button", { name: "✕ Done" }).click();
   for (const tab of ["🎨 Look", "🔤 Words", "🎵 Sounds"]) {
     await page.getByRole("tab", { name: tab }).click();
     await check(tab);

@@ -12,28 +12,26 @@ import type { StepProps } from "./Editor.tsx";
 import { formatClock, formatLength } from "./format.ts";
 import { Message } from "./ui/Message.tsx";
 
+// The whole film's tabs, shown under their tab in Change it (ChangeStep.tsx).
 export function LookPanel(props: StepProps) {
   return (
-    <section className="panel" role="tabpanel" aria-labelledby="look-title">
-      <h2 id="look-title">The look of the whole film</h2>
+    <div className="whole-tool" role="tabpanel" aria-labelledby="tab-look">
       <Look {...props} only="film" />
-    </section>
+    </div>
   );
 }
 
 export function WordsPanel(props: StepProps) {
   return (
-    <section className="panel" role="tabpanel" aria-labelledby="words-title">
-      <h2 id="words-title">Words</h2>
+    <div className="whole-tool" role="tabpanel" aria-labelledby="tab-words">
       <Words {...props} />
-    </section>
+    </div>
   );
 }
 
 export function SoundsPanel(props: StepProps) {
   return (
-    <section className="panel" role="tabpanel" aria-labelledby="sounds-title">
-      <h2 id="sounds-title">Sounds and music</h2>
+    <div className="whole-tool" role="tabpanel" aria-labelledby="tab-sounds">
       <div className="row">
         <button type="button" aria-pressed={voicesLouder(props.project)}
           onClick={() => props.edit((p) => setAllClipVolumes(p, voicesLouder(p) ? 1 : LOUDER))}>
@@ -42,7 +40,7 @@ export function SoundsPanel(props: StepProps) {
         <span className="note">Turns up the sound of every clip.</span>
       </div>
       <Sounds {...props} />
-    </section>
+    </div>
   );
 }
 
@@ -51,13 +49,54 @@ export function PartLook(props: StepProps) {
   return <Look {...props} only="part" />;
 }
 
-/** The filter for the whole film, or for the picked part. With `only`, no choosing between them. */
-function Look({ project, edit, selected, only }: StepProps & { only?: "film" | "part" }) {
+/** One part's words (backlog B18): a caption along the bottom of a clip, or the words of words on their own. */
+export function PartWords({ project, edit, selected, select, player }: StepProps) {
+  const shot = selected !== null ? project.film.shots[selected] : undefined;
+  if (!shot || selected === null) return null;
+  if (isTitle(shot)) {
+    return (
+      <>
+        <TextField id={`card-${selected}`} label="The words" value={shot.text} multiline onChange={(text) => {
+          edit((p) => setTitle(p, selected, { text }), `card-text-${shot.id}`);
+          seekTo(project, player, selected);
+        }} />
+        <span id="part-style" className="label">How they look</span>
+        <StylePicker id="part-style" value={shot.style} onChange={(style) => edit((p) => setTitle(p, selected, { style }))} />
+      </>
+    );
+  }
+  return (
+    <>
+      <TextField id="caption" label="Words along the bottom of this part" value={shot.caption ?? ""} onChange={(caption) => {
+        edit((p) => setClipSettings(p, selected, { caption }), `caption-${shot.id}`);
+      }} />
+      <div className="row">
+        <button type="button" onClick={() => {
+          edit((p) => addTitle(p, selected + 1, "Meanwhile..."));
+          select(selected + 1);
+          seekTo(project, player, selected + 1);
+        }}>＋ Add words after this part</button>
+        <span className="note">Words on their own, like “Meanwhile…” or “The next day”.</span>
+      </div>
+    </>
+  );
+}
+
+/** Shows the start of part `i` in the player. */
+function seekTo(project: StepProps["project"], player: StepProps["player"], i: number) {
+  let t = 0;
+  for (let k = 0; k < i; k++) {
+    const s = project.film.shots[k];
+    if (s) t += isTitle(s) ? s.durationSec : (s.outSec - s.inSec) / (s.speed ?? 1);
+  }
+  void player?.seek(t + 0.05);
+}
+
+/** The filter for the whole film, or for the picked part. */
+function Look({ project, edit, selected, only }: StepProps & { only: "film" | "part" }) {
   const shot = selected !== null ? project.film.shots[selected] : undefined;
   const clipSelected = !!shot && isClipShot(shot);
-  const [chosen, setScope] = useState<"film" | "part">(clipSelected && shot.filter ? "part" : "film");
-  const scope = only ?? chosen;
-  const onPart = scope === "part" && clipSelected;
+  const onPart = only === "part" && clipSelected;
   const current = onPart ? shot.filter : project.film.filter;
   const choose = (id: string | null, strength = current?.strength ?? 0.8) => {
     const filter = id ? { id, strength } : null;
@@ -66,15 +105,6 @@ function Look({ project, edit, selected, only }: StepProps & { only?: "film" | "
   };
   return (
     <>
-      {only ? null : <div className="field">
-        <span id="scope-label" className="label">Change the look of</span>
-        <div className="choices" role="group" aria-labelledby="scope-label">
-          <button type="button" aria-pressed={!onPart} onClick={() => setScope("film")}>The whole film</button>
-          <button type="button" aria-pressed={onPart} disabled={!clipSelected} onClick={() => setScope("part")}>
-            {clipSelected ? `Only part ${(selected ?? 0) + 1}` : "One part (pick it in Cut and order)"}
-          </button>
-        </div>
-      </div>}
       <div className="field">
         <span id="filter-label" className="label">Filter</span>
         <div className="choices" role="group" aria-labelledby="filter-label">
@@ -117,21 +147,12 @@ function TextField({ id, label, value, onChange, multiline, max = 120 }: { id: s
   );
 }
 
-function Words({ project, edit, selected, player }: StepProps) {
+function Words({ project, edit, player }: StepProps) {
   const shots = project.film.shots;
   const opening = shots[0] && isTitle(shots[0]) ? shots[0] : null;
-  const shot = selected !== null ? shots[selected] : undefined;
   const credits = project.film.credits ?? { show: true, names: "", style: "bold" as const };
   const cards = shots.map((s, i) => ({ s, i })).filter(({ s, i }) => isTitle(s) && !(i === 0 && opening));
-  const show = (i: number) => {
-    // Show the card being changed.
-    let t = 0;
-    for (let k = 0; k < i; k++) {
-      const s = shots[k];
-      if (s) t += isTitle(s) ? s.durationSec : (s.outSec - s.inSec) / (s.speed ?? 1);
-    }
-    void player?.seek(t + 0.05);
-  };
+  const show = (i: number) => seekTo(project, player, i);
   return (
     <>
       <h3>Opening title</h3>
@@ -141,7 +162,7 @@ function Words({ project, edit, selected, player }: StepProps) {
             edit((p) => setTitle(p, 0, { text }), "opening-text");
             show(0);
           }} />
-          <span id="opening-style" className="sr-only">Opening title style</span>
+          <span id="opening-style" className="label">How it looks</span>
           <StylePicker id="opening-style" value={opening.style} onChange={(style) => {
             edit((p) => setTitle(p, 0, { style }));
             show(0);
@@ -155,12 +176,7 @@ function Words({ project, edit, selected, player }: StepProps) {
       )}
 
       <h3>Words on their own</h3>
-      <p className="note">Like “Meanwhile…” or “The next day”. They go after the part you picked in Cut and order.</p>
-      <button type="button" onClick={() => {
-        const at = selected !== null ? selected + 1 : shots.length;
-        edit((p) => addTitle(p, at, "Meanwhile..."));
-        show(at);
-      }}>＋ Add words {selected !== null ? `after part ${selected + 1}` : "at the end"}</button>
+      <p className="note">Like “Meanwhile…” or “The next day”. To put them after a part, tap the part, then 🔤 Words.</p>
       {cards.map(({ s, i }) => isTitle(s) ? (
         <div key={s.id ?? i} className="panel">
           <TextField id={`card-${i}`} label={`Part ${i + 1}`} value={s.text} multiline onChange={(text) => {
@@ -171,13 +187,10 @@ function Words({ project, edit, selected, player }: StepProps) {
           <StylePicker id={`card-style-${i}`} value={s.style} onChange={(style) => edit((p) => setTitle(p, i, { style }))} />
         </div>
       ) : null)}
-
-      <h3>Caption</h3>
-      {shot && isClipShot(shot) && selected !== null ? (
-        <TextField id="caption" label={`Words along the bottom of part ${selected + 1}`} value={shot.caption ?? ""} onChange={(caption) => {
-          edit((p) => setClipSettings(p, selected, { caption }), `caption-${shot.id}`);
-        }} />
-      ) : <p className="note">Pick a clip in Cut and order to give it a caption.</p>}
+      <button type="button" onClick={() => {
+        edit((p) => addTitle(p, shots.length, "Meanwhile..."));
+        show(shots.length);
+      }}>＋ Add words at the end</button>
 
       <h3>Directed by</h3>
       {credits.show ? (
@@ -186,7 +199,7 @@ function Words({ project, edit, selected, player }: StepProps) {
             onChange={(names) => edit((p) => setCredits(p, { names }), "credits-names")} />
           <p className="note">Leave it empty and it says “Directed by kids”. Names stay on this computer.</p>
           <Crew roles={credits.roles ?? []} onChange={(roles) => edit((p) => setCredits(p, { roles }), "credits-roles")} />
-          <span id="credits-style" className="sr-only">Credits style</span>
+          <span id="credits-style" className="label">How the end card looks</span>
           <StylePicker id="credits-style" value={credits.style} onChange={(style) => edit((p) => setCredits(p, { style }))} />
           <div className="row">
             <button type="button" onClick={() => void player?.seek(Math.max(0, (player?.duration ?? 0) - 1))}>Show the end card</button>

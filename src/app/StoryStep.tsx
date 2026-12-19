@@ -143,20 +143,25 @@ export function StoryStep(props: StepProps) {
   }
 
   const overLimit = !!money && money.spent >= money.limit;
+  const working = making.phase === "making";
+  // ✨ Make my film: shown when the story is ready, so there's one thing to do at a time.
+  const makeButton = (
+    <>
+      <div className="actions">
+        <button type="button" className="main big" disabled={overLimit || !online} onClick={() => void make()}>
+          ✨ Make my film
+        </button>
+      </div>
+      {money && !overLimit ? <p className="note">For grown-ups: this film has used about ${money.spent.toFixed(2)} of its ${money.limit.toFixed(2)} AI limit.</p> : null}
+    </>
+  );
   return (
     <section className="panel" aria-labelledby="story-title">
-      <Instruction>
-        <h2 id="story-title">What's your film about?</h2>
-        {helper ? <p>Answer a few questions, and the AI helper will make your film.</p> : null}
-      </Instruction>
-      {helper && making.phase !== "making" ? (
-        <StoryQuestions answers={readAnswers(project.storyAnswers)} story={project.story ?? ""} disabled={false}
-          onAnswers={(a) => edit((p) => setStoryAnswers(p, a, a ? buildStory(a) : p.story ?? ""), "story")}
-          onOwn={(text) => edit((p) => setStory({ ...p, storyAnswers: undefined }, text), "story")} />
-      ) : null}
-
       {helper === undefined ? null : helper === null ? (
         <>
+          <Instruction>
+            <h2 id="story-title">What's your film about?</h2>
+          </Instruction>
           <Message live={false}>The AI helper isn't switched on. A grown-up can switch it on, or you can make the film yourself.</Message>
           <div className="actions">
             <button type="button" className="main big" onClick={() => goTo("change")}>Make it myself</button>
@@ -165,36 +170,38 @@ export function StoryStep(props: StepProps) {
         </>
       ) : (
         <>
-          {!online && making.phase !== "making" ? (
+          <h2 id="story-title" className="sr-only">Your story</h2>
+          {!online && !working ? (
             <Message live={false} testId="offline">The AI helper needs the internet. You can make it yourself now, or come back when you're online.</Message>
           ) : null}
-          {consent === null && making.phase !== "making" ? (
-            <Message live={false} testId="listen-ask">
-              <p>Can the AI helper listen to what people say in your clips? It needs to download a listening tool once ({formatBytes(downloadSize)}). The sound stays on this computer.</p>
+          {overLimit ? <Message kind="problem" live={false}>This film has used up its AI helper money. A grown-up can raise the limit, or you can make it yourself.</Message> : null}
+          {making.phase === "error" ? <Message kind="problem">{making.text}</Message> : null}
+          {working ? (
+            <CrewAtWork crew={making.crew} text={making.text} fraction={making.fraction} stills={stills} onStop={() => abort.current?.abort()} />
+          ) : consent === null ? (
+            // Asked once, before the questions, so it isn't in the way of them.
+            <div className="question-card" data-testid="listen-ask">
+              <Instruction>
+                <h2>Before you start</h2>
+                <p>Can the AI helper listen to what people say in your clips? It needs to download a listening tool once ({formatBytes(downloadSize)}). The sound stays on this computer.</p>
+              </Instruction>
               <div className="row">
-                <button type="button" onClick={() => void speechConsent.set(true).then(() => {
+                <button type="button" className="main" onClick={() => void speechConsent.set(true).then(() => {
                   setConsent(true);
                   void fetchEarly();
                 })}>Yes, listen too</button>
                 <button type="button" onClick={() => void speechConsent.set(false).then(() => setConsent(false))}>No, just look</button>
               </div>
-            </Message>
-          ) : null}
-          {making.phase === "making" ? (
-            <CrewAtWork crew={making.crew} text={making.text} fraction={making.fraction} stills={stills} onStop={() => abort.current?.abort()} />
-          ) : (
-            <div className="actions">
-              <button type="button" className="main big" disabled={consent === null || consent === undefined || overLimit || !online} onClick={() => void make()}>
-                ✨ Make my film
-              </button>
-              {/* When the AI helper can't help, making it by hand is right here; otherwise it's the bar's Next. */}
-              {!online || overLimit ? <button type="button" onClick={() => goTo("change")}>Make it myself</button> : null}
-              <span className="note">You can skip the questions. The AI helper will make up the best story it can from your clips.</span>
             </div>
+          ) : consent === undefined ? null : (
+            <StoryQuestions answers={readAnswers(project.storyAnswers)} story={project.story ?? ""} disabled={false} make={makeButton}
+              onAnswers={(a) => edit((p) => setStoryAnswers(p, a, a ? buildStory(a) : p.story ?? ""), "story")}
+              onOwn={(text) => edit((p) => setStory({ ...p, storyAnswers: undefined }, text), "story")} />
           )}
-          {making.phase === "error" ? <Message kind="problem">{making.text}</Message> : null}
-          {overLimit ? <Message kind="problem" live={false}>This film has used up its AI helper money. A grown-up can raise the limit, or you can make it yourself.</Message> : null}
-          {money && !overLimit ? <p className="note">For grown-ups: this film has used about ${money.spent.toFixed(2)} of its ${money.limit.toFixed(2)} AI limit.</p> : null}
+          {/* When the AI helper can't help, making it by hand is right here; otherwise it's the bar's Next. */}
+          {!working && (!online || overLimit) ? (
+            <div className="actions"><button type="button" onClick={() => goTo("change")}>Make it myself</button></div>
+          ) : null}
         </>
       )}
     </section>

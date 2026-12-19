@@ -1,9 +1,9 @@
 // The story questions (backlog B16). First, what kind of film it is; then one question at a
 // time, with answers to tap or their own to type, and Skip and Back on every one. Their story
 // builds up beside the questions as they go. They can also write it all themselves.
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
-  KINDS, MAX_ANSWER, cleanAnswer, kindById, readKinds, readQuestion, storySentences, surprise, type Kind, type StoryAnswers,
+  KINDS, KINDS_THEN, MAX_ANSWER, cleanAnswer, kindById, readKinds, readQuestion, storySentences, surprise, type Kind, type StoryAnswers,
 } from "./storyQuestions.ts";
 import { Instruction } from "./ui/Say.tsx";
 import { useSayAnswer, type SayAnswer } from "./useSayAnswer.ts";
@@ -13,10 +13,12 @@ type Stage = { at: "kinds" } | { at: "ask"; index: number } | { at: "done" } | {
 /** How long a tapped answer stays lit before the next question, so it's clear it was chosen. */
 const ADVANCE_MS = 450;
 
-export function StoryQuestions({ answers, story, disabled, onAnswers, onOwn }: {
+export function StoryQuestions({ answers, story, disabled, make, onAnswers, onOwn }: {
   answers: StoryAnswers | undefined;
   story: string;
   disabled: boolean;
+  /** ✨ Make my film, shown once the story is ready: after the questions, or with their own words. */
+  make: ReactNode;
   onAnswers: (a: StoryAnswers | undefined) => void;
   /** Their own words, typed. */
   onOwn: (text: string) => void;
@@ -61,12 +63,13 @@ export function StoryQuestions({ answers, story, disabled, onAnswers, onOwn }: {
     return (
       <div className="story-questions">
         <Instruction>
-          <h3>Write your story</h3>
-          <label htmlFor="story">Who's in it? What happens? How does it end?</label>
+          <h2>Write your story</h2>
+          <label htmlFor="story">Who's in it? What happens? How does it end? Then press ✨ Make my film.</label>
         </Instruction>
         <textarea id="story" rows={4} maxLength={500} value={story} disabled={disabled}
           placeholder="Our teddy goes missing and we search the whole house. We find him hiding in the washing basket!"
           onChange={(e) => onOwn(e.target.value)} />
+        {make}
         <div className="row">
           <button type="button" className="quiet" disabled={disabled} onClick={() => {
             onAnswers(undefined);
@@ -82,7 +85,8 @@ export function StoryQuestions({ answers, story, disabled, onAnswers, onOwn }: {
     return (
       <div className="story-questions">
         <Instruction say={readKinds()}>
-          <h3 id="kinds-title">What kind of film is it?</h3>
+          <h2 id="kinds-title">What kind of film is it?</h2>
+          <p>Pick one. {KINDS_THEN}</p>
         </Instruction>
         <div className="kind-cards" role="group" aria-labelledby="kinds-title">
           {KINDS.map((k) => (
@@ -115,11 +119,12 @@ export function StoryQuestions({ answers, story, disabled, onAnswers, onOwn }: {
       <div className="story-questions with-story">
         <div className="question-card done-card">
           <Instruction>
-            <h3>{sentences.length ? "🎉 That's your story!" : "You skipped them all. That's fine!"}</h3>
-            <p>{sentences.length ? "Press ✏️ to change a bit, or make your film." : "The AI helper will make up a story from your clips."}</p>
+            <h2>{sentences.length ? "🎉 That's your story!" : "You skipped them all. That's fine!"}</h2>
+            <p>{sentences.length ? "Now press ✨ Make my film. Press ✏️ first to change a bit." : "Press ✨ Make my film, and the AI helper will make up a story from your clips."}</p>
           </Instruction>
-          <div className="row">
-            <button type="button" disabled={disabled} onClick={() => go({ at: "ask", index: 0 })}>← Go through the questions again</button>
+          {make}
+          <div className="row done-more">
+            <button type="button" className="quiet" disabled={disabled} onClick={() => go({ at: "ask", index: 0 })}>← Go through the questions again</button>
             <button type="button" className="quiet" disabled={disabled} onClick={() => go({ at: "kinds" })}>Pick a different kind of film</button>
           </div>
         </div>
@@ -175,7 +180,7 @@ function QuestionCard({ kind, index, current, disabled, mic, heard, onSay, onSto
         {kind.questions.map((x, i) => <li key={x.id} className={i < index ? "past" : i === index ? "now" : ""} aria-hidden="true" />)}
       </ol>
       <Instruction say={readQuestion(q)}>
-        <h3 id="question-title"><span className="question-icon" aria-hidden="true">{q.icon}</span> {q.ask}</h3>
+        <h2 id="question-title"><span className="question-icon" aria-hidden="true">{q.icon}</span> {q.ask}</h2>
       </Instruction>
       <div className="answer-chips" role="group" aria-labelledby="question-title">
         {q.chips.map((c) => (

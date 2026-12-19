@@ -86,11 +86,11 @@ for (const size of WIDTHS) {
     await shot("clips-done");
 
     await page.getByRole("button", { name: /Next: tell your story/ }).click();
+    const noListen = page.getByTestId("listen-ask").getByRole("button", { name: /No, just look/ });
+    if (await noListen.isVisible()) await noListen.click();
     await page.getByRole("button", { name: "I'll write it myself" }).click();
     await page.locator("#story").fill("A rainbow goes looking for its best friend.");
     await shot("story-ready");
-    const noListen = page.getByTestId("listen-ask").getByRole("button", { name: /No, just look/ });
-    if (await noListen.isVisible()) await noListen.click();
     await page.getByRole("button", { name: /Make my film/ }).click();
     await page.getByTestId("making-film").waitFor();
     await page.locator('[data-crew="editor"][data-state="working"]').waitFor({ timeout: 60_000 });
@@ -101,6 +101,7 @@ for (const size of WIDTHS) {
     await shot("change-cut");
     await page.getByTestId("row").locator("button.shot").nth(1).click();
     await shot("change-cut-part");
+    await page.getByRole("button", { name: "✕ Done" }).click();
     await page.getByRole("tab", { name: /Look/ }).click();
     await shot("change-look");
     await page.getByRole("tab", { name: /Words/ }).click();

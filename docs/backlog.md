@@ -38,6 +38,7 @@ The rules in `CLAUDE.md` apply to every item. The ones that come up most here:
 | B23 | Play just this part | Guiding | S | **Done** 2026-12-19 |
 | B24 | Tests for the stall and the nearly-full warning | Testing | S | **Done** 2026-12-19 |
 | B25 | Watch children use it | Guiding | M | **Needs Keith** |
+| B26 | One thing at a time on Story and Change it | Guiding | M | **Done** 2026-12-19 |
 
 **Suggested order:** B0 → B7 → B1 → B2 → B4 → B8 → B11 → B10 → B9 → B5 → B6, with B3 whenever its material arrives.
 
@@ -1242,6 +1243,37 @@ With "Read things out loud by themselves" switched on, each question is read as 
 **Goal.** Find where real children stop, ask for help or give up.
 
 **How.** A 7-year-old and a 10-year-old each make a film on lab, with a grown-up watching who doesn't help. Note every stop and every question. Those notes become the next backlog items.
+
+## B26. One thing at a time on Story and Change it
+
+**Goal.** Each screen says what to do now, with one main button. Keith found Story and Change it a jumble of options.
+
+**What the screenshots showed** (`TOUR=1 npx playwright test --project=app tests/e2e/app-tour.spec.ts` photographs every screen at laptop and iPad size):
+- Story had two headings, three 🔊 buttons, the grown-up listening question in the middle of the child's questions, and a greyed-out ✨ Make my film beside "You can skip the questions".
+- Change it had six boxes: the AI's summary, the strip, a hint, the whole film's tabs, the open tab in a box of its own, and Not used. A part's tools and the whole film's tabs showed together.
+- Captions and "words after this part" could no longer be reached: opening a whole-film tab closed the part, and the Words tab still said "Pick a clip in Cut and order".
+- The player was meant to stay on screen, but didn't. On an iPad held upright it was squashed into a thin column.
+
+**Done.**
+- Story shows one thing at a time:
+  - "Before you start" asks about listening, on its own, once.
+  - Then the screen asks "What kind of film is it?", then each question.
+  - Then "That's your story!" appears, with ✨ Make my film inside it.
+  - If they write their own story, ✨ Make my film sits under the box.
+  - The grown-ups' money line moved under ✨ Make my film.
+- Change it has one box for the film:
+  - It holds the AI's summary, one 👆 line saying what to do, the strip, Split here and Go back to the AI's version.
+  - Under it is either the open part or "Or change the whole film", never both. The open tab's tools sit inside that box.
+  - "Not in your film" moved to the bottom.
+- Each part has a 🔤 Words tool:
+  - For a clip: a caption, and "＋ Add words after this part". The new words then open, ready to change.
+  - For words on their own: the words and how they look, where before it only pointed to another tab.
+- The whole film's Words tab no longer mentions Cut and order. Its style buttons now have labels.
+- The player stays in view beside the tools on a laptop. Below 900 px wide it goes above the tools. On a tall screen like an upright iPad it stays on screen, at a quarter of the height.
+- Opening a part or a tab scrolls its tools into view, clear of the Back and Next bar.
+- Tests: a new one for a part's words. The story tests now answer the listening question first, and pick a kind or Surprise me before ✨ Make my film.
+
+**Not verified:** with children (B25), or on a real iPad. Whether children find ✕ Done, the way back to the whole film's tabs, is worth watching.
 
 ## A slow laptop, as near as a test can get (2026-12-19)
 

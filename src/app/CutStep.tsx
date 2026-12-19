@@ -5,25 +5,28 @@
 import { useEffect, useRef } from "react";
 import { FPS, isClipShot, isTitle, shotSeconds, timeline, type ClipShot, type Shot, type Speed } from "../film/film.ts";
 import {
-  changedSinceAi, deleteShot, duplicateShot, moveShot, placeClip, setClipSettings, splitAt, trimShot, type Project,
+  backToAi, changedSinceAi, deleteShot, differsFromAi, duplicateShot, moveShot, placeClip, setClipSettings, splitAt, trimShot, type Project,
 } from "../project/project.ts";
 import { Thumb } from "./ClipsStep.tsx";
 import type { StepProps } from "./Editor.tsx";
 import { formatLength } from "./format.ts";
-import { PartLook } from "./MagicStep.tsx";
+import { PartLook, PartWords } from "./MagicStep.tsx";
 import { useReorder } from "./useReorder.ts";
 import { Instruction } from "./ui/Say.tsx";
 import { Tabs } from "./ui/Tabs.tsx";
 
 /** A part's tools, one open at a time (backlog B18). */
-export type Tool = "trim" | "speed" | "sound" | "look" | "move";
+export type Tool = "trim" | "speed" | "sound" | "words" | "look" | "move";
 const CLIP_TOOLS: { id: Tool; label: string }[] = [
   { id: "trim", label: "✂ Shorter or longer" },
   { id: "speed", label: "🐢 Speed" },
   { id: "sound", label: "🔈 Sound" },
+  { id: "words", label: "🔤 Words" },
   { id: "look", label: "🎨 Its look" },
   { id: "move", label: "↔ Move or copy" },
 ];
+/** Words on their own: change the words, or move them. */
+const CARD_TOOLS = CLIP_TOOLS.filter((t) => t.id === "words" || t.id === "move");
 const SECTION = { beginning: "Beginning", middle: "Middle", end: "End" } as const;
 
 /** The small step for fine trimming: a finger covers the slider, so buttons help. */
@@ -35,8 +38,8 @@ const SPEED_LABELS: { speed: Speed; label: string }[] = [
   { speed: 2, label: "🐇 Speed up" },
 ];
 
-export function CutStep(props: StepProps & { tool: Tool; setTool: (t: Tool) => void; onPick: () => void }) {
-  const { project, edit, selected, select, player, time, clipsVersion, onPick } = props;
+export function CutStep(props: StepProps & { tool: Tool; setTool: (t: Tool) => void }) {
+  const { project, edit, selected, select, player, time, clipsVersion } = props;
   const plan = timeline(project.film);
   const reorder = useReorder(project.film.shots.length, (from, to) => {
     edit((p) => moveShot(p, from, to));
@@ -65,7 +68,12 @@ export function CutStep(props: StepProps & { tool: Tool; setTool: (t: Tool) => v
   return (
     <>
       <section className="panel" aria-labelledby="row-title">
-        <h2 id="row-title">Your film</h2>
+        <Instruction>
+          <h2 id="row-title">Your film</h2>
+          {project.ai ? <p className="status" data-testid="ai-summary">{project.ai.storySummary}</p> : null}
+          {project.ai ? <p className="note">That was the AI helper's idea. It's your film: change anything you like.</p> : null}
+          <p className="tap-hint">👆 {selected === null ? "Tap a part to change it, or drag it to move it." : "Tap another part, or press ✕ Done."}</p>
+        </Instruction>
         <ol className={`film-row${reorder.held !== null ? " reordering" : ""}`} data-testid="row" ref={reorder.row}>
           {shots.map((shot, i) => {
             const reason = shot.id ? project.ai?.parts[shot.id]?.reason : undefined;
@@ -81,7 +89,6 @@ export function CutStep(props: StepProps & { tool: Tool; setTool: (t: Tool) => v
                   {...reorder.handlers(i)}
                   onClick={() => {
                     select(i);
-                    onPick();
                     void player?.seek(startOf(i));
                   }}>
                   {isTitle(shot)
@@ -99,12 +106,19 @@ export function CutStep(props: StepProps & { tool: Tool; setTool: (t: Tool) => v
             edit((p) => splitAt(p, time));
             if (nowShot) select(nowShot.index + 1);
           }} disabled={!canSplit}>✂ Split here</button>
-          <span className="note">Cuts the part under the playhead in two. Drag a part to move it.</span>
+          <span className="note">Cuts the part under the playhead in two.</span>
         </div>
+        {project.ai && differsFromAi(project) ? (
+          <div className="row">
+            <button type="button" onClick={() => {
+              edit((p) => backToAi(p));
+              select(null);
+            }}>↺ Go back to the AI's version</button>
+            <span className="note">✏ shows what you changed. Undo brings your changes back.</span>
+          </div>
+        ) : null}
       </section>
-      {selected !== null && shots[selected] ? <ShotPanel {...props} index={selected} shot={shots[selected]} startSec={startOf(selected)} /> : (
-        <Instruction><p className="tap-hint">👆 Tap a part of your film to change it.</p></Instruction>
-      )}
+      {selected !== null && shots[selected] ? <ShotPanel {...props} index={selected} shot={shots[selected]} startSec={startOf(selected)} /> : null}
     </>
   );
 }
@@ -123,8 +137,9 @@ export function NotUsed({ project, edit, clipsVersion }: StepProps) {
   const unused = project.bin.filter((c) => !used.has(c.clipId));
   if (!unused.length) return null;
   return (
-    <section className="panel" aria-labelledby="not-used-title">
-      <h2 id="not-used-title">Not used</h2>
+    <section className="panel not-used" aria-labelledby="not-used-title">
+      <h2 id="not-used-title">Not in your film</h2>
+      <p className="note">Clips you copied that aren't in the film. Press ＋ Put it in to add one at the end.</p>
       <ul className="cards" data-testid="not-used">
         {unused.map((c) => (
           <li key={c.clipId} className="clip-card">
@@ -147,8 +162,8 @@ function describe(p: Project, shot: Shot): string {
 function ShotPanel(props: StepProps & { index: number; shot: Shot; startSec: number; tool: Tool; setTool: (t: Tool) => void }) {
   const { project, edit, select, player, index, shot, startSec, tool, setTool } = props;
   const last = project.film.shots.length - 1;
-  const tools = isClipShot(shot) ? CLIP_TOOLS : CLIP_TOOLS.filter((t) => t.id === "move");
-  const open = tools.some((t) => t.id === tool) ? tool : "move";
+  const tools = isClipShot(shot) ? CLIP_TOOLS : CARD_TOOLS;
+  const open = tools.some((t) => t.id === tool) ? tool : tools[0]!.id;
   // Show the part's tools as soon as it's tapped, so it's clear something opened. Only the top of
   // the panel, so the film strip stays on screen on a short screen like an iPad's.
   const top = useRef<HTMLDivElement>(null);
@@ -170,7 +185,6 @@ function ShotPanel(props: StepProps & { index: number; shot: Shot; startSec: num
           </div>
         </div>
         {shot.id && project.ai?.parts[shot.id] ? <Instruction auto={false}><p className="note">AI helper: {project.ai.parts[shot.id]?.reason}</p></Instruction> : null}
-        {isTitle(shot) ? <p>These are words on their own. Change them in 🔤 Words, below.</p> : null}
         <Tabs label="Change this part" items={tools} current={open} onChange={setTool} />
       </div>
       <div className="part-tool" role="tabpanel" aria-labelledby={`tab-${open}`}>
@@ -186,7 +200,8 @@ function ShotPanel(props: StepProps & { index: number; shot: Shot; startSec: num
             }} disabled={index === last}>Move later ▶</button>
             <button type="button" onClick={() => edit((p) => duplicateShot(p, index))}>Copy this part</button>
           </div>
-        ) : open === "look" ? <PartLook {...props} /> : isClipShot(shot) ? <ClipControls {...props} shot={shot} tool={open} /> : null}
+        ) : open === "words" ? <PartWords {...props} />
+          : open === "look" ? <PartLook {...props} /> : isClipShot(shot) ? <ClipControls {...props} shot={shot} tool={open} /> : null}
       </div>
       <div className="row part-delete">
         <button type="button" className="danger" onClick={() => {

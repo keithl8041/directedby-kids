@@ -236,7 +236,7 @@ export function Editor({ filmId, onClose, onAiSetup }: { filmId: string; onClose
           <div hidden={step !== "premiere"}><PremiereStep {...props} visible={step === "premiere"} /></div>
         </div>
         {/* The player stays alive on every step, so it doesn't reload when the director moves around. */}
-        <div hidden={!showPlayer}>
+        <div className="player-side" hidden={!showPlayer}>
           <Preview film={shown.film} bin={shown.bin} clipsVersion={clipsVersion} onPlayer={setPlayer} onTime={onTime} time={time} playing={playing} />
         </div>
       </main>

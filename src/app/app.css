@@ -698,9 +698,36 @@ dialog::backdrop {
   grid-template-columns: minmax(0, 1fr);
 }
 
-@media (max-width: 800px) {
+/* The player stays in view while the tools beside it scroll. */
+.player-side {
+  position: sticky;
+  top: var(--s3);
+}
+
+/* Too narrow for two columns (an iPad held upright, a phone): the player goes on top. */
+@media (max-width: 900px) {
   .workspace {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .player-side {
+    position: static;
+    order: -1;
+  }
+}
+
+/* Tall enough to keep the player on screen above the tools, as on an iPad held upright. */
+@media (max-width: 900px) and (min-width: 600px) and (min-height: 900px) {
+  .player-side {
+    position: sticky;
+    top: 0;
+    z-index: 4;
+  }
+  .player-side .screen {
+    max-height: 25vh;
+  }
+  /* Opened tools scroll to just under the player. */
+  .workspace .whole-film {
+    scroll-margin-top: calc(25vh + 120px);
   }
 }
 
@@ -1095,7 +1122,7 @@ button.kind-card[aria-pressed="true"] {
   from { opacity: 0; transform: translateX(24px); }
 }
 
-.question-card h3 {
+.question-card h2 {
   font-size: var(--text-heading);
 }
 
@@ -1199,6 +1226,10 @@ button.chip[aria-pressed="true"] {
 
 .done-card .row {
   flex-wrap: wrap;
+}
+
+.done-card .actions {
+  margin: var(--s3) 0;
 }
 
 @media (max-width: 900px) {
@@ -1784,7 +1815,26 @@ input[type="range"] {
   font-family: var(--font-show);
   font-size: var(--text-large);
   color: var(--brand);
-  margin: var(--s3) 0;
+  margin: var(--s2) 0 0;
+}
+
+/* Clips not in the film, at the bottom: small, since they're the extras. */
+.not-used .cards {
+  grid-template-columns: repeat(auto-fill, minmax(160px, 200px));
+}
+
+/* The open whole-film tab's tools, under its tab. */
+.whole-tool {
+  margin-top: var(--s4);
+}
+
+/* Scrolled into view when opened: clear of the Back and Next bar along the bottom. */
+.part-top {
+  scroll-margin-bottom: 120px;
+}
+
+.whole-film {
+  scroll-margin-top: var(--s3);
 }
 
 .part-panel {

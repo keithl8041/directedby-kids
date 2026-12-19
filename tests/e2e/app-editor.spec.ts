@@ -75,6 +75,9 @@ test("make a film from clips: import, cut, undo, look, words, sound, and it's al
   await expect(row).toHaveCount(4);
 
   // Magic: a filter for the whole film, an opening title, names in the credits, a sound.
+  // The whole film's tools show once the part is closed: one thing at a time.
+  await expect(page.getByRole("tab", { name: "🎨 Look" })).toHaveCount(0);
+  await page.getByRole("button", { name: "✕ Done" }).click();
   await page.getByRole("tab", { name: "🎨 Look" }).click();
   await page.getByRole("button", { name: "Old Film" }).click();
   await expect(page.getByText(/How strong: 80%/)).toBeVisible();
@@ -120,9 +123,10 @@ test("▶ Play this part plays just that part, then stops on it", async ({ page 
   await expect(row.nth(2)).not.toHaveClass(/playing/);
   expect(await timeShown(page)).toBeGreaterThan(8);
 
-  // On a narrow screen the preview is far below: playing a part brings it into view.
+  // On a narrow, short screen the preview is above the part's tools and scrolls away with the
+  // page: playing a part brings it back into view.
   await page.setViewportSize({ width: 700, height: 800 });
-  await page.evaluate(() => scrollTo(0, 0));
+  await page.evaluate(() => scrollTo(0, document.body.scrollHeight));
   await expect(page.getByTestId("screen")).not.toBeInViewport();
   await page.getByRole("button", { name: "▶ Play this part" }).click();
   await expect(page.getByTestId("screen")).toBeInViewport();
@@ -161,5 +165,34 @@ test("clips can be watched before copying, and nothing is copied until asked", a
   await dialog.getByRole("button", { name: "Close" }).click();
   await expect(dialog).toBeHidden();
   await expect(page.getByTestId("bin")).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+test("a part's own words: a caption along the bottom, and words on their own after it", async ({ page }) => {
+  const errors = watchErrors(page);
+  await newFilmWithClips(page);
+  await page.getByRole("button", { name: "Next: tell your story →" }).click();
+  await page.getByRole("button", { name: "Make it myself" }).first().click();
+  const row = page.getByTestId("row").locator("button.shot");
+  await expect(row).toHaveCount(3);
+
+  // One thing open at a time: with a part open, the whole film's tabs are put away.
+  await row.nth(1).click();
+  await expect(page.getByRole("heading", { name: "Or change the whole film" })).toHaveCount(0);
+  await page.getByRole("tab", { name: "🔤 Words" }).click();
+  await page.getByLabel("Words along the bottom of this part").fill("Look at that!");
+  await page.getByRole("button", { name: "＋ Add words after this part" }).click();
+  await expect(row).toHaveCount(4);
+  // The new words open straight away, ready to change.
+  await expect(page.getByRole("heading", { name: /^Part 3: words: Meanwhile/ })).toBeVisible();
+  await page.getByLabel("The words").fill("The next day");
+  await expect(row.nth(2)).toContainText("The next day");
+
+  // The caption was kept on part 2.
+  await row.nth(1).click();
+  await page.getByRole("tab", { name: "🔤 Words" }).click();
+  await expect(page.getByLabel("Words along the bottom of this part")).toHaveValue("Look at that!");
+  await page.getByRole("button", { name: "✕ Done" }).click();
+  await expect(page.getByRole("heading", { name: "Or change the whole film" })).toBeVisible();
   expect(errors).toEqual([]);
 });

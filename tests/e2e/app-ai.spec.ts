@@ -23,9 +23,9 @@ test("the AI helper makes the film from clips and a story; the directors keep it
   await page.getByLabel("🎥 Camera").fill("Wombat Jones");
   await page.getByRole("button", { name: "2. Story" }).click();
 
+  await page.getByTestId("listen-ask").getByRole("button", { name: "No, just look" }).click();
   await page.getByRole("button", { name: "I'll write it myself" }).click();
   await page.locator("#story").fill("A rainbow goes looking for its best friend.");
-  await page.getByTestId("listen-ask").getByRole("button", { name: "No, just look" }).click();
   await page.getByRole("button", { name: "✨ Make my film" }).click();
   await expect(page.getByTestId("ai-film")).toBeVisible({ timeout: 120_000 });
   await expect(page.getByTestId("ai-summary")).toHaveText(plan.storySummary);
@@ -109,6 +109,7 @@ test("storage full while making the film: says how to make room, not 'something 
       return put.apply(this, args);
     };
   });
+  await page.getByRole("button", { name: "Surprise me" }).click();
   await page.getByRole("button", { name: "✨ Make my film" }).click();
   await expect(page.getByText(/out of room for films\. A grown-up can make room on the My films page/)).toBeVisible({ timeout: 60_000 });
   await expect(page.getByText(/Something went wrong/)).toHaveCount(0);
@@ -135,6 +136,7 @@ test("listening: what's said in a clip is sent as text", async ({ page }) => {
   await switchOnAi(page);
   await newFilm(page, [speechClip]);
   await page.getByTestId("listen-ask").getByRole("button", { name: "Yes, listen too" }).click();
+  await page.getByRole("button", { name: "Surprise me" }).click();
   await page.getByRole("button", { name: "✨ Make my film" }).click();
   // "Yes" starts the download in the background (backlog B21), so from this test's fast model host
   // the crew may never show a download message: what matters is the words reaching the AI.
@@ -151,6 +153,7 @@ test("listening: what's said in a clip is sent as text", async ({ page }) => {
   });
   await page.getByRole("button", { name: "← My films" }).click();
   await newFilm(page, [clips[0] as string]);
+  await page.getByRole("button", { name: "Surprise me" }).click();
   await page.getByRole("button", { name: "✨ Make my film" }).click();
   await expect(page.getByText(/AI's plan didn't make sense|Here's your film/)).toBeVisible({ timeout: 4 * 60_000 });
   expect(fetched).toEqual([]);
@@ -182,6 +185,7 @@ test("once listening is agreed to, the listening tool downloads in the backgroun
   await page.waitForTimeout(1000);
   // ...so Make my film doesn't download it.
   const before = started.length;
+  await page.getByRole("button", { name: "Surprise me" }).click();
   await page.getByRole("button", { name: "✨ Make my film" }).click();
   await expect(page.getByText(/AI's plan didn't make sense|Here's your film/)).toBeVisible({ timeout: 2 * 60_000 });
   expect(started.length).toBe(before);
@@ -271,6 +275,7 @@ test("Stop while the listening tool downloads goes straight back to the story", 
   await switchOnAi(page);
   await newFilm(page, clips.slice(0, 1));
   await page.getByTestId("listen-ask").getByRole("button", { name: "Yes, listen too" }).click();
+  await page.getByRole("button", { name: "Surprise me" }).click();
   await page.getByRole("button", { name: "✨ Make my film" }).click();
   await expect(page.getByText("Downloading the listening tool. This only happens once")).toBeVisible({ timeout: 60_000 });
   await page.getByRole("button", { name: /Stop/ }).click();
@@ -284,6 +289,7 @@ test("story questions: tap, type, skip and go back; the answers become the story
   await standIn(page, sent);
   await switchOnAi(page);
   await newFilm(page, clips.slice(0, 2));
+  await page.getByTestId("listen-ask").getByRole("button", { name: "No, just look" }).click();
   const soFar = page.getByRole("complementary", { name: /Your story/ });
 
   await page.getByRole("button", { name: "Mystery" }).click();
@@ -320,7 +326,6 @@ test("story questions: tap, type, skip and go back; the answers become the story
   await page.getByRole("button", { name: "Skip →" }).click();
   await page.getByRole("button", { name: "Skip →" }).click();
 
-  await page.getByTestId("listen-ask").getByRole("button", { name: "No, just look" }).click();
   await page.getByRole("button", { name: "✨ Make my film" }).click();
   await expect(page.getByText(/AI's plan didn't make sense|Here's your film/)).toBeVisible({ timeout: 120_000 });
   const body = sent.find((s) => s.url.endsWith("/v1/messages"))?.body ?? "";
@@ -354,9 +359,10 @@ test("🔊 reads each story question with its answers, for children who can't re
   await standIn(page, []);
   await switchOnAi(page);
   await newFilm(page, clips.slice(0, 1));
+  await page.getByTestId("listen-ask").getByRole("button", { name: "No, just look" }).click();
   const questions = page.locator(".story-questions");
   await questions.getByRole("button", { name: "Read this out loud" }).click();
-  expect(await said()).toBe("What kind of film is it? Mystery, Adventure, Silly, Pet star, Hero, Party. Or Surprise me, or I'll write it myself.");
+  expect(await said()).toBe("What kind of film is it? Pick one: Mystery, Adventure, Silly, Pet star, Hero, Party. Or Surprise me, or I'll write it myself. Then answer a few questions, and the AI helper will make your film.");
   await page.getByRole("button", { name: "Mystery" }).click();
   await questions.getByRole("button", { name: "Read this out loud" }).click();
   expect(await said()).toBe("Who's the detective? Me, My brother, My sister, My friend, Our dog, My teddy. Or type your own.");
@@ -369,6 +375,7 @@ test("while the AI helper works, the crew shows the pictures it takes and what e
   await switchOnAi(page);
   await newFilm(page, clips);
   await page.getByTestId("listen-ask").getByRole("button", { name: "No, just look" }).click();
+  await page.getByRole("button", { name: "Surprise me" }).click();
   await page.getByRole("button", { name: "✨ Make my film" }).click();
 
   // The camera crew: a picture appears for each still taken, at least one per clip.
@@ -403,6 +410,7 @@ test("Stop, while the editor works, goes back to the story with nothing changed"
   await switchOnAi(page);
   await newFilm(page, clips.slice(0, 1));
   await page.getByTestId("listen-ask").getByRole("button", { name: "No, just look" }).click();
+  await page.getByRole("button", { name: "Surprise me" }).click();
   await page.getByRole("button", { name: "✨ Make my film" }).click();
   await expect(page.locator('[data-crew="editor"]')).toHaveAttribute("data-state", "working", { timeout: 60_000 });
   await page.getByRole("button", { name: "Stop", exact: true }).click();
@@ -416,8 +424,10 @@ test("offline: the AI helper says it needs the internet, and making it yourself 
   await standIn(page, sent);
   await switchOnAi(page);
   await newFilm(page, clips.slice(0, 1));
+  await page.getByTestId("listen-ask").getByRole("button", { name: "No, just look" }).click();
   await context.setOffline(true);
   await expect(page.getByTestId("offline")).toContainText("The AI helper needs the internet.");
+  await page.getByRole("button", { name: "Surprise me" }).click();
   await expect(page.getByRole("button", { name: "✨ Make my film" })).toBeDisabled();
   await page.getByRole("button", { name: "Make it myself" }).click();
   await expect(page.getByTestId("row").locator("button.shot")).toHaveCount(1);
