@@ -16,7 +16,9 @@ import ortScriptUrl from "../../node_modules/onnxruntime-web/dist/ort-wasm-simd-
 
 export type SpeechRequest =
   | { type: "load"; modelId: string; device: SpeechDevice }
-  | { type: "transcribe"; storedName: string; listen: boolean };
+  | { type: "transcribe"; storedName: string; listen: boolean }
+  /** Sound from the microphone, one channel at 16 kHz: a spoken story answer (backlog B22). */
+  | { type: "hear"; samples: Float32Array };
 
 export type SpeechEvent =
   | { type: "progress"; loaded: number; total: number }
@@ -159,6 +161,16 @@ async function transcribe(storedName: string, listen: boolean) {
   post({ type: "stage", stage: "sound" });
   const t0 = performance.now();
   const { samples, durationSec } = await soundOf(storedName);
+  await listenTo(samples, durationSec, listen, t0);
+}
+
+/** The same for sound from the microphone, already one channel at 16 kHz. */
+async function hear(samples: Float32Array) {
+  if (!asr) throw new Error("Get the speech model first.");
+  await listenTo(samples, samples.length / WHISPER_RATE, true, performance.now());
+}
+
+async function listenTo(samples: Float32Array, durationSec: number, listen: boolean, t0: number) {
   const t1 = performance.now();
   post({ type: "stage", stage: "listening" });
   let chunks: RawChunk[] = [];
@@ -188,6 +200,7 @@ async function transcribe(storedName: string, listen: boolean) {
 scope.onmessage = async (e: MessageEvent<SpeechRequest>) => {
   try {
     if (e.data.type === "load") await load(e.data.modelId, e.data.device);
+    else if (e.data.type === "hear") await hear(e.data.samples);
     else await transcribe(e.data.storedName, e.data.listen);
   } catch (err) {
     post({ type: "error", message: err instanceof Error ? err.message : String(err) });

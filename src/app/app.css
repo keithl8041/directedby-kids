@@ -1161,6 +1161,12 @@ button.chip[aria-pressed="true"] {
   min-width: 180px;
 }
 
+/* 🎤 Say it instead (backlog B22): under the box, so the words land where they can be changed. */
+.say-answer {
+  margin-top: calc(-1 * var(--s2));
+  margin-bottom: var(--s4);
+}
+
 .question-nav {
   display: flex;
   justify-content: space-between;

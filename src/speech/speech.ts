@@ -77,6 +77,11 @@ export class SpeechWorker {
     });
   }
 
+  /** What's said in sound from the microphone (one channel at 16 kHz), as lines. Needs the model loaded. */
+  hear(samples: Float32Array): Promise<Heard> {
+    return this.ask({ type: "hear", samples }, "done", () => undefined);
+  }
+
   close() {
     this.worker.terminate();
   }

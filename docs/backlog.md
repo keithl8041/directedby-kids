@@ -34,7 +34,7 @@ The rules in `CLAUDE.md` apply to every item. The ones that come up most here:
 | B19 | No sound errors after the preview is gone | Bug | S | **Done** 2026-12-19 |
 | B20 | Read the story questions aloud | Guiding | S | **Done** 2026-12-19 |
 | B21 | Fetch the listening tool early | Compatibility | S | **Done** 2026-12-19 |
-| B22 | Say your answer | Guiding | M | To do |
+| B22 | Say your answer | Guiding | M | **Done** 2026-12-19 |
 | B23 | Play just this part | Guiding | S | **Done** 2026-12-19 |
 | B24 | Tests for the stall and the nearly-full warning | Testing | S | **Done** 2026-12-19 |
 | B25 | Watch children use it | Guiding | M | **Needs Keith** |
@@ -1172,6 +1172,30 @@ With "Read things out loud by themselves" switched on, each question is read as 
 **Build.** The same listening tool as the crew (B13), running in the browser. The recording never leaves the computer. The AI still only gets the story text, as it does now. It needs the microphone, which voice-over already asks for. If the listening tool isn't there yet, the button says it's getting ready, with B21 making that rare.
 
 **Done when:** a browser test with the fake microphone (`fake-speech/`) puts the spoken words in the box.
+
+### Done (2026-12-19)
+
+**What children see:** under "Or type your own", **🎤 Say it instead**. Press it, and it says "🔴 Say your answer, then press Stop." Press ⏹ Stop (or it stops by itself after 15 seconds), and "Working out your words…" shows. Then the words appear in the box, to change and then use with ✓ Use my words. If nothing was heard, or the microphone isn't allowed, it says so in plain words, and typing still works.
+
+**When it shows:** only once "Yes, listen too" has been pressed and the listening tool is here. B21 downloads it in the background, and the button appears when the download finishes (it looks again every 5 seconds).
+
+**How:**
+- `src/app/useSayAnswer.ts` records with the browser's MediaRecorder, turns the sound into one channel at 16 kHz, and asks the listening worker to `hear` it.
+- The worker uses the same steps as for clips (`listenTo` in `src/speech/speech.worker.ts`), so speech too quiet to be real is dropped, as are lines Whisper often makes up.
+- One listening worker serves all the questions, started from the browser's cache the first time 🎤 is pressed. It closes when the questions go (for example when the crew starts).
+- The microphone is let go as soon as Stop is pressed, so its light goes off.
+- The recording is never saved or sent. Only the words are kept, once the directors use them, and they go to the AI as part of the story, like typed words.
+
+**Verified:**
+- A browser test where the microphone hears `fake-speech/` (the robot voice): the button isn't there before "Yes"; after "Yes", the words "Hello! Welcome to our film…" appear in the box; changing them and pressing ✓ Use my words puts them in the story.
+- All the AI tests pass twice over; the quick browser suite, the unit tests, the build and the licence check pass.
+
+**Not verified:**
+- With a real microphone, or a child's voice. Whisper heard the robot voice's "teddy bear" as "Kenny Mayer", so expect mistakes with children's voices and names. That's why the words go in the box to change first.
+- The "didn't hear any words" message (no test).
+- Safari and Firefox.
+
+**SPEC:** 3 and 5.5 now mention 🎤 and the background download.
 
 ## B23. Play just this part
 

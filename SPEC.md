@@ -26,7 +26,7 @@ A free website where children aged 7 to 11 turn a pile of video clips into a fin
 | Step | What the director does | Done when |
 |---|---|---|
 | **1. Clips** | Drops in files or a whole folder. Each clip becomes a large picture card. | Every clip is playable, or has a plain explanation of why not |
-| **2. Story** | Picks what kind of film it is, then answers a few questions one at a time, tapping an answer or typing their own, with Skip on each. The answers become a short story in plain sentences. Or writes the story themselves, or skips it. | A story exists, or the step is skipped |
+| **2. Story** | Picks what kind of film it is, then answers a few questions one at a time, tapping an answer, or typing or saying their own (🎤, once listening is agreed to), with Skip on each. 🔊 reads each question and its answers. The answers become a short story in plain sentences. Or writes the story themselves, or skips it. | A story exists, or the step is skipped |
 | **3. Cut** | Arranges cards into Beginning, Middle and End. Trims with two large handles. | Film plays start to finish |
 | **4. Magic** | Adds filters, sounds, music, voiceover, narrator, titles and transitions. | Preview matches the final export |
 | **5. Premiere** | Presses Make My Movie, watches it full screen, saves the MP4. | File is on the laptop |
@@ -223,7 +223,7 @@ Dropping a new clip on the slot fills it and ticks the item. The list can be pri
 ### 5.5 How it sees and hears
 
 - **Stills:** detect scene changes in the browser and pick frames from each shot, at least one per clip. Scale them down. Set a limit per film. Label each with its clip ID and time.
-- **Speech:** transcribe in the browser with a Whisper model, giving timed text. Needs a one-off model download, with progress shown. If it fails or is declined, carry on with stills only. Use base.en on the processor for every laptop (phase 0: base.en and small.en both caught nearly every word on a noisy clip; tiny.en garbled some). It's about 100 MB. small.en on WebGPU was about 440 MB, which took 10 minutes or more on slow broadband (backlog B13). Skip the download when there isn't room for it, and give up on a download that stalls. Confirm on a typical school laptop.
+- **Speech:** transcribe in the browser with a Whisper model, giving timed text. Needs a one-off model download, with progress shown. If it fails or is declined, carry on with stills only. Use base.en on the processor for every laptop (phase 0: base.en and small.en both caught nearly every word on a noisy clip; tiny.en garbled some). It's about 100 MB. small.en on WebGPU was about 440 MB, which took 10 minutes or more on slow broadband (backlog B13). Skip the download when there isn't room for it, and give up on a download that stalls. Once listening is agreed to, download it in the background as soon as a film has a clip (backlog B21). The same model turns a spoken story answer into words (backlog B22); that recording stays in the browser and isn't kept. Confirm on a typical school laptop.
 - **Loudness:** measure in the browser, so the AI knows where there is a scream, a bang or silence.
 - Cache results per clip. Never analyse the same clip twice.
 

@@ -6,6 +6,7 @@ import {
   KINDS, MAX_ANSWER, cleanAnswer, kindById, readKinds, readQuestion, storySentences, surprise, type Kind, type StoryAnswers,
 } from "./storyQuestions.ts";
 import { Instruction } from "./ui/Say.tsx";
+import { useSayAnswer, type SayAnswer } from "./useSayAnswer.ts";
 
 type Stage = { at: "kinds" } | { at: "ask"; index: number } | { at: "done" } | { at: "own" };
 
@@ -24,6 +25,10 @@ export function StoryQuestions({ answers, story, disabled, onAnswers, onOwn }: {
   const [stage, setStage] = useState<Stage>(() => (kind ? { at: "done" } : story.trim() ? { at: "own" } : { at: "kinds" }));
   const pendingAdvance = useRef(0);
   useEffect(() => () => window.clearTimeout(pendingAdvance.current), []);
+  // 🎤: one listening tool for all the questions. The words go to the question they were said for.
+  const [heard, setHeard] = useState<{ questionId: string; words: string } | null>(null);
+  const sayingFor = useRef("");
+  const mic = useSayAnswer((words) => setHeard({ questionId: sayingFor.current, words: words.slice(0, MAX_ANSWER) }));
 
   const go = (s: Stage) => {
     window.clearTimeout(pendingAdvance.current);
@@ -129,6 +134,12 @@ export function StoryQuestions({ answers, story, disabled, onAnswers, onOwn }: {
   return (
     <div className="story-questions with-story">
       <QuestionCard key={`${kind.id}-${q.id}`} kind={kind} index={index} current={current} disabled={disabled}
+        mic={mic.state} heard={heard?.questionId === q.id ? heard.words : null}
+        onSay={() => {
+          sayingFor.current = q.id;
+          void mic.start();
+        }}
+        onStopSaying={mic.stop}
         onTap={(text) => {
           answer(kind, q.id, text);
           window.clearTimeout(pendingAdvance.current);
@@ -145,13 +156,18 @@ export function StoryQuestions({ answers, story, disabled, onAnswers, onOwn }: {
   );
 }
 
-function QuestionCard({ kind, index, current, disabled, onTap, onTyped, onSkip, onBack }: {
+function QuestionCard({ kind, index, current, disabled, mic, heard, onSay, onStopSaying, onTap, onTyped, onSkip, onBack }: {
   kind: Kind; index: number; current: string; disabled: boolean;
+  mic: SayAnswer; heard: string | null; onSay: () => void; onStopSaying: () => void;
   onTap: (text: string) => void; onTyped: (text: string) => void; onSkip: () => void; onBack: () => void;
 }) {
   const q = kind.questions[index]!;
   const own = q.chips.includes(current) ? "" : current;
   const [typed, setTyped] = useState(own);
+  // Said words go in the box, so they can be changed before they're used.
+  useEffect(() => {
+    if (heard !== null) setTyped(heard);
+  }, [heard]);
   const inputId = `answer-${q.id}`;
   return (
     <section className="question-card" aria-labelledby="question-title">
@@ -177,6 +193,18 @@ function QuestionCard({ kind, index, current, disabled, onTap, onTyped, onSkip, 
           onChange={(e) => setTyped(e.target.value)} />
         <button type="submit" disabled={disabled || !typed.trim()}>✓ Use my words</button>
       </form>
+      {mic.phase !== "off" ? (
+        <div className="say-answer row" data-testid="say-answer">
+          {mic.phase === "recording"
+            ? <button type="button" className="main" onClick={onStopSaying}>⏹ Stop</button>
+            : <button type="button" disabled={disabled || mic.phase === "hearing"} onClick={onSay}>🎤 Say it instead</button>}
+          <span className="note" role="status">
+            {mic.phase === "recording" ? "🔴 Say your answer, then press Stop."
+              : mic.phase === "hearing" ? "Working out your words…"
+              : mic.phase === "problem" ? mic.text : ""}
+          </span>
+        </div>
+      ) : null}
       <div className="question-nav">
         <button type="button" disabled={disabled} onClick={onBack}>← Last question</button>
         <button type="button" disabled={disabled} onClick={onSkip}>Skip →</button>

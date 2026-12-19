@@ -246,6 +246,44 @@ test("once listening is agreed to, the listening tool downloads in the backgroun
   await expect(page.getByText("Downloading the listening tool. This only happens once")).toHaveCount(0);
 });
 
+test("🎤 say a story answer: the words go in the box, to change or use", async ({ page }) => {
+  test.skip(!existsSync(speechClip) || !existsSync(baseModel), "needs fake-speech/ and the base model in models/");
+  test.setTimeout(4 * 60_000);
+  // The microphone hears the speech clip: "Hello! Welcome to our film about the missing teddy bear." first.
+  await page.route("**/test-microphone.mp4", (route) => route.fulfill({ path: speechClip, contentType: "video/mp4" }));
+  await page.addInitScript(() => {
+    navigator.mediaDevices.getUserMedia = async () => {
+      const ctx = new AudioContext();
+      const sound = await ctx.decodeAudioData(await (await fetch("/test-microphone.mp4")).arrayBuffer());
+      const source = new AudioBufferSourceNode(ctx, { buffer: sound });
+      const out = ctx.createMediaStreamDestination();
+      source.connect(out);
+      source.start();
+      return out.stream;
+    };
+  });
+  await standIn(page, []);
+  await switchOnAi(page);
+  await newFilm(page, clips.slice(0, 1));
+  // Not offered until listening is agreed to and the listening tool is here.
+  await expect(page.getByTestId("say-answer")).toHaveCount(0);
+  await page.getByTestId("listen-ask").getByRole("button", { name: "Yes, listen too" }).click();
+  await page.getByRole("button", { name: "Mystery" }).click();
+  const say = page.getByRole("button", { name: "🎤 Say it instead" });
+  await expect(say).toBeVisible({ timeout: 2 * 60_000 });
+  await say.click();
+  await expect(page.getByTestId("say-answer")).toContainText("Say your answer, then press Stop.");
+  await page.waitForTimeout(6000);
+  await page.getByRole("button", { name: "⏹ Stop" }).click();
+  const box = page.getByLabel("Or type your own:");
+  // The robot voice's "teddy bear" can come out as other words, so check the start.
+  await expect(box).toHaveValue(/welcome to our film/i, { timeout: 60_000 });
+  // Their words, to change if they like, then use.
+  await box.fill("Teddy");
+  await page.getByRole("button", { name: "✓ Use my words" }).click();
+  await expect(page.getByRole("complementary", { name: /Your story/ })).toContainText("Starring Teddy as the detective.");
+});
+
 test("Stop while the listening tool downloads goes straight back to the story", async ({ page }) => {
   test.skip(!existsSync(baseModel), "needs the base model in models/");
   test.setTimeout(2 * 60_000);
