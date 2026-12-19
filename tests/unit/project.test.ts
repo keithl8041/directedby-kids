@@ -4,7 +4,7 @@ import { DUCK_GAIN, duckCurve, duckGainAt, schedule, talkingSpans } from "../../
 import { apply, canRedo, canUndo, redo, startHistory, undo } from "../../src/project/history.ts";
 import {
   LOUDER, addClips, addSound, addTitle, cleanText, deleteShot, duplicateProject, duplicateShot, filmSeconds, moveShot,
-  newProject, readProject, removeClip, removeSound, rename, renameClip, setClipSettings, setCredits, setFilmFilter, setSound,
+  newProject, readProject, removeClip, setStoryAnswers, removeSound, rename, renameClip, setClipSettings, setCredits, setFilmFilter, setSound,
   setAllClipVolumes, setTitle, splitAt, trimShot, voicesLouder, type BinClip, type Project,
 } from "../../src/project/project.ts";
 
@@ -287,5 +287,19 @@ describe("saved films", () => {
     expect(copy.id).not.toBe(p.id);
     expect(copy.name).toBe("Test (copy)");
     expect(copy.film).toEqual(p.film);
+  });
+});
+
+describe("story answers (backlog B16)", () => {
+  it("keeps the answers and the story built from them together", () => {
+    const p = setStoryAnswers(newProject("Film"), { kind: "hero", answers: { star: "me" } }, "A hero film. Starring me as the hero.");
+    expect(p.storyAnswers).toEqual({ kind: "hero", answers: { star: "me" } });
+    expect(p.story).toBe("A hero film. Starring me as the hero.");
+  });
+  it("drops answers that aren't short text when a film is read back", () => {
+    const base = newProject("Film");
+    expect(readProject({ ...base, storyAnswers: { kind: "hero", answers: { star: { evil: true } } } })?.storyAnswers).toBeUndefined();
+    expect(readProject({ ...base, storyAnswers: { kind: "hero", answers: { star: "x".repeat(500) } } })?.storyAnswers).toBeUndefined();
+    expect(readProject({ ...base, storyAnswers: { kind: "hero", answers: { star: "Zed" } } })?.storyAnswers).toEqual({ kind: "hero", answers: { star: "Zed" } });
   });
 });

@@ -34,13 +34,23 @@ export type Project = {
   film: Film;
   /** What the directors typed for the AI: what the film is about. Their words, sent only when they ask for a cut. */
   story?: string | undefined;
+  /** The directors' answers to the story questions (backlog B16), so going back keeps them. The story above is built from them. */
+  storyAnswers?: StoryAnswers | undefined;
   ai?: AiNotes | undefined;
 };
+
+/** The kind of film, and each story question's answer by question id (src/app/storyQuestions.ts). */
+export type StoryAnswers = { kind: string; answers: Record<string, string> };
 
 export const MAX_STORY = 500;
 
 export function setStory(p: Project, story: string): Project {
   return { ...p, story: cleanText(story, MAX_STORY, 12) };
+}
+
+/** Keeps the story questions' answers and the story built from them. Undefined answers go back to typing it. */
+export function setStoryAnswers(p: Project, answers: StoryAnswers | undefined, story: string): Project {
+  return { ...setStory(p, story), storyAnswers: answers };
 }
 
 /** Shortest a shot can be trimmed to, in seconds. */
@@ -285,6 +295,13 @@ export function filmSeconds(p: Project): number {
   return timeline(p.film).durationSec;
 }
 
+function isStoryAnswers(v: unknown): v is StoryAnswers {
+  if (!v || typeof v !== "object") return false;
+  const a = v as { kind?: unknown; answers?: unknown };
+  return typeof a.kind === "string" && a.kind.length <= 20 && !!a.answers && typeof a.answers === "object" &&
+    Object.values(a.answers).every((x) => typeof x === "string" && x.length <= 200);
+}
+
 /**
  * Checks a project read back from storage, so a damaged one can't break the editor.
  * Returns null if it isn't a project we can open.
@@ -294,6 +311,8 @@ export function readProject(value: unknown): Project | null {
   const p = value as Partial<Project>;
   if (p.projectVersion !== PROJECT_VERSION || typeof p.id !== "string" || typeof p.name !== "string") return null;
   if (!Array.isArray(p.bin) || !p.film || !Array.isArray(p.film.shots)) return null;
+  // Story answers are only ever short text: drop any that aren't (an imported project is untrusted).
+  if (p.storyAnswers !== undefined && !isStoryAnswers(p.storyAnswers)) return { ...(p as Project), storyAnswers: undefined };
   return p as Project;
 }
 

@@ -83,6 +83,7 @@ test("the AI helper makes the film from clips and a story; the directors keep it
   await page.getByLabel("🎥 Camera").fill("Wombat Jones");
   await page.getByRole("button", { name: "2. Story" }).click();
 
+  await page.getByRole("button", { name: "I'll write it myself" }).click();
   await page.locator("#story").fill("A rainbow goes looking for its best friend.");
   await page.getByTestId("listen-ask").getByRole("button", { name: "No, just look" }).click();
   await page.getByRole("button", { name: "✨ Make my film" }).click();
@@ -227,37 +228,62 @@ test("Stop while the listening tool downloads goes straight back to the story", 
   expect(sent.filter((s) => s.url.endsWith("/v1/messages"))).toEqual([]);
 });
 
-test("story starters fill the box, the blanks can be typed over, and blanks left empty aren't sent", async ({ page }) => {
+test("story questions: tap, type, skip and go back; the answers become the story that's sent", async ({ page }) => {
   test.setTimeout(3 * 60_000);
   const sent: Sent[] = [];
   await standIn(page, sent);
   await switchOnAi(page);
   await newFilm(page, clips.slice(0, 2));
-  const box = page.locator("#story");
-  await page.getByRole("button", { name: "Adventure" }).click();
-  await expect(box).toHaveValue(/___/);
-  const pattern = await box.inputValue();
-  // The first blank is chosen, so typing replaces it.
-  await expect(box).toBeFocused();
-  await page.keyboard.type("Biscuit");
-  await expect(box).toHaveValue(pattern.replace("___", "Biscuit"));
-  // The next one, with the helper button.
-  await page.getByRole("button", { name: "✏️ Fill in the next blank" }).click();
-  await page.keyboard.type("the ball");
-  const story = await box.inputValue();
-  expect(story).toContain("Biscuit");
-  expect(story).toContain("the ball");
-  expect(story).toContain("___"); // one left for the AI to fill
+  const soFar = page.getByRole("complementary", { name: /Your story/ });
+
+  await page.getByRole("button", { name: "Mystery" }).click();
+  // 1: tap an answer, and the next question comes by itself.
+  await expect(page.getByRole("heading", { name: /Who's the detective\?/ })).toBeVisible();
+  await page.getByRole("button", { name: "Me", exact: true }).click();
+  await expect(page.getByRole("heading", { name: /What goes missing\?/ })).toBeVisible();
+  await expect(soFar).toContainText("Starring me as the detective.");
+  // 2: type their own.
+  await page.getByLabel("Or type your own:").fill("Biscuit the hamster");
+  await page.getByRole("button", { name: "✓ Use my words" }).click();
+  await expect(soFar).toContainText("Something goes missing: Biscuit the hamster!");
+  // 3: skip it.
+  await expect(page.getByRole("heading", { name: /What's the first clue\?/ })).toBeVisible();
+  await page.getByRole("button", { name: "Skip →" }).click();
+  // 4: back to 3, and answer it after all.
+  await expect(page.getByRole("heading", { name: /Where is it found\?/ })).toBeVisible();
+  await page.getByRole("button", { name: "← Last question" }).click();
+  await page.getByRole("button", { name: "A trail of crumbs" }).click();
+  await expect(page.getByRole("heading", { name: /Where is it found\?/ })).toBeVisible();
+  await page.getByRole("button", { name: "Skip →" }).click();
+  await page.getByRole("button", { name: "Skip →" }).click();
+  await expect(page.getByRole("heading", { name: "🎉 That's your story!" })).toBeVisible();
+  const story = "A mystery film. Starring me as the detective. Something goes missing: Biscuit the hamster! The first clue: a trail of crumbs.";
+  await expect(soFar.getByRole("listitem")).toHaveCount(3);
+
+  // Change one bit from the story itself.
+  await soFar.getByRole("button", { name: /Change: Starring me/ }).click();
+  await expect(page.getByRole("heading", { name: /Who's the detective\?/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Me", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: "Skip →" }).click();
+  await page.getByRole("button", { name: "Skip →" }).click();
+  await page.getByRole("button", { name: "Skip →" }).click();
+  await page.getByRole("button", { name: "Skip →" }).click();
+  await page.getByRole("button", { name: "Skip →" }).click();
+
   await page.getByTestId("listen-ask").getByRole("button", { name: "No, just look" }).click();
   await page.getByRole("button", { name: "✨ Make my film" }).click();
   await expect(page.getByText(/AI's plan didn't make sense|Here's your film/)).toBeVisible({ timeout: 120_000 });
   const body = sent.find((s) => s.url.endsWith("/v1/messages"))?.body ?? "";
-  expect(body).toContain(story.replace(/_{2,}/g, "something").replace(/\s+/g, " ").trim());
+  expect(body).toContain(story);
   expect(body).not.toContain("___");
-  // What the directors typed is kept as they typed it.
+
+  // The answers are kept with the film.
   const changeStory = page.getByRole("button", { name: "✏️ Change my story" });
   if (await changeStory.isVisible()) await changeStory.click();
-  await expect(box).toHaveValue(story);
+  await page.getByRole("button", { name: "← My films" }).click();
+  await page.getByRole("button", { name: /Open/ }).first().click();
+  await page.getByRole("button", { name: /2\. Story/ }).click();
+  await expect(page.getByRole("complementary", { name: /Your story/ })).toContainText("Biscuit the hamster");
 });
 
 test("while the AI helper works, the crew shows the pictures it takes and what each crew is doing", async ({ page }) => {

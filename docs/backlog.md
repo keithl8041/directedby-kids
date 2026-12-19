@@ -14,7 +14,7 @@ The rules in `CLAUDE.md` apply to every item. The ones that come up most here:
 |---|------|------|------|--------|
 | B0 | Clean, consistent screens (interim) | Look and feel | M | **Done** 2026-12-18 |
 | B1 | Read it to me | Guiding | S | **Done** 2026-12-18 |
-| B2 | Story starters | Guiding | S | **Done** 2026-12-18 (wording waits for Keith) |
+| B2 | Story starters | Guiding | S | **Done** 2026-12-18; replaced by B16 |
 | B3 | Try it with our clips | Guiding | M | **On hold: needs the sample clips** |
 | B4 | The crew at work (fun waiting) | Guiding | S | **Done** 2026-12-18 |
 | B5 | Storyboard of the AI's cut | Guiding | M | **Done** 2026-12-18 |
@@ -28,7 +28,7 @@ The rules in `CLAUDE.md` apply to every item. The ones that come up most here:
 | B13 | A smaller listening tool that never starts again from nothing | Bug | M | **Done** 2026-12-19 |
 | B14 | Clips glide into the film | Look and feel | S | **Done** 2026-12-19 |
 | B15 | Always show the way to the next step | Guiding | S | **Done** 2026-12-19 |
-| B16 | Story questions, one at a time | Guiding | L | To do |
+| B16 | Story questions, one at a time | Guiding | L | **Done** 2026-12-19 (wording waits for Keith) |
 | B17 | A more fun wait while the crew works | Guiding | M | **Done** 2026-12-19 |
 | B18 | A simpler Change it for younger children | Guiding | L | To do |
 
@@ -995,6 +995,32 @@ Fixed that evening:
 - **SPEC change:** describe the questions in section 3.
 
 **Done when:** unit tests build the story text from answers, including skipped ones; wording passes the age-7 check; browser test answers, skips, goes back, then Make my film sends the built story.
+
+### Done (2026-12-19)
+
+**What it is** (`src/app/StoryQuestions.tsx`, `src/app/storyQuestions.ts`):
+- **What kind of film is it?** Big cards: 🕵️ Mystery, 🚀 Adventure, 🤪 Silly, 🐾 Pet star, 🦸 Hero, 🎉 Party, 🎲 Surprise me, and ✏️ I'll write it myself.
+- Then **one question at a time**, four or five per kind. Each has dots showing how far through they are, an icon, the question (with 🔊), five or six answer chips to tap, **Or type your own** with ✓ Use my words, **← Last question** and **Skip →**. A tapped answer lights up, then the next question slides in.
+- Mystery, for example: Who's the detective? What goes missing? What's the first clue? Where is it found? What's the funniest bit?
+- **📜 Your story so far** builds up beside the questions, one plain sentence per answer: "Starring me as the detective." "Something goes missing: the birthday cake!" Each sentence has ✏️ to go back to its question.
+- Every sentence is written to read well whatever is tapped or typed, so "me", a name and "the biscuits" all fit.
+- At the end: **🎉 That's your story!**, with the story and ✨ Make my film. Skipping everything is fine too.
+- 🎲 **Surprise me** picks a kind and answers everything at random, ready to change.
+- ✏️ **I'll write it myself** opens the old story box (no blanks).
+- What goes to the AI is still one plain story text, for example "A mystery film. Starring me as the detective. …". Nothing new is sent.
+- The answers are kept with the film (`storyAnswers`), checked when a film is read back, so going back or reopening keeps them.
+- The blanks and starter cards (B2) are gone. Old stories with ___ are still tidied before sending.
+- While the crew works, the questions make way for the film set.
+- **Make it myself** shows only when the AI helper can't help (offline, or out of AI money). Otherwise the bar's Next does it.
+- **SPEC 3 changed:** the Story row describes the questions, and the bar is mentioned.
+
+**Verified:**
+- 62 unit tests: every question, hint, chip and the sentence it makes passes the age-7 word check, with short sentences. Each sentence reads well with "me", a name or a phrase. Skipped questions are left out, the length limit holds, saved answers are checked, and Surprise me answers everything.
+- 2 project tests: answers and story are kept together; answers that aren't short text are dropped when a film is read back.
+- Browser test: Mystery, tap Me (the next question comes by itself), type an answer, skip one, go back and answer it, skip to the end. Change one bit from the story, then Make my film sends exactly the built story. Reopening the film keeps the answers.
+- All the quick app tests. Screenshots at 1366 and 700 by eye.
+
+**Waiting for Keith: the wording.** The questions and chips are in `src/app/storyQuestions.ts`. Please read them; they ship as they are until you change them.
 
 ## B17. A more fun wait while the crew works
 

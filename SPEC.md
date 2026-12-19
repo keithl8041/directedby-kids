@@ -26,12 +26,12 @@ A free website where children aged 7 to 11 turn a pile of video clips into a fin
 | Step | What the director does | Done when |
 |---|---|---|
 | **1. Clips** | Drops in files or a whole folder. Each clip becomes a large picture card. | Every clip is playable, or has a plain explanation of why not |
-| **2. Story** | Types or speaks what the film is about, or picks one of three AI pitches. | A story exists, or the step is skipped |
+| **2. Story** | Picks what kind of film it is, then answers a few questions one at a time, tapping an answer or typing their own, with Skip on each. The answers become a short story in plain sentences. Or writes the story themselves, or skips it. | A story exists, or the step is skipped |
 | **3. Cut** | Arranges cards into Beginning, Middle and End. Trims with two large handles. | Film plays start to finish |
 | **4. Magic** | Adds filters, sounds, music, voiceover, narrator, titles and transitions. | Preview matches the final export |
 | **5. Premiere** | Presses Make My Movie, watches it full screen, saves the MP4. | File is on the laptop |
 
-Steps can be visited in any order. The film can be played from any step.
+Steps can be visited in any order. The film can be played from any step. A bar along the bottom always shows Back and Next (backlog B15).
 
 ## 4. Features
 

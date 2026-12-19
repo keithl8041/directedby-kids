@@ -1055,22 +1055,154 @@ button.say[aria-pressed="true"] {
   margin: calc(-1 * var(--s2)) calc(-1 * var(--s2)) calc(-1 * var(--s2)) 0;
 }
 
-/* Story starters (StoryStep.tsx) */
-.starters {
+/* Story questions (backlog B16, StoryQuestions.tsx) */
+.story-questions {
+  margin-bottom: var(--s4);
+}
+
+.story-questions.with-story {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  grid-template-columns: minmax(0, 3fr) minmax(220px, 2fr);
+  gap: var(--s4);
+  align-items: start;
+}
+
+.kind-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: var(--s3);
+}
+
+button.kind-card {
+  flex-direction: column;
+  min-height: 110px;
+  padding: var(--s3);
+  font-size: var(--text-large);
+}
+
+button.kind-card[aria-pressed="true"] {
+  background: var(--chosen);
+}
+
+.kind-icon {
+  font-size: var(--text-title);
+  line-height: 1;
+}
+
+.question-card {
+  background: var(--brand-tint);
+  border: var(--border) solid var(--brand);
+  border-radius: var(--radius);
+  padding: var(--s4);
+  animation: question-in 250ms ease-out;
+}
+
+@keyframes question-in {
+  from { opacity: 0; transform: translateX(24px); }
+}
+
+.question-card h3 {
+  font-size: var(--text-heading);
+}
+
+.question-icon {
+  font-size: var(--text-title);
+  vertical-align: middle;
+}
+
+.question-dots {
+  list-style: none;
+  display: flex;
+  gap: var(--s2);
+  padding: 0;
+  margin: 0 0 var(--s3);
+}
+
+.question-dots li {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--line);
+}
+
+.question-dots li.past {
+  background: var(--good);
+}
+
+.question-dots li.now {
+  background: var(--brand);
+  box-shadow: 0 0 0 3px var(--chosen);
+}
+
+.answer-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+  margin-bottom: var(--s4);
+}
+
+button.chip {
+  border-radius: 999px;
+  min-height: var(--target);
+  font-size: var(--text-large);
+  background: var(--card);
+}
+
+button.chip[aria-pressed="true"] {
+  background: var(--chosen);
+  border-color: var(--ink);
+  transform: scale(1.06);
+}
+
+.own-answer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2);
+  margin-bottom: var(--s4);
+}
+
+.own-answer input {
+  flex: 1;
+  min-width: 180px;
+}
+
+.question-nav {
+  display: flex;
+  justify-content: space-between;
   gap: var(--s2);
 }
 
-button.starter {
-  flex-direction: column;
-  min-height: var(--target-big);
-  padding: var(--s2);
+.story-so-far {
+  background: var(--card);
+  border: var(--border) dashed var(--line);
+  border-radius: var(--radius);
+  padding: var(--s4);
 }
 
-.starter-icon {
-  font-size: var(--text-heading);
-  line-height: 1;
+.story-so-far ol {
+  margin: 0;
+  padding-left: var(--s5);
+}
+
+.story-so-far li {
+  margin-bottom: var(--s2);
+  animation: crew-in 300ms ease-out;
+}
+
+.story-so-far li button {
+  min-height: auto;
+  padding: 0 var(--s1);
+  margin-left: var(--s1);
+  font-size: var(--text-small);
+}
+
+.done-card .row {
+  flex-wrap: wrap;
+}
+
+@media (max-width: 900px) {
+  .story-questions.with-story { grid-template-columns: minmax(0, 1fr); }
 }
 
 /* The crew at work, while the AI helper makes the film (CrewAtWork.tsx) */
