@@ -16,6 +16,7 @@ import { clipRecord, clipUrl, thumbnail } from "./media.ts";
 import { Message } from "./ui/Message.tsx";
 import { Progress } from "./ui/Progress.tsx";
 import { Instruction } from "./ui/Say.tsx";
+import { glide } from "./ui/glide.ts";
 
 const toBin = (r: ClipRecord): BinClip => ({
   clipId: r.id, name: r.originalName.replace(/\.[^.]+$/, ""), durationSec: r.durationSec, width: r.width, height: r.height,
@@ -224,7 +225,11 @@ export function ClipsStep(props: StepProps) {
 
       <section className="panel" aria-labelledby="film-clips">
         <h2 id="film-clips">Clips in this film</h2>
-        {project.bin.length === 0 ? <p className="note">No clips yet.</p> : (
+        {project.bin.length === 0 ? (
+          <ul className="cards" data-testid="bin-empty">
+            <EmptySlot />
+          </ul>
+        ) : (
           <>
             <ul className="cards" data-testid="bin">
               {project.bin.map((c) => (
@@ -248,7 +253,11 @@ export function ClipsStep(props: StepProps) {
                 <Thumb clipId={r.id} sec={Math.min(0.5, r.durationSec / 2)} version={clipsVersion} />
                 <span className="name">{r.originalName}</span>
                 <span className="note">{formatLength(r.durationSec)}</span>
-                <button type="button" onClick={() => edit((p) => addClips(p, [toBin(r)]))}>＋ Add to this film</button>
+                <button type="button" onClick={(e) => {
+                  glide(e.currentTarget.closest("li")?.querySelector("img, .thumb-empty") ?? null,
+                    () => document.querySelector(`[data-testid="bin"] [data-clip="${CSS.escape(r.id)}"] img, [data-testid="bin"] [data-clip="${CSS.escape(r.id)}"] .thumb-empty`));
+                  edit((p) => addClips(p, [toBin(r)]));
+                }}>＋ Add to this film</button>
               </li>
             ))}
           </ul>
@@ -385,6 +394,26 @@ export function Thumb({ clipId, sec, version }: { clipId: string; sec: number; v
     };
   }, [clipId, sec, version]);
   return src ? <img src={src} alt="" /> : <div className="thumb-empty" />;
+}
+
+/**
+ * Where the film's clips will go, the same size as a clip card, so the first clip takes
+ * its place without moving anything else (backlog B14).
+ */
+function EmptySlot() {
+  return (
+    <li className="clip-card slot">
+      <div className="thumb-empty slot-thumb" aria-hidden="true">🎬</div>
+      <span className="name">Your clips go here</span>
+      <span className="note">No clips yet.</span>
+      {/* Keeps the height of a real card's buttons. */}
+      <div className="row keep-space" aria-hidden="true">
+        <button type="button" tabIndex={-1}>Rename</button>
+        <button type="button" tabIndex={-1}>＋ Use again</button>
+        <button type="button" tabIndex={-1}>Take out</button>
+      </div>
+    </li>
+  );
 }
 
 function BinCard({ clip, version, onWatch, onRename, onAdd, onRemove }: {

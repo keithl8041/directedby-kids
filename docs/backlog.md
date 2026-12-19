@@ -26,7 +26,7 @@ The rules in `CLAUDE.md` apply to every item. The ones that come up most here:
 | B11 | Touch and iPad | Compatibility | L | **Done** 2026-12-18 for touch; iPad itself untried |
 | B12 | Room on this computer: free space, say when it's full | Bug | M | **Done** 2026-12-19 |
 | B13 | A smaller listening tool that never starts again from nothing | Bug | M | **Done** 2026-12-19 |
-| B14 | Clips glide into the film | Look and feel | S | To do |
+| B14 | Clips glide into the film | Look and feel | S | **Done** 2026-12-19 |
 | B15 | Always show the way to the next step | Guiding | S | **Done** 2026-12-19 |
 | B16 | Story questions, one at a time | Guiding | L | To do |
 | B17 | A more fun wait while the crew works | Guiding | M | To do |
@@ -939,6 +939,19 @@ Fixed that evening:
 - No motion with `prefers-reduced-motion`.
 
 **Done when:** adding works as before; the film area doesn't move on the first add (browser test); checked by eye.
+
+### Done (2026-12-19)
+
+**What it is:**
+- **＋ Add to this film** makes a copy of the clip's picture lift, tilt and glide into its place in "Clips in this film" (`src/app/ui/glide.ts`, using the Web Animations API). The real card fades in as it lands. The page scrolls to show where it lands.
+- Before the first clip, "Clips in this film" shows a dashed 🎬 **Your clips go here** card the same size as a clip card. The first clip takes its place, so nothing else moves.
+- No motion with reduced motion.
+
+**Verified:**
+- Browser test: the film area's place and height on the page don't change when the first clip is added, and the flying copy is gone afterwards.
+- Screenshots before, during and after, checked by eye.
+
+**Not done:** clips copied straight from the camera don't glide, because they arrive in a batch; they land in the space kept for them. Take out doesn't glide either.
 
 ## B15. Always show the way to the next step
 

@@ -1349,3 +1349,19 @@ input[type="range"] {
 
 /* Room on this computer (B12): nearly full. */
 .note.problem-text { color: var(--problem); font-weight: 600; }
+
+/* Where the film's clips will go (B14). */
+.clip-card.slot {
+  border-style: dashed;
+  border-color: var(--brand);
+  background: var(--brand-tint);
+}
+
+.slot-thumb {
+  display: grid;
+  place-items: center;
+  font-size: var(--text-title);
+  background: var(--card);
+}
+
+.keep-space { visibility: hidden; }
