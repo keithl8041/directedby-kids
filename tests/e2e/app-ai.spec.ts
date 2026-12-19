@@ -123,6 +123,8 @@ test("with no key, the directors make it themselves", async ({ page }) => {
 });
 
 const speechClip = join(repoRoot, "fake-speech", "speech.mp4");
+/** The listening tool's files: the dev server's /model-host/, or the real model host when APP_URL is the deployed site. */
+const fromModelHost = (url: string) => url.includes("/model-host/") || url.startsWith("https://assets.directedby.kids/");
 const baseModel = join(repoRoot, "models", "models", "onnx-community", "whisper-base.en");
 
 test("listening: what's said in a clip is sent as text", async ({ page }) => {
@@ -145,7 +147,7 @@ test("listening: what's said in a clip is sent as text", async ({ page }) => {
   // A second film gets the listening tool from the browser: nothing is fetched from the model host.
   const fetched: string[] = [];
   page.on("request", (r) => {
-    if (r.url().includes("/model-host/")) fetched.push(r.url());
+    if (fromModelHost(r.url())) fetched.push(r.url());
   });
   await page.getByRole("button", { name: "← My films" }).click();
   await newFilm(page, [clips[0] as string]);
@@ -160,10 +162,10 @@ test("once listening is agreed to, the listening tool downloads in the backgroun
   const started: string[] = [];
   const finished: string[] = [];
   page.on("request", (r) => {
-    if (r.url().includes("/model-host/")) started.push(r.url());
+    if (fromModelHost(r.url())) started.push(r.url());
   });
   const settled = (r: { url: () => string }) => {
-    if (r.url().includes("/model-host/")) finished.push(r.url());
+    if (fromModelHost(r.url())) finished.push(r.url());
   };
   page.on("requestfinished", settled);
   page.on("requestfailed", settled);
