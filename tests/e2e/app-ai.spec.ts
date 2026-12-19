@@ -284,6 +284,41 @@ test("🎤 say a story answer: the words go in the box, to change or use", async
   await expect(page.getByRole("complementary", { name: /Your story/ })).toContainText("Starring Teddy as the detective.");
 });
 
+test("🎤 says so plainly when it hears no words, and when the microphone isn't allowed", async ({ page }) => {
+  test.skip(!existsSync(baseModel), "needs the base model in models/");
+  test.setTimeout(4 * 60_000);
+  // First the microphone hears only silence; then the browser refuses it.
+  await page.addInitScript(() => {
+    let asked = 0;
+    navigator.mediaDevices.getUserMedia = async () => {
+      if (++asked > 1) throw new DOMException("Not allowed", "NotAllowedError");
+      const ctx = new AudioContext();
+      return ctx.createMediaStreamDestination().stream;
+    };
+  });
+  await standIn(page, []);
+  await switchOnAi(page);
+  await newFilm(page, clips.slice(0, 1));
+  await page.getByTestId("listen-ask").getByRole("button", { name: "Yes, listen too" }).click();
+  await page.getByRole("button", { name: "Mystery" }).click();
+  const say = page.getByRole("button", { name: "🎤 Say it instead" });
+  await expect(say).toBeVisible({ timeout: 2 * 60_000 });
+  const status = page.getByTestId("say-answer");
+
+  await say.click();
+  await page.waitForTimeout(2000);
+  await page.getByRole("button", { name: "⏹ Stop" }).click();
+  await expect(status).toContainText("We didn't hear any words.", { timeout: 60_000 });
+  await expect(page.getByLabel("Or type your own:")).toHaveValue("");
+
+  await say.click();
+  await expect(status).toContainText("We can't hear the microphone.");
+  // Typing still works.
+  await page.getByLabel("Or type your own:").fill("Our cat");
+  await page.getByRole("button", { name: "✓ Use my words" }).click();
+  await expect(page.getByRole("complementary", { name: /Your story/ })).toContainText("Starring Our cat as the detective.");
+});
+
 test("Stop while the listening tool downloads goes straight back to the story", async ({ page }) => {
   test.skip(!existsSync(baseModel), "needs the base model in models/");
   test.setTimeout(2 * 60_000);

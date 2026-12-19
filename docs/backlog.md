@@ -1197,6 +1197,17 @@ With "Read things out loud by themselves" switched on, each question is read as 
 
 **SPEC:** 3 and 5.5 now mention 🎤 and the background download.
 
+**Later the same day:**
+- **In other browsers:**
+  - A new test in `browsers.spec.ts` records 1.5 seconds in each engine and turns it into sound for the listening tool (`src/speech/microphone.ts`). It works in Chromium and Firefox.
+  - Playwright's WebKit on Windows has no MediaRecorder, so 🎤 doesn't show there. Real Safari has one, and is still untried.
+  - Every AI test, the 🎤 test included, also passed in Firefox, run by hand with a temporary config.
+- **A fix:** a recording with no sound in it couldn't be decoded, and said "That didn't work". Now that, or a recording under 0.3 seconds, says "We didn't hear any words".
+- **More tests:**
+  - A browser test for "We didn't hear any words" and "We can't hear the microphone", and that typing still works after them.
+  - A unit test (`tests/unit/early.test.ts`) that the early download (B21) doesn't start with listening not agreed to, no key, low power, data saver, offline, the tool already here, or no room.
+- **Tidy:** the listening tool's shared choices moved to `src/ai/listeningTool.ts`, so `early.ts` and `analyse.ts` no longer import each other.
+
 ## B23. Play just this part
 
 **Goal.** After changing a part, children see what they did without hunting along the timeline.

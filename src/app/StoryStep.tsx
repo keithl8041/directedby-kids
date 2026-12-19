@@ -1,7 +1,7 @@
 // Step 2: the directors say what their film is about, and the AI helper makes a first
 // version of it (SPEC 5). They watch it, then keep it or not. Nothing changes until they say.
 import { useEffect, useRef, useState } from "react";
-import { speechChoice, speechConsent } from "../ai/analyse.ts";
+import { speechChoice, speechConsent } from "../ai/listeningTool.ts";
 import { fetchEarly } from "../ai/early.ts";
 import { aiHelper, aiLimit, aiSpend } from "../ai/keyStore.ts";
 import { makeFilm, type MakeStage } from "../ai/makeFilm.ts";

@@ -3,8 +3,9 @@
 // only the words are, once the directors choose to use them. Offered only once listening has
 // been agreed to and the listening tool is here (B21 downloads it in the background).
 import { useCallback, useEffect, useRef, useState } from "react";
-import { speechChoice, speechConsent } from "../ai/analyse.ts";
-import { mixToMono, resample, WHISPER_RATE } from "../speech/resample.ts";
+import { speechChoice, speechConsent } from "../ai/listeningTool.ts";
+import { samplesOf } from "../speech/microphone.ts";
+import { WHISPER_RATE } from "../speech/resample.ts";
 import { modelIsHere, SpeechWorker } from "../speech/speech.ts";
 
 export type SayAnswer =
@@ -16,6 +17,9 @@ export type SayAnswer =
 
 /** The longest answer to record. Answers are a few words, so this is plenty. */
 export const LONGEST_SEC = 15;
+/** Shorter than this, and there can't be an answer in it. */
+const SHORTEST_SEC = 0.3;
+const NOTHING_HEARD = "We didn't hear any words. Try again, a bit closer to the microphone.";
 /** How often to look again for the listening tool while it downloads. */
 const LOOK_AGAIN_MS = 5000;
 
@@ -63,15 +67,18 @@ export function useSayAnswer(onWords: (words: string) => void) {
 
   const hear = useCallback(async (blob: Blob) => {
     setState({ phase: "hearing" });
+    const nothing = () => setState({ phase: "problem", text: NOTHING_HEARD });
+    // A recording with no sound in it (Stop pressed straight away, a silent microphone) may not decode.
+    const samples = await samplesOf(blob).catch(() => null);
+    if (!samples || samples.length < SHORTEST_SEC * WHISPER_RATE) {
+      nothing();
+      return;
+    }
     try {
-      const ctx = new AudioContext();
-      const sound = await ctx.decodeAudioData(await blob.arrayBuffer()).finally(() => void ctx.close());
-      const planes = Array.from({ length: sound.numberOfChannels }, (_, ch) => sound.getChannelData(ch));
-      const samples = resample(mixToMono(planes), sound.sampleRate, WHISPER_RATE);
       const heard = await (await listener()).hear(samples);
       const text = heard.lines.map((l) => l.text).join(" ").replace(/\s+/g, " ").trim();
       if (!text) {
-        setState({ phase: "problem", text: "We didn't hear any words. Try again, a bit closer to the microphone." });
+        nothing();
         return;
       }
       words.current(text);
@@ -106,7 +113,8 @@ export function useSayAnswer(onWords: (words: string) => void) {
       // Let go of the microphone straight away, so its light goes off.
       stream.getTracks().forEach((t) => t.stop());
       recorder.current = null;
-      void hear(new Blob(chunks, { type: r.mimeType || "audio/webm" }));
+      // Firefox gives no type: the decoder works it out from the sound itself.
+      void hear(new Blob(chunks, r.mimeType ? { type: r.mimeType } : {}));
     };
     r.start();
     setState({ phase: "recording" });

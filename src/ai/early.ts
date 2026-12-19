@@ -6,7 +6,7 @@ import { lowPower } from "../power.ts";
 import { modelIsHere, SpeechWorker, type Loaded } from "../speech/speech.ts";
 import type { SpeechDevice } from "../speech/models.ts";
 import { aiKey } from "./keyStore.ts";
-import { roomFor, speechChoice, speechConsent } from "./analyse.ts";
+import { roomFor, speechChoice, speechConsent } from "./listeningTool.ts";
 
 export type Early = {
   worker: SpeechWorker;

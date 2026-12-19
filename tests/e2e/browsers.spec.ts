@@ -72,3 +72,39 @@ test("open, bring in a clip, watch it, and make the film, as far as this browser
   expect(duration, `film length in ${browserName}`).toBeCloseTo(12, 0); // 8 s clip + 4 s credits
   expect(errors).toEqual([]);
 });
+
+test("🎤: a recording from this browser turns into sound the listening tool can use", async ({ page, browserName }) => {
+  await page.goto("/");
+  const result = await page.evaluate(async () => {
+    if (typeof MediaRecorder === "undefined") return { recorder: false as const };
+    // A tone stands in for a voice: 1.5 seconds of it, recorded as this browser records.
+    const ctx = new AudioContext();
+    const tone = new OscillatorNode(ctx, { frequency: 440 });
+    const out = ctx.createMediaStreamDestination();
+    tone.connect(new GainNode(ctx, { gain: 0.5 })).connect(out);
+    tone.start();
+    const r = new MediaRecorder(out.stream);
+    const chunks: Blob[] = [];
+    r.ondataavailable = (e) => chunks.push(e.data);
+    const stopped = new Promise((resolve) => (r.onstop = resolve));
+    r.start();
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+    r.stop();
+    await stopped;
+    void ctx.close();
+    const { samplesOf } = await import(/* @vite-ignore */ `${location.origin}/src/speech/microphone.ts`) as typeof import("../../src/speech/microphone.ts");
+    const samples = await samplesOf(new Blob(chunks, { type: r.mimeType }));
+    let sum = 0;
+    for (const s of samples) sum += s * s;
+    return { recorder: true as const, type: r.mimeType, seconds: samples.length / 16000, loudness: Math.sqrt(sum / Math.max(1, samples.length)) };
+  });
+  test.info().annotations.push({ type: "microphone", description: JSON.stringify(result) });
+  if (!result.recorder) {
+    // No recording here: 🎤 isn't offered (useSayAnswer checks for MediaRecorder).
+    test.info().annotations.push({ type: "note", description: `${browserName} has no MediaRecorder` });
+    return;
+  }
+  expect(result.seconds).toBeGreaterThan(1);
+  expect(result.seconds).toBeLessThan(2.5);
+  expect(result.loudness).toBeGreaterThan(0.05);
+});

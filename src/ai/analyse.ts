@@ -3,9 +3,9 @@
 // is never analysed twice. Speech needs a one-off model download, which the grown-up or
 // children agree to first; without it, the AI gets pictures and loudness only.
 import { run } from "../import/library.ts";
-import { downloadBytes, modelById, type SpeechDevice } from "../speech/models.ts";
 import { SpeechWorker, modelIsHere } from "../speech/speech.ts";
 import { takeEarly } from "./early.ts";
+import { roomFor, speechChoice } from "./listeningTool.ts";
 import { STILLS } from "./config.ts";
 import type { ClipSound } from "./prompt.ts";
 import { StillsMaker } from "./stills.ts";
@@ -36,33 +36,6 @@ const analysisStore = {
   get: (clipId: string) => run<ClipAnalysis | undefined>("analysis", "readonly", (s) => s.get(clipId) as IDBRequest<ClipAnalysis | undefined>),
   put: (a: ClipAnalysis) => run("analysis", "readwrite", (s) => s.put(a)),
 };
-
-/**
- * The speech model: base on the processor, for every laptop (SPEC 5.5, backlog B13). About 100 MB
- * in files of 54 MB or less. Small on the graphics card was better on paper, but its 440 MB
- * took 10 minutes or more on slow broadband, and phase 0 found base caught nearly every word.
- */
-export async function speechChoice(): Promise<{ modelId: string; device: SpeechDevice; bytes: number }> {
-  const device: SpeechDevice = "wasm";
-  const modelId = "base";
-  const model = modelById(modelId);
-  return { modelId, device, bytes: model ? downloadBytes(model, device) + 27_000_000 : 0 };
-}
-
-const CONSENT = "speechConsent";
-
-/** Whether the speech download has been agreed to (true), turned down (false), or not asked yet (null). */
-export const speechConsent = {
-  get: () => run<boolean | undefined>("settings", "readonly", (s) => s.get(CONSENT) as IDBRequest<boolean | undefined>).then((v) => v ?? null),
-  set: (ok: boolean) => run("settings", "readwrite", (s) => s.put(ok, CONSENT)),
-};
-
-/** Whether there's room to keep a download of this size, with some to spare. Unknown counts as room. */
-export async function roomFor(bytes: number): Promise<boolean> {
-  const e = await navigator.storage?.estimate?.().catch(() => null);
-  if (!e?.quota || e.usage === undefined) return true;
-  return e.quota - e.usage > bytes * 1.2;
-}
 
 /**
  * Analyses every clip not already done. With `listen`, also turns speech into text,
