@@ -5,6 +5,7 @@
 import { run } from "../import/library.ts";
 import { downloadBytes, modelById, type SpeechDevice } from "../speech/models.ts";
 import { SpeechWorker, modelIsHere } from "../speech/speech.ts";
+import { takeEarly } from "./early.ts";
 import { STILLS } from "./config.ts";
 import type { ClipSound } from "./prompt.ts";
 import { StillsMaker } from "./stills.ts";
@@ -57,7 +58,7 @@ export const speechConsent = {
 };
 
 /** Whether there's room to keep a download of this size, with some to spare. Unknown counts as room. */
-async function roomFor(bytes: number): Promise<boolean> {
+export async function roomFor(bytes: number): Promise<boolean> {
   const e = await navigator.storage?.estimate?.().catch(() => null);
   if (!e?.quota || e.usage === undefined) return true;
   return e.quota - e.usage > bytes * 1.2;
@@ -107,13 +108,27 @@ export async function analyseClips(
   try {
     if (listening) {
       const choice = await speechChoice();
-      const first = !(await modelIsHere(choice.modelId, choice.device));
-      if (first && !(await roomFor(choice.bytes))) {
+      // Downloading already, in the background (backlog B21): carry on with that one.
+      const early = takeEarly(choice.modelId, choice.device);
+      const first = early ? true : !(await modelIsHere(choice.modelId, choice.device));
+      if (early) {
+        speech.close();
+        speech = early.worker;
+        if (signal.aborted) early.stop.abort();
+        else signal.addEventListener("abort", () => early.stop.abort(), { once: true });
+      }
+      if (first && !early && !(await roomFor(choice.bytes))) {
         listening = false;
         onStage({ stage: "noRoom" });
       } else try {
-        onStage({ stage: "download", fraction: 0, first });
-        await speech.load(choice.modelId, choice.device, (loaded, total) => onStage({ stage: "download", fraction: total ? loaded / total : 0, first }), signal);
+        if (early) {
+          onStage({ stage: "download", fraction: early.fraction, first });
+          early.onProgress = (fraction) => onStage({ stage: "download", fraction, first });
+          await early.loaded;
+        } else {
+          onStage({ stage: "download", fraction: 0, first });
+          await speech.load(choice.modelId, choice.device, (loaded, total) => onStage({ stage: "download", fraction: total ? loaded / total : 0, first }), signal);
+        }
       } catch {
         signal.throwIfAborted();
         // It may still be busy (a stalled download): start a fresh one for the loudness.

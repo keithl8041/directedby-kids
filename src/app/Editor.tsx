@@ -8,6 +8,7 @@ import { projects } from "../project/store.ts";
 import { OUT_OF_ROOM, isQuotaError } from "../render/space.ts";
 import { ClipsStep } from "./ClipsStep.tsx";
 import type { Applied } from "../ai/apply.ts";
+import { fetchEarly } from "../ai/early.ts";
 import { ChangeStep } from "./ChangeStep.tsx";
 import { refreshClips } from "./media.ts";
 import { PremiereStep } from "./PremiereStep.tsx";
@@ -131,6 +132,12 @@ export function Editor({ filmId, onClose, onAiSetup }: { filmId: string; onClose
   useEffect(() => {
     if (present && selected !== null && selected >= present.film.shots.length) setSelected(present.film.shots.length ? present.film.shots.length - 1 : null);
   }, [present, selected]);
+
+  // Once the film has a clip, get the listening tool ready in the background, if it's agreed to (backlog B21).
+  const hasClip = !!present?.bin.length;
+  useEffect(() => {
+    if (hasClip) void fetchEarly();
+  }, [hasClip]);
 
   // Keyboard: Ctrl+Z, Ctrl+Shift+Z or Ctrl+Y, and Space to play. Text boxes keep their own undo.
   useEffect(() => {

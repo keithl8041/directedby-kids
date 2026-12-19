@@ -33,7 +33,7 @@ The rules in `CLAUDE.md` apply to every item. The ones that come up most here:
 | B18 | A simpler Change it for younger children | Guiding | L | **Done** 2026-12-19 |
 | B19 | No sound errors after the preview is gone | Bug | S | **Done** 2026-12-19 |
 | B20 | Read the story questions aloud | Guiding | S | **Done** 2026-12-19 |
-| B21 | Fetch the listening tool early | Compatibility | S | To do |
+| B21 | Fetch the listening tool early | Compatibility | S | **Done** 2026-12-19 |
 | B22 | Say your answer | Guiding | M | To do |
 | B23 | Play just this part | Guiding | S | **Done** 2026-12-19 |
 | B24 | Tests for the stall and the nearly-full warning | Testing | S | **Done** 2026-12-19 |
@@ -1144,6 +1144,24 @@ With "Read things out loud by themselves" switched on, each question is read as 
 **Done when:** a browser test adds a clip, goes to Story, presses Make my film, and sees no download message.
 
 **Open question:** whether 100 MB without asking is fine. It's the same download that happens today, only earlier.
+
+### Done (2026-12-19)
+
+**The open question, answered by how it's built:** it only downloads once "Yes, listen too" has been pressed, which already agrees to that download. Before that, nothing is fetched.
+
+`src/ai/early.ts`:
+- **It starts** when a film has its first clip (if listening was agreed to before), or straight after "Yes, listen too".
+- **It doesn't start** in low-power mode, with the browser's data saver on, offline, with no AI key, when there isn't room (B12), or when the tool is already here.
+- **When Make my film starts during the download,** the crew takes it over, showing how far it has got, rather than starting again. Stop stops it.
+- **When it finishes first,** it lets go of the worker and its memory. The crew then gets the tool from the browser's cache, which takes a few seconds.
+- **When it fails,** nothing changes: the crew tries again, as it did before.
+
+**Verified:**
+- A new browser test: nothing is fetched before "Yes"; after "Yes" it downloads by itself; Make my film then fetches nothing more and shows no download message.
+- The listening test and the Stop-while-downloading test still pass (the second now stops a download the crew took over).
+- The listening test no longer checks for the download message, because with a fast model host it can finish before the message shows.
+
+**Not verified:** on slow broadband, where it matters most; the data-saver and offline checks (no test).
 
 ## B22. Say your answer
 

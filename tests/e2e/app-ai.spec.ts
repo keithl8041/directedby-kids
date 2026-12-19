@@ -194,7 +194,8 @@ test("listening: what's said in a clip is sent as text", async ({ page }) => {
   await newFilm(page, [speechClip]);
   await page.getByTestId("listen-ask").getByRole("button", { name: "Yes, listen too" }).click();
   await page.getByRole("button", { name: "✨ Make my film" }).click();
-  await expect(page.getByText("Downloading the listening tool. This only happens once")).toBeVisible({ timeout: 60_000 });
+  // "Yes" starts the download in the background (backlog B21), so from this test's fast model host
+  // the crew may never show a download message: what matters is the words reaching the AI.
   // The stand-in's plan names clips this film doesn't have, so the AI's answer is refused: that's fine here.
   await expect(page.getByText(/AI's plan didn't make sense|Here's your film/)).toBeVisible({ timeout: 4 * 60_000 });
   const body = sent.find((s) => s.url.endsWith("/v1/messages"))?.body ?? "";
@@ -211,6 +212,38 @@ test("listening: what's said in a clip is sent as text", async ({ page }) => {
   await page.getByRole("button", { name: "✨ Make my film" }).click();
   await expect(page.getByText(/AI's plan didn't make sense|Here's your film/)).toBeVisible({ timeout: 4 * 60_000 });
   expect(fetched).toEqual([]);
+});
+
+test("once listening is agreed to, the listening tool downloads in the background, before Make my film", async ({ page }) => {
+  test.skip(!existsSync(baseModel), "needs the base model in models/");
+  test.setTimeout(4 * 60_000);
+  const started: string[] = [];
+  const finished: string[] = [];
+  page.on("request", (r) => {
+    if (r.url().includes("/model-host/")) started.push(r.url());
+  });
+  const settled = (r: { url: () => string }) => {
+    if (r.url().includes("/model-host/")) finished.push(r.url());
+  };
+  page.on("requestfinished", settled);
+  page.on("requestfailed", settled);
+  await standIn(page, []);
+  await switchOnAi(page);
+  await newFilm(page, clips.slice(0, 1));
+  // Not agreed to yet: nothing is downloaded.
+  await page.waitForTimeout(500);
+  expect(started).toEqual([]);
+  await page.getByTestId("listen-ask").getByRole("button", { name: "Yes, listen too" }).click();
+  // It downloads by itself while the directors answer the questions...
+  await expect.poll(() => started.length, { timeout: 30_000 }).toBeGreaterThan(0);
+  await expect.poll(() => finished.length === started.length, { timeout: 3 * 60_000 }).toBe(true);
+  await page.waitForTimeout(1000);
+  // ...so Make my film doesn't download it.
+  const before = started.length;
+  await page.getByRole("button", { name: "✨ Make my film" }).click();
+  await expect(page.getByText(/AI's plan didn't make sense|Here's your film/)).toBeVisible({ timeout: 2 * 60_000 });
+  expect(started.length).toBe(before);
+  await expect(page.getByText("Downloading the listening tool. This only happens once")).toHaveCount(0);
 });
 
 test("Stop while the listening tool downloads goes straight back to the story", async ({ page }) => {

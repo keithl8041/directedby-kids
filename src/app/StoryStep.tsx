@@ -2,6 +2,7 @@
 // version of it (SPEC 5). They watch it, then keep it or not. Nothing changes until they say.
 import { useEffect, useRef, useState } from "react";
 import { speechChoice, speechConsent } from "../ai/analyse.ts";
+import { fetchEarly } from "../ai/early.ts";
 import { aiHelper, aiLimit, aiSpend } from "../ai/keyStore.ts";
 import { makeFilm, type MakeStage } from "../ai/makeFilm.ts";
 import type { ClaudeProvider } from "../ai/claude.ts";
@@ -171,7 +172,10 @@ export function StoryStep(props: StepProps) {
             <Message live={false} testId="listen-ask">
               <p>Can the AI helper listen to what people say in your clips? It needs to download a listening tool once ({formatBytes(downloadSize)}). The sound stays on this computer.</p>
               <div className="row">
-                <button type="button" onClick={() => void speechConsent.set(true).then(() => setConsent(true))}>Yes, listen too</button>
+                <button type="button" onClick={() => void speechConsent.set(true).then(() => {
+                  setConsent(true);
+                  void fetchEarly();
+                })}>Yes, listen too</button>
                 <button type="button" onClick={() => void speechConsent.set(false).then(() => setConsent(false))}>No, just look</button>
               </div>
             </Message>
