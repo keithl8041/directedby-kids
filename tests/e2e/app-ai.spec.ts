@@ -170,11 +170,13 @@ test("listening: what's said in a clip is sent as text", async ({ page }) => {
   await newFilm(page, [speechClip]);
   await page.getByTestId("listen-ask").getByRole("button", { name: "Yes, listen too" }).click();
   await page.getByRole("button", { name: "✨ Make my film" }).click();
+  await expect(page.getByText("Getting the listening tool ready (only the first time)")).toBeVisible({ timeout: 60_000 });
   // The stand-in's plan names clips this film doesn't have, so the AI's answer is refused: that's fine here.
   await expect(page.getByText(/AI's plan didn't make sense|Here's your film/)).toBeVisible({ timeout: 4 * 60_000 });
   const body = sent.find((s) => s.url.endsWith("/v1/messages"))?.body ?? "";
   expect(body.toLowerCase()).toContain("footprints in the sand");
   expect(body).toMatch(/Clip c1: \d/);
+
 });
 
 test("story starters fill the box, the blanks can be typed over, and blanks left empty aren't sent", async ({ page }) => {

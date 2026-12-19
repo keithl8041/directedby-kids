@@ -24,6 +24,13 @@ The rules in `CLAUDE.md` apply to every item. The ones that come up most here:
 | B9 | Low-power mode | Compatibility | S–M | **Done** 2026-12-18 |
 | B10 | Save fallback, and working offline | Compatibility | M | **Done** 2026-12-18 |
 | B11 | Touch and iPad | Compatibility | L | **Done** 2026-12-18 for touch; iPad itself untried |
+| B12 | Room on this computer: free space, say when it's full | Bug | M | To do |
+| B13 | A smaller listening tool that never starts again from nothing | Bug | M | To do |
+| B14 | Clips glide into the film | Look and feel | S | To do |
+| B15 | Always show the way to the next step | Guiding | S | To do |
+| B16 | Story questions, one at a time | Guiding | L | To do |
+| B17 | A more fun wait while the crew works | Guiding | M | To do |
+| B18 | A simpler Change it for younger children | Guiding | L | To do |
 
 **Suggested order:** B0 → B7 → B1 → B2 → B4 → B8 → B11 → B10 → B9 → B5 → B6, with B3 whenever its material arrives.
 
@@ -829,6 +836,124 @@ Then:
 
 - Which iPad and iPadOS version is the minimum? That decides whether WebCodecs audio encoding and WebGPU can be relied on.
 - **iPhone: decided (Keith, 2026-12-18).** Out of scope. Phones get a friendly screen: "Directed by Kids works best on a laptop." Tablets carry on with B11's work.
+
+---
+
+# From Keith's first real try (2026-12-18 evening)
+
+Keith tried lab.directedby.kids on his own PC and sent a stream of notes. These items come from them, and each can be done on its own. **Suggested order:** B12 → B13 first, because they stop films being made, then B15 → B14 → B17 → B16 → B18.
+
+What Keith saw, and what it turned out to be:
+- "Getting the listening tool ready (only the first time)" every time, then a hang or "Something went wrong making your film".
+- "We couldn't save your latest change. There may not be enough room on this computer." on a powerful PC.
+- The console showed `QuotaExceededError`: the site's storage was full. When the cache is full, Transformers.js quietly fails to keep the model, so it downloads again every time. Saves then fail too.
+- His connection was slow that evening (0.2 to 0.7 MB/s). With a graphics card the app chose the "small" speech model, about 440 MB, so each try took about 10 minutes.
+
+Fixed that evening:
+- A crashing speech worker no longer leaves the app waiting for ever (`src/speech/speech.ts`).
+- "(only the first time)" shows only until a model has loaded once on that computer.
+- A failed save logs its error, and says "not enough room" only when that's the reason.
+
+## B12. Room on this computer
+
+**Goal.** The site never quietly fills the computer's storage, and when room runs out, everyone knows what to do.
+
+**Why.** Clips are copied into private storage (SPEC 4.7) and never deleted. Deleting a film keeps its clips ("so you can use them in another film"), but nothing ever uses or removes them afterwards. A few test films from a 4 GB card fill the browser's allowance.
+
+**What children and grown-ups see.**
+- Deleting a film also deletes the clips no other film uses.
+- On My films, a grown-up line shows how much room the films use. **Make room** deletes clips that no film uses, after a yes.
+- When storage is full anywhere (copying, saving, making the film, the listening tool), one clear message saying a grown-up can make room on the My films page. Never "Something went wrong".
+- The AI helper skips the listening tool when there isn't room for it, instead of failing.
+
+**How.**
+- One storage module: what's used, which stored clips each film uses, and deleting unused ones.
+- When the app starts, tidy what is always safe to delete: leftover finished-film copies in `exports/` and partial copies.
+- One shared check for `QuotaExceededError`, used everywhere including `makeFilm`.
+
+**Done when:**
+- Unit tests for working out which clips are unused.
+- Browser test: two films share a clip; delete one, and the shared clip stays while its own clip goes.
+- Browser test: Make room deletes unused clips.
+- Browser test: a forced `QuotaExceededError` during Make my film shows the out-of-room message.
+
+## B13. A smaller listening tool that never starts again from nothing
+
+**Goal.** The listening tool downloads once, in a reasonable time, even on slow broadband.
+
+**What changes.**
+- **Proposed SPEC change (5.5):** the base model for everyone. On the processor it's about 100 MB, against about 440 MB for the small model on the graphics card.
+- Each model file is kept as soon as it has arrived, so leaving partway keeps what's there. Today Transformers.js keeps nothing until it has a whole file.
+- If there's no progress for a while, carry on without listening instead of waiting.
+- Stop stops the download too.
+
+**Done when:**
+- Browser test: stop partway, start again, and the files already there aren't fetched again.
+- Browser test: the second film fetches nothing from the model host.
+
+## B14. Clips glide into the film
+
+**Goal.** Adding the first clip to the film doesn't make the screen jump about.
+
+**What children see.**
+- **+ Add to this film** makes the clip's picture glide into its place in the film.
+- The film area has its space from the start (an empty "Your film" area with a hint), so the first clip doesn't rearrange the screen.
+- No motion with `prefers-reduced-motion`.
+
+**Done when:** adding works as before; the film area doesn't move on the first add (browser test); checked by eye.
+
+## B15. Always show the way to the next step
+
+**Goal.** It's always obvious what to do next. Keith: "Next: tell your story" isn't obvious enough; it should read left to right.
+
+**What children see.**
+- The steps across the top as a path (1 → 2 → 3 → 4), the current one highlighted and finished ones ticked.
+- A bar that stays at the bottom of the screen: **Back** on the left, a big bright **Next** on the right, always in the same place. It wobbles once when it becomes ready (not with reduced motion).
+
+**Done when:** each step's Next goes on; the bar is visible without scrolling at 1366×768 and at phone width; screenshots by eye.
+
+## B16. Story questions, one at a time
+
+**Goal.** Children answer questions about their film in turn, instead of filling in blanks or writing a paragraph. Keith: it "meshes asking and dictating in one", and the blanks just leave "loads of ___".
+
+**What children see.**
+- First: **What kind of film is it?** The kind cards (Mystery, Adventure, Silly, Pet star, Hero, Party, Something else).
+- Then one question card at a time, with big answer chips to tap, or type their own. The questions depend on the kind: for a Mystery, "Who's the detective?", "What goes missing?", "Where is it hiding?". Every kind also gets "Who's in it?", "How does it end?" and "What's the funniest bit?".
+- **Skip** on every question, and **Back** to change an answer.
+- Their story builds up as they go, in plain sentences.
+- At the end, their story and ✨ **Make my film**. Or skip it all and let the AI choose.
+
+**How.**
+- Questions and chips are data, checked for age 7 like the starters.
+- What goes to the AI is still one plain story text built from the answers. Nothing new goes to the AI.
+- Replaces the starter cards and blanks (B2). The answers are kept in the project, so going back keeps them.
+- **SPEC change:** describe the questions in section 3.
+
+**Done when:** unit tests build the story text from answers, including skipped ones; wording passes the age-7 check; browser test answers, skips, goes back, then Make my film sends the built story.
+
+## B17. A more fun wait while the crew works
+
+**Goal.** Waiting for the AI is something to watch. Keith: "not just a procedural tab active select".
+
+**What children see.**
+- A little film set with characters for each crew: the camera crew holds up each still like a photo, the sound crew has big headphones and sound waves, the editor snips film.
+- A clapperboard that claps when each crew finishes.
+- While the editor works, something to do: tap 🍿 for a film-making fact.
+- Stop always visible. Reduced motion: still pictures.
+
+**Done when:** the B4 tests still pass (stills appear, Stop works, the editor's lines change); screenshots by eye.
+
+## B18. A simpler Change it for younger children
+
+**Goal.** Change it does everything it does today, but a 7-year-old knows where to start. Keith: "functionally good but also complicated".
+
+**What children see.**
+- One film strip of the film's parts, big pictures, in order (the storyboard and the Cut and order row merged).
+- Tap a part, and only then see what you can do to it, as a few big buttons.
+- The whole-film things (music, sounds, narrator, titles) as a few big buttons, each opening its own simple panel.
+- Anything rarely used waits behind **More**.
+
+**Done when:** every existing Change it test passes, or is moved to the new places without losing a feature; screenshots at 1366 and phone width by eye.
 
 ---
 

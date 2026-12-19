@@ -11,6 +11,11 @@ export class SpeechWorker {
 
   constructor() {
     this.worker.onmessage = (e: MessageEvent<SpeechEvent>) => this.listener?.(e.data);
+    // A worker that dies (out of memory, a graphics card failure) says nothing; without this, we'd wait for ever.
+    this.worker.onerror = (e) => {
+      e.preventDefault();
+      this.listener?.({ type: "error", message: e.message || "The listening tool stopped." });
+    };
   }
 
   private ask<T extends SpeechEvent["type"]>(req: SpeechRequest, want: T, onOther: (e: SpeechEvent) => void): Promise<Extract<SpeechEvent, { type: T }>> {

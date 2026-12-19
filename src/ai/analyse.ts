@@ -24,7 +24,8 @@ export type AnalyseStage =
   | { stage: "pictures"; done: number; total: number }
   /** A still has been taken (or found from before), for showing the directors as it happens. */
   | { stage: "still"; clipId: string; jpeg: Blob }
-  | { stage: "download"; fraction: number }
+  /** `first` until this model has loaded once here; after that it comes from the browser's cache. */
+  | { stage: "download"; fraction: number; first: boolean }
   | { stage: "listening"; done: number; total: number };
 
 export type ClipToAnalyse = { clipId: string; storedName: string };
@@ -49,6 +50,16 @@ const CONSENT = "speechConsent";
 export const speechConsent = {
   get: () => run<boolean | undefined>("settings", "readonly", (s) => s.get(CONSENT) as IDBRequest<boolean | undefined>).then((v) => v ?? null),
   set: (ok: boolean) => run("settings", "readwrite", (s) => s.put(ok, CONSENT)),
+};
+
+// The speech models that have loaded once, as "model:device", so later loads don't say "first time".
+const LOADED = "speechLoaded";
+const speechLoaded = {
+  get: (): Promise<string[]> => run<string[] | undefined>("settings", "readonly", (s) => s.get(LOADED) as IDBRequest<string[] | undefined>).then((v) => v ?? []).catch(() => []),
+  add: async (key: string) => {
+    const keys = await speechLoaded.get();
+    if (!keys.includes(key)) await run("settings", "readwrite", (s) => s.put([...keys, key], LOADED)).catch(() => undefined);
+  },
 };
 
 /**
@@ -95,8 +106,11 @@ export async function analyseClips(
   try {
     if (listening) {
       const choice = await speechChoice();
+      const key = `${choice.modelId}:${choice.device}`;
+      const first = !(await speechLoaded.get()).includes(key);
       try {
-        await speech.load(choice.modelId, choice.device, (loaded, total) => onStage({ stage: "download", fraction: total ? loaded / total : 0 }));
+        await speech.load(choice.modelId, choice.device, (loaded, total) => onStage({ stage: "download", fraction: total ? loaded / total : 0, first }));
+        await speechLoaded.add(key);
       } catch {
         listening = false;
       }

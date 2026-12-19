@@ -5,6 +5,7 @@ import type { Player } from "../player/player.ts";
 import { apply, canRedo, canUndo, redo, startHistory, undo, type History } from "../project/history.ts";
 import { rename, type Project } from "../project/project.ts";
 import { projects } from "../project/store.ts";
+import { isQuotaError } from "../render/space.ts";
 import { ClipsStep } from "./ClipsStep.tsx";
 import type { Applied } from "../ai/apply.ts";
 import { ChangeStep } from "./ChangeStep.tsx";
@@ -62,7 +63,8 @@ export function Editor({ filmId, onClose, onAiSetup }: { filmId: string; onClose
   const [time, setTime] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [clipsVersion, setClipsVersion] = useState(0);
-  const [saveError, setSaveError] = useState(false);
+  // Why the last save failed: no room, or something else (logged, so it can be found).
+  const [saveError, setSaveError] = useState<"room" | "other" | null>(null);
   const [pending, setPending] = useState<Applied | null>(null);
   const saved = useRef<Project | null>(null);
 
@@ -88,7 +90,10 @@ export function Editor({ filmId, onClose, onAiSetup }: { filmId: string; onClose
     const p = latest.current;
     if (!p || p === saved.current) return;
     saved.current = p;
-    projects.save({ ...p, updatedAt: new Date().toISOString() }).then(() => setSaveError(false), () => setSaveError(true));
+    projects.save({ ...p, updatedAt: new Date().toISOString() }).then(() => setSaveError(null), (e: unknown) => {
+      console.error("Saving the film failed", e);
+      setSaveError(isQuotaError(e) ? "room" : "other");
+    });
   }, []);
   const latest = useRef<Project | null>(null);
   latest.current = present;
@@ -183,7 +188,11 @@ export function Editor({ filmId, onClose, onAiSetup }: { filmId: string; onClose
         <button type="button" onClick={doUndo} disabled={!canUndo(history)} aria-keyshortcuts="Control+Z">↶ Undo</button>
         <button type="button" onClick={doRedo} disabled={!canRedo(history)} aria-keyshortcuts="Control+Shift+Z">↷ Redo</button>
       </header>
-      {saveError ? <Message kind="problem">We couldn't save your latest change. There may not be enough room on this computer.</Message> : null}
+      {saveError ? (
+        <Message kind="problem">
+          {saveError === "room" ? "We couldn't save your latest change. There isn't enough room on this computer." : "We couldn't save your latest change. Try that again."}
+        </Message>
+      ) : null}
       <h1 className="sr-only">{present.name}: {STEPS.find((s) => s.id === step)?.label}</h1>
       <nav className="steps" aria-label="Steps">
         {STEPS.map((s) => (
