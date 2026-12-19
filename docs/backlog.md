@@ -29,7 +29,7 @@ The rules in `CLAUDE.md` apply to every item. The ones that come up most here:
 | B14 | Clips glide into the film | Look and feel | S | **Done** 2026-12-19 |
 | B15 | Always show the way to the next step | Guiding | S | **Done** 2026-12-19 |
 | B16 | Story questions, one at a time | Guiding | L | To do |
-| B17 | A more fun wait while the crew works | Guiding | M | To do |
+| B17 | A more fun wait while the crew works | Guiding | M | **Done** 2026-12-19 |
 | B18 | A simpler Change it for younger children | Guiding | L | To do |
 
 **Suggested order:** B0 → B7 → B1 → B2 → B4 → B8 → B11 → B10 → B9 → B5 → B6, with B3 whenever its material arrives.
@@ -1007,6 +1007,27 @@ Fixed that evening:
 - Stop always visible. Reduced motion: still pictures.
 
 **Done when:** the B4 tests still pass (stills appear, Stop works, the editor's lines change); screenshots by eye.
+
+### Done (2026-12-19)
+
+**What it is** (`src/app/CrewAtWork.tsx`):
+- A little film set: a dark stage with a spotlight on whoever is working.
+- **Camera crew** 🎥: flashes, and each still drops onto a washing line across the top, pegged and slightly tilted, like photos drying.
+- **Sound crew** 🎧: sound bars bounce beside the headphones.
+- **Editor** ✂️: the scissors snip while a film strip slides under them.
+- Crew waiting their turn have a 🍪 snack. A clapperboard claps over each crew as it finishes, then stays with a ✓.
+- **🍿 Tell me a film fact**: 12 true, short facts about making films (`src/app/filmFacts.ts`), tapped through one by one.
+- While the crew works, the bar's Next waits. On Story, Next is never the main button, so ✨ Make my film is the one to press.
+- The set scrolls into view as it starts. No motion with reduced motion.
+
+**Verified:**
+- The B4 browser tests still pass. The crew test now also taps a film fact and checks Next waits.
+- Unit tests: every fact passes the age-7 word check, with sentences of 14 words or fewer. (The age-7 check is now shared, in `tests/unit/age7.ts`.)
+- Screenshots at 1366 and 700, by eye.
+
+**Found on the way:** newer Chromium returns a promise from `scrollIntoView`, so an effect written as `() => el.scrollIntoView()` crashes React. Written with braces instead.
+
+**Please check:** the 12 facts in `src/app/filmFacts.ts`.
 
 ## B18. A simpler Change it for younger children
 

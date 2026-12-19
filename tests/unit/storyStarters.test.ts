@@ -4,9 +4,7 @@ import { describe, expect, it } from "vitest";
 import { MAX_STORY } from "../../src/project/project.ts";
 import { BLANK, STARTERS, nextBlank, pickPattern, surprise, tidyStory } from "../../src/app/storyStarters.ts";
 
-// Words that have no place in a 7-year-old's story starter (CLAUDE.md rule 9). Not a full
-// check: the wording is also read by eye.
-const NOT_FOR_AGE_7 = /\b(kill\w*|die|dies|dead|death|blood\w*|gun\w*|weapon\w*|knife|hate\w*|stupid|idiot|shut up|scream\w*|monster\w*|evil|fight\w*|hurt\w*|cry\w*|attack\w*|steal\w*|police)\b/i;
+import { NOT_FOR_AGE_7 } from "./age7.ts";
 
 describe("story starters", () => {
   const patterns = STARTERS.flatMap((s) => s.patterns.map((p) => ({ starter: s.name, p })));

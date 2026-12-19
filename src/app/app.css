@@ -54,6 +54,17 @@
   --screen: #000000;
   --thumb: #222222;
   --scrim: rgb(29 21 48 / 0.5);
+  /* The film set while the crew works (B17): its light, and done crew on the dark stage. */
+  --set-light: #4a2a73;
+  --set-done: #9be8c2;
+  --set-dim: rgb(255 255 255 / 0.6);
+  --set-glow: rgb(255 255 255 / 0.12);
+  --set-spot: rgb(255 210 63 / 0.35);
+  --set-flash: rgb(255 255 255 / 0.95);
+  --set-shadow: rgb(0 0 0 / 0.4);
+  --set-film: #d9c9f0;
+  /* A bar that floats over the page (B15). */
+  --lift: rgb(29 21 48 / 0.08);
 
   /* Type: 18 px body, for young readers */
   --font-read: "Andika", system-ui, "Segoe UI", -apple-system, sans-serif;
@@ -642,7 +653,7 @@ dialog::backdrop {
   padding: var(--s3) var(--s4);
   background: var(--card);
   border-top: 3px solid var(--brand);
-  box-shadow: 0 -4px 12px rgb(29 21 48 / 0.08);
+  box-shadow: 0 -4px 12px var(--lift);
 }
 
 .stepbar-next {
@@ -1063,70 +1074,310 @@ button.starter {
 }
 
 /* The crew at work, while the AI helper makes the film (CrewAtWork.tsx) */
+/* The film set (backlog B17): a dark stage with a washing line of stills above three crew. */
+.film-set {
+  background: radial-gradient(ellipse at 50% 0%, var(--set-light) 0%, var(--ink) 75%);
+  border-radius: var(--radius);
+  padding: var(--s4);
+  margin-bottom: var(--s3);
+  color: var(--on-brand);
+  overflow: hidden;
+}
+
+.washing-line {
+  list-style: none;
+  margin: 0 0 var(--s4);
+  padding: var(--s3) var(--s2) 0;
+  min-height: 88px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+  justify-content: center;
+  /* The line itself, across the top. */
+  background: linear-gradient(var(--line), var(--line)) top 10px left / 100% 2px no-repeat;
+}
+
+.washing-line li {
+  position: relative;
+  padding: 4px 4px 12px;
+  background: var(--card);
+  border-radius: 2px;
+  box-shadow: 0 4px 10px var(--set-shadow);
+  transform-origin: top center;
+  transform: rotate(var(--tilt, 0deg));
+  animation: still-drop 600ms cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+
+.washing-line li:nth-child(6n+1) { --tilt: -4deg; }
+.washing-line li:nth-child(6n+2) { --tilt: 3deg; }
+.washing-line li:nth-child(6n+3) { --tilt: -2deg; }
+.washing-line li:nth-child(6n+4) { --tilt: 5deg; }
+.washing-line li:nth-child(6n+5) { --tilt: -3deg; }
+.washing-line li:nth-child(6n) { --tilt: 2deg; }
+
+/* The peg. */
+.washing-line li::before {
+  content: "";
+  position: absolute;
+  top: -8px;
+  left: 50%;
+  width: 8px;
+  height: 16px;
+  margin-left: -4px;
+  background: var(--chosen);
+  border-radius: 2px;
+}
+
+.washing-line img {
+  display: block;
+  height: 54px;
+  background: var(--thumb);
+}
+
+@keyframes still-drop {
+  from { opacity: 0; transform: translateY(-40px) rotate(-20deg); }
+}
+
 .crew-cards {
   list-style: none;
   padding: 0;
-  margin: 0 0 var(--s3);
+  margin: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: var(--s2);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--s3);
 }
 
 .crew-card {
   display: flex;
-  gap: var(--s2);
+  flex-direction: column;
   align-items: center;
-  padding: var(--s2) var(--s3);
-  border: var(--border) solid var(--line);
+  text-align: center;
+  gap: var(--s1);
+  padding: var(--s3) var(--s2);
   border-radius: var(--radius);
-  color: var(--ink-soft);
-  transition: background var(--quick), border-color var(--quick);
+  color: var(--set-dim);
+  transition: background var(--quick);
 }
 
 .crew-card.working {
-  border-color: var(--brand);
-  background: var(--brand-tint);
-  color: var(--ink);
-  font-weight: 700;
+  background: var(--set-glow);
+  color: var(--on-brand);
+  /* The spotlight. */
+  box-shadow: 0 -30px 40px -10px var(--set-spot) inset;
 }
 
 .crew-card.done {
-  color: var(--good);
+  color: var(--set-done);
+}
+
+.crew-stage {
+  position: relative;
+  height: 84px;
+  width: 120px;
+  display: grid;
+  place-items: center;
 }
 
 .crew-icon {
-  font-size: var(--text-heading);
+  font-size: 3.4rem;
   line-height: 1;
 }
 
+.crew-card.waiting .crew-icon {
+  opacity: 0.55;
+}
+
 .crew-card.working .crew-icon {
-  animation: crew-bob 1.2s ease-in-out infinite;
+  animation: crew-bob 1s ease-in-out infinite;
 }
 
 @keyframes crew-bob {
-  50% { transform: translateY(-3px); }
+  50% { transform: translateY(-6px) rotate(-3deg); }
 }
 
-.crew-stills {
-  list-style: none;
-  padding: 0;
-  margin: 0 0 var(--s3);
+.crew-name {
+  font-family: var(--font-show);
+  font-weight: 600;
+  font-size: var(--text-large);
+}
+
+.crew-says {
+  font-size: var(--text-small);
+}
+
+/* Waiting their turn: a snack. */
+.crew-snack {
+  position: absolute;
+  right: 6px;
+  bottom: 4px;
+  font-size: var(--text-heading);
+  animation: snack 2.4s ease-in-out infinite;
+}
+
+@keyframes snack {
+  50% { transform: rotate(15deg); }
+}
+
+/* The camera crew's flash. */
+.prop-flash {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--set-flash), transparent 60%);
+  opacity: 0;
+  animation: flash 1.4s ease-out infinite;
+}
+
+@keyframes flash {
+  0%, 70% { opacity: 0; }
+  75% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+/* The sound crew's bouncing bars. */
+.prop-bars {
+  position: absolute;
+  right: 0;
+  bottom: 6px;
+  display: flex;
+  gap: 3px;
+  align-items: flex-end;
+  height: 36px;
+}
+
+.prop-bars span {
+  width: 5px;
+  height: 100%;
+  background: var(--chosen);
+  border-radius: 2px;
+  transform-origin: bottom;
+  animation: bar 0.9s ease-in-out infinite;
+}
+
+.prop-bars span:nth-child(2) { animation-delay: -0.3s; }
+.prop-bars span:nth-child(3) { animation-delay: -0.6s; }
+.prop-bars span:nth-child(4) { animation-delay: -0.15s; }
+.prop-bars span:nth-child(5) { animation-delay: -0.45s; }
+
+@keyframes bar {
+  0%, 100% { transform: scaleY(0.25); }
+  50% { transform: scaleY(1); }
+}
+
+/* The editor's film strip, sliding under the scissors. */
+.prop-film {
+  position: absolute;
+  left: -10px;
+  right: -10px;
+  bottom: 2px;
+  height: 16px;
+  overflow: hidden;
+}
+
+.prop-film span {
+  display: block;
+  height: 100%;
+  width: 200%;
+  background:
+    repeating-linear-gradient(90deg, transparent 0 6px, var(--ink) 6px 10px) top / 100% 4px no-repeat,
+    repeating-linear-gradient(90deg, transparent 0 6px, var(--ink) 6px 10px) bottom / 100% 4px no-repeat,
+    repeating-linear-gradient(90deg, var(--set-film) 0 26px, var(--ink) 26px 28px);
+  animation: film-slide 2s linear infinite;
+}
+
+@keyframes film-slide {
+  to { transform: translateX(-50%); }
+}
+
+.crew-card.working[data-crew="editor"] .crew-icon {
+  animation: snip 0.5s ease-in-out infinite;
+}
+
+@keyframes snip {
+  50% { transform: rotate(-18deg) scale(1.05); }
+}
+
+/* The clapperboard, which claps when a crew finishes. */
+.clapper {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 40px;
+}
+
+.clapper-arm, .clapper-board {
+  display: block;
+  background: var(--card);
+  border: 2px solid var(--ink);
+}
+
+.clapper-arm {
+  height: 9px;
+  border-radius: 2px;
+  background: repeating-linear-gradient(-45deg, var(--ink) 0 5px, var(--card) 5px 10px);
+  transform-origin: left bottom;
+}
+
+.clapper-board {
+  height: 24px;
+  color: var(--good);
+  font-weight: 700;
+  line-height: 20px;
+  text-align: center;
+  border-top: 0;
+}
+
+.clapper.clap .clapper-arm {
+  animation: clap 600ms ease-in 1;
+}
+
+.clapper.clap {
+  animation: clap-pop 600ms ease-out 1;
+}
+
+@keyframes clap {
+  0% { transform: rotate(-35deg); }
+  60% { transform: rotate(-35deg); }
+  75% { transform: rotate(0deg); }
+  85% { transform: rotate(-6deg); }
+  100% { transform: rotate(0deg); }
+}
+
+@keyframes clap-pop {
+  0% { transform: scale(1.8); }
+  70% { transform: scale(1.8); }
+  100% { transform: scale(1); }
+}
+
+/* Film facts, for the long wait. */
+.film-fact {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--s1);
+  align-items: center;
+  gap: var(--s3);
+  margin-top: var(--s3);
 }
 
-.crew-stills img {
-  display: block;
-  height: 54px;
-  border-radius: var(--s1);
-  background: var(--thumb);
+.film-fact .fact {
+  margin: 0;
+  padding: var(--s2) var(--s3);
+  background: var(--chosen);
+  border-radius: var(--radius);
+  font-weight: 600;
   animation: crew-in 300ms ease-out;
 }
 
 @keyframes crew-in {
-  from { opacity: 0; transform: scale(0.8); }
+  from { opacity: 0; transform: scale(0.9); }
 }
+
+@media (max-width: 700px) {
+  .crew-cards { gap: var(--s1); }
+  .crew-stage { width: 90px; height: 70px; }
+  .crew-icon { font-size: 2.6rem; }
+  .crew-says { display: none; }
+}
+
 
 /* Touch (backlog B11) */
 button, .button, summary, label {

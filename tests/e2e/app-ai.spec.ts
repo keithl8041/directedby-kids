@@ -279,6 +279,10 @@ test("while the AI helper works, the crew shows the pictures it takes and what e
   await expect(page.locator('[data-crew="sound"]')).toHaveAttribute("data-state", "done");
   await expect(page.getByText("Choosing the best bits…")).toBeVisible();
   await expect(page.getByText("Putting them in order…")).toBeVisible({ timeout: 6_000 });
+  // Something to do in the wait (backlog B17): film facts, and Next waits for the crew.
+  await page.getByRole("button", { name: "🍿 Tell me a film fact" }).click();
+  await expect(page.getByTestId("film-fact")).not.toBeEmpty();
+  await expect(page.getByRole("navigation", { name: "Back and next" }).getByRole("button", { name: /^Next/ })).toBeDisabled();
   const srcs = await stills.evaluateAll((imgs) => imgs.map((i) => (i as HTMLImageElement).src));
 
   await expect(page.getByTestId("ai-film")).toBeVisible({ timeout: 60_000 });

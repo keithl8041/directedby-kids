@@ -29,11 +29,15 @@ function stageText(s: Exclude<MakeStage, { stage: "still" }>): { crew: Crew; tex
 }
 
 export function StoryStep(props: StepProps) {
-  const { project, edit, goTo, pending, setPending, player, onAiSetup } = props;
+  const { project, edit, goTo, pending, setPending, player, onAiSetup, setBusy } = props;
   const [helper, setHelper] = useState<ClaudeProvider | null | undefined>(undefined);
   const [consent, setConsent] = useState<boolean | null | undefined>(undefined);
   const [downloadSize, setDownloadSize] = useState(0);
   const [making, setMaking] = useState<Making>({ phase: "idle" });
+  useEffect(() => {
+    setBusy(making.phase === "making");
+    return () => setBusy(false);
+  }, [making.phase, setBusy]);
   const [money, setMoney] = useState<{ spent: number; limit: number } | null>(null);
   const online = useOnline();
   const abort = useRef<AbortController | null>(null);

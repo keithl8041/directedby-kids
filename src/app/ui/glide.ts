@@ -15,7 +15,7 @@ export function glide(from: Element | null, findTarget: () => Element | null, ms
   const ghost = from.cloneNode(true) as HTMLElement;
   Object.assign(ghost.style, {
     position: "fixed", left: `${start.left}px`, top: `${start.top}px`, width: `${start.width}px`, height: `${start.height}px`,
-    margin: "0", zIndex: "50", pointerEvents: "none", transformOrigin: "top left", boxShadow: "0 8px 24px rgb(29 21 48 / 0.3)",
+    margin: "0", zIndex: "50", pointerEvents: "none", transformOrigin: "top left", boxShadow: "0 8px 24px var(--scrim)",
   });
   ghost.setAttribute("aria-hidden", "true");
   // Two frames: React commits, then the browser lays out the new place.

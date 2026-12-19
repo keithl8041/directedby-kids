@@ -50,6 +50,8 @@ export type StepProps = {
   pending: Applied | null;
   setPending: (a: Applied | null) => void;
   onAiSetup: () => void;
+  /** A step says it's busy (the AI helper making the film), so Next waits. */
+  setBusy: (busy: boolean) => void;
 };
 
 const SAVE_DELAY = 400;
@@ -74,6 +76,7 @@ export function Editor({ filmId, onClose, onAiSetup }: { filmId: string; onClose
   // Why the last save failed: no room, or something else (logged, so it can be found).
   const [saveError, setSaveError] = useState<"room" | "other" | null>(null);
   const [pending, setPending] = useState<Applied | null>(null);
+  const [busy, setBusy] = useState(false);
   const saved = useRef<Project | null>(null);
 
   useEffect(() => {
@@ -175,6 +178,7 @@ export function Editor({ filmId, onClose, onAiSetup }: { filmId: string; onClose
     pending,
     setPending,
     onAiSetup,
+    setBusy,
   };
   // The player shows the AI's version while the directors decide, and their own film otherwise.
   const shown = pending?.project ?? present;
@@ -229,14 +233,15 @@ export function Editor({ filmId, onClose, onAiSetup }: { filmId: string; onClose
           <Preview film={shown.film} bin={shown.bin} clipsVersion={clipsVersion} onPlayer={setPlayer} onTime={onTime} time={time} playing={playing} />
         </div>
       </main>
-      <StepBar step={step} project={present} busy={!!pending} goTo={setStep} />
+      <StepBar step={step} project={present} busy={!!pending || busy} goTo={setStep} />
     </div>
   );
 }
 
 /**
  * Back on the left, Next on the right, always on screen (backlog B15). Next is the main
- * button except on Story, where Make my film is. It wobbles once when it becomes ready.
+ * button except on Story, where Make my film is. It waits while a step is busy, and
+ * wobbles once when it becomes ready.
  */
 function StepBar({ step, project, busy, goTo }: { step: Step; project: Project; busy: boolean; goTo: (s: Step) => void }) {
   const at = STEPS.findIndex((s) => s.id === step);
@@ -252,7 +257,8 @@ function StepBar({ step, project, busy, goTo }: { step: Step; project: Project; 
     was.current = ready;
   }, [ready]);
   useEffect(() => setWobble(false), [step]);
-  const main = step !== "story" || project.film.shots.length > 0;
+  // On Story, ✨ Make my film is the main button.
+  const main = step !== "story";
   return (
     <nav className="stepbar" aria-label="Back and next">
       {prev ? <button type="button" onClick={() => goTo(prev.id)}>← {prev.back}</button> : <span />}
