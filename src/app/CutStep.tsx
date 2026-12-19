@@ -109,6 +109,14 @@ export function CutStep(props: StepProps & { tool: Tool; setTool: (t: Tool) => v
   );
 }
 
+/** On a narrow screen the preview is under everything else: bring it into view to watch a part. */
+function showPreview() {
+  const screen = document.querySelector<HTMLElement>("[data-testid=screen]");
+  if (!screen) return;
+  const { top, bottom } = screen.getBoundingClientRect();
+  if (top < 0 || bottom > innerHeight) screen.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
+}
+
 /** Clips that aren't in the film at the moment (SPEC 5.2: the "Not used" tray), with the AI's reason if it left them out. */
 export function NotUsed({ project, edit, clipsVersion }: StepProps) {
   const used = new Set(project.film.shots.flatMap((s) => (isClipShot(s) ? [s.clipId] : [])));
@@ -141,21 +149,30 @@ function ShotPanel(props: StepProps & { index: number; shot: Shot; startSec: num
   const last = project.film.shots.length - 1;
   const tools = isClipShot(shot) ? CLIP_TOOLS : CLIP_TOOLS.filter((t) => t.id === "move");
   const open = tools.some((t) => t.id === tool) ? tool : "move";
-  // Show the part's tools as soon as it's tapped, so it's clear something opened.
-  const panel = useRef<HTMLElement>(null);
+  // Show the part's tools as soon as it's tapped, so it's clear something opened. Only the top of
+  // the panel, so the film strip stays on screen on a short screen like an iPad's.
+  const top = useRef<HTMLDivElement>(null);
   useEffect(() => {
     // Instant, so the strip never slides under a finger that is about to drag.
-    panel.current?.scrollIntoView({ block: "nearest" });
+    top.current?.scrollIntoView({ block: "nearest" });
   }, [index]);
   return (
-    <section className="panel part-panel" aria-labelledby="part-title" ref={panel}>
-      <div className="part-head">
-        <h2 id="part-title">Part {index + 1}: {describe(project, shot)}</h2>
-        <button type="button" className="quiet" onClick={() => select(null)}>✕ Done</button>
+    <section className="panel part-panel" aria-labelledby="part-title">
+      <div className="part-top" ref={top}>
+        <div className="part-head">
+          <h2 id="part-title">Part {index + 1}: {describe(project, shot)}</h2>
+          <div className="row">
+            <button type="button" onClick={() => {
+              showPreview();
+              void player?.play(startSec, startSec + shotSeconds(shot));
+            }}>▶ Play this part</button>
+            <button type="button" className="quiet" onClick={() => select(null)}>✕ Done</button>
+          </div>
+        </div>
+        {shot.id && project.ai?.parts[shot.id] ? <Instruction auto={false}><p className="note">AI helper: {project.ai.parts[shot.id]?.reason}</p></Instruction> : null}
+        {isTitle(shot) ? <p>These are words on their own. Change them in 🔤 Words, below.</p> : null}
+        <Tabs label="Change this part" items={tools} current={open} onChange={setTool} />
       </div>
-      {shot.id && project.ai?.parts[shot.id] ? <Instruction auto={false}><p className="note">AI helper: {project.ai.parts[shot.id]?.reason}</p></Instruction> : null}
-      {isTitle(shot) ? <p>These are words on their own. Change them in 🔤 Words, below.</p> : null}
-      <Tabs label="Change this part" items={tools} current={open} onChange={setTool} />
       <div className="part-tool" role="tabpanel" aria-labelledby={`tab-${open}`}>
         {open === "move" ? (
           <div className="row">

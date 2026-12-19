@@ -35,7 +35,7 @@ The rules in `CLAUDE.md` apply to every item. The ones that come up most here:
 | B20 | Read the story questions aloud | Guiding | S | **Done** 2026-12-19 |
 | B21 | Fetch the listening tool early | Compatibility | S | To do |
 | B22 | Say your answer | Guiding | M | To do |
-| B23 | Play just this part | Guiding | S | To do |
+| B23 | Play just this part | Guiding | S | **Done** 2026-12-19 |
 | B24 | Tests for the stall and the nearly-full warning | Testing | S | **Done** 2026-12-19 |
 | B25 | Watch children use it | Guiding | M | **Needs Keith** |
 
@@ -1162,6 +1162,16 @@ With "Read things out loud by themselves" switched on, each question is read as 
 **What children see.** **▶ Play this part** in the part's panel in Change it. It plays from that part's start and stops at its end.
 
 **Done when:** a browser test plays one part and checks the playhead stops at its end.
+
+### Done (2026-12-19)
+
+- **▶ Play this part** sits beside ✕ Done in the part's panel. It plays from the part's start and stops on its last frame, so the playhead stays on that part (`play(from, until)` in `src/player/player.ts`). ▶ Play afterwards plays on to the end, as before.
+- On a narrow screen the preview is under everything else, so the button brings it into view first (smoothly, or instantly with reduced motion).
+- **A fix found on the way:** tapping a part scrolled the whole part panel into view. On a 768 px tall screen like an iPad's, that pushed the film strip off the top, under the child's finger. Now only the panel's top (its name, buttons and tool tabs) is scrolled into view, and the strip stays on screen. The touch-drag test caught it.
+
+**Verified:** a browser test plays part 2 and checks it stops with part 2 still lit and part 3 not; at 700 px wide it checks the preview comes into view. The quick browser suite (49 passed) and the unit tests (263) pass. Screenshots at 1366 and 800, by eye.
+
+**Not verified:** on a real iPad.
 
 ## B24. Tests for the stall and the nearly-full warning
 

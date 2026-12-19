@@ -105,6 +105,29 @@ test("make a film from clips: import, cut, undo, look, words, sound, and it's al
   expect(errors).toEqual([]);
 });
 
+test("▶ Play this part plays just that part, then stops on it", async ({ page }) => {
+  test.setTimeout(2 * 60_000);
+  await newFilmWithClips(page);
+  await page.getByRole("button", { name: "Next: tell your story →" }).click();
+  await page.getByRole("button", { name: "Make it myself" }).first().click();
+  const row = page.getByTestId("row").locator("button.shot");
+  await row.nth(1).click();
+  await page.getByRole("button", { name: "▶ Play this part" }).click();
+  await expect(page.getByRole("button", { name: "❚❚ Pause" })).toBeVisible();
+  // It stops by itself at the end of part 2, with the playhead still on part 2, not part 3.
+  await expect(page.getByRole("button", { name: "▶ Play", exact: true })).toBeVisible({ timeout: 30_000 });
+  await expect(row.nth(1)).toHaveClass(/playing/);
+  await expect(row.nth(2)).not.toHaveClass(/playing/);
+  expect(await timeShown(page)).toBeGreaterThan(8);
+
+  // On a narrow screen the preview is far below: playing a part brings it into view.
+  await page.setViewportSize({ width: 700, height: 800 });
+  await page.evaluate(() => scrollTo(0, 0));
+  await expect(page.getByTestId("screen")).not.toBeInViewport();
+  await page.getByRole("button", { name: "▶ Play this part" }).click();
+  await expect(page.getByTestId("screen")).toBeInViewport();
+});
+
 test("Make My Movie gives a film of the right length that can be saved", async ({ page }) => {
   test.setTimeout(5 * 60_000);
   const errors = watchErrors(page);

@@ -40,6 +40,8 @@ export class Player {
   private stillToken = 0;
   /** Set by destroy(). A late play or seek (say, from a timer) then does nothing. */
   private gone = false;
+  /** Where play() was asked to stop, for playing one part (backlog B23). Otherwise the film's end. */
+  private stopAt: number | null = null;
   private current = 0;
   /** Called on every frame while playing, and after each seek. */
   onTime: (sec: number, playing: boolean) => void = () => undefined;
@@ -104,8 +106,10 @@ export class Player {
     else void this.showStill(this.current);
   }
 
-  async play(from = this.current >= this.duration - 1 / FPS ? 0 : this.current) {
+  /** Plays from `from`, to the end of the film or, with `until`, to just before that time. */
+  async play(from = this.current >= this.duration - 1 / FPS ? 0 : this.current, until?: number) {
     if (this.gone || !this.plan.shots.length) return;
+    this.stopAt = until !== undefined && until < this.duration ? until : null;
     this.pauseVideos();
     this.stopSound();
     await this.audio.resume();
@@ -174,6 +178,12 @@ export class Player {
     const t = from.film + (this.audio.currentTime - from.clock);
     if (t >= this.duration) {
       this.current = this.duration;
+      this.pause();
+      return;
+    }
+    // Stop on the part's last frame, so the playhead stays on that part.
+    if (this.stopAt !== null && t >= this.stopAt - 1 / FPS) {
+      this.current = Math.max(from.film, this.stopAt - 1 / FPS);
       this.pause();
       return;
     }
