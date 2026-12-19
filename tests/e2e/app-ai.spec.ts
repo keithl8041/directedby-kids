@@ -288,6 +288,32 @@ test("story questions: tap, type, skip and go back; the answers become the story
   await expect(page.getByRole("complementary", { name: /Your story/ })).toContainText("Biscuit the hamster");
 });
 
+test("🔊 reads each story question with its answers, for children who can't read them yet", async ({ page }) => {
+  // A stand-in for the browser's voice that writes down what it was asked to say.
+  await page.addInitScript(() => {
+    const said: string[] = [];
+    (window as unknown as { said: string[] }).said = said;
+    Object.defineProperty(window, "SpeechSynthesisUtterance", { configurable: true, value: class { constructor(public text: string) {} } });
+    Object.defineProperty(window, "speechSynthesis", {
+      configurable: true,
+      value: {
+        getVoices: () => [{ name: "Stand-in", lang: "en-GB", localService: true, default: true, voiceURI: "stand-in" }],
+        speak: (u: { text: string }) => said.push(u.text), cancel: () => undefined, addEventListener: () => undefined, speaking: false,
+      },
+    });
+  });
+  const said = () => page.evaluate(() => (window as unknown as { said: string[] }).said.at(-1));
+  await standIn(page, []);
+  await switchOnAi(page);
+  await newFilm(page, clips.slice(0, 1));
+  const questions = page.locator(".story-questions");
+  await questions.getByRole("button", { name: "Read this out loud" }).click();
+  expect(await said()).toBe("What kind of film is it? Mystery, Adventure, Silly, Pet star, Hero, Party. Or Surprise me, or I'll write it myself.");
+  await page.getByRole("button", { name: "Mystery" }).click();
+  await questions.getByRole("button", { name: "Read this out loud" }).click();
+  expect(await said()).toBe("Who's the detective? Me, My brother, My sister, My friend, Our dog, My teddy. Or type your own.");
+});
+
 test("while the AI helper works, the crew shows the pictures it takes and what each crew is doing", async ({ page }) => {
   test.setTimeout(3 * 60_000);
   const sent: Sent[] = [];

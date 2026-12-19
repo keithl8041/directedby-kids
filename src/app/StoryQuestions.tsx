@@ -2,7 +2,9 @@
 // time, with answers to tap or their own to type, and Skip and Back on every one. Their story
 // builds up beside the questions as they go. They can also write it all themselves.
 import { useEffect, useRef, useState } from "react";
-import { KINDS, MAX_ANSWER, cleanAnswer, kindById, storySentences, surprise, type Kind, type StoryAnswers } from "./storyQuestions.ts";
+import {
+  KINDS, MAX_ANSWER, cleanAnswer, kindById, readKinds, readQuestion, storySentences, surprise, type Kind, type StoryAnswers,
+} from "./storyQuestions.ts";
 import { Instruction } from "./ui/Say.tsx";
 
 type Stage = { at: "kinds" } | { at: "ask"; index: number } | { at: "done" } | { at: "own" };
@@ -74,7 +76,7 @@ export function StoryQuestions({ answers, story, disabled, onAnswers, onOwn }: {
   if (stage.at === "kinds" || !kind) {
     return (
       <div className="story-questions">
-        <Instruction>
+        <Instruction say={readKinds()}>
           <h3 id="kinds-title">What kind of film is it?</h3>
         </Instruction>
         <div className="kind-cards" role="group" aria-labelledby="kinds-title">
@@ -156,7 +158,7 @@ function QuestionCard({ kind, index, current, disabled, onTap, onTyped, onSkip, 
       <ol className="question-dots" aria-label={`Question ${index + 1} of ${kind.questions.length}`}>
         {kind.questions.map((x, i) => <li key={x.id} className={i < index ? "past" : i === index ? "now" : ""} aria-hidden="true" />)}
       </ol>
-      <Instruction>
+      <Instruction say={readQuestion(q)}>
         <h3 id="question-title"><span className="question-icon" aria-hidden="true">{q.icon}</span> {q.ask}</h3>
       </Instruction>
       <div className="answer-chips" role="group" aria-labelledby="question-title">

@@ -32,7 +32,7 @@ The rules in `CLAUDE.md` apply to every item. The ones that come up most here:
 | B17 | A more fun wait while the crew works | Guiding | M | **Done** 2026-12-19 |
 | B18 | A simpler Change it for younger children | Guiding | L | **Done** 2026-12-19 |
 | B19 | No sound errors after the preview is gone | Bug | S | **Done** 2026-12-19 |
-| B20 | Read the story questions aloud | Guiding | S | To do |
+| B20 | Read the story questions aloud | Guiding | S | **Done** 2026-12-19 |
 | B21 | Fetch the listening tool early | Compatibility | S | To do |
 | B22 | Say your answer | Guiding | M | To do |
 | B23 | Play just this part | Guiding | S | To do |
@@ -1122,6 +1122,18 @@ These come from Keith asking "how can it be further improved?" on 2026-12-19. Ea
 **What children see.** A 🔊 button on each question, with the same voice as "Read it to me" (B1). It reads the question, then the answer chips. It works without a key and without the internet, like the narrator.
 
 **Done when:** each question and its chips can be read aloud, and a browser test checks the button is there and speaks the right words.
+
+### Done (2026-12-19)
+
+The questions already had a 🔊, but it only read the question. Now it reads the choices too (`readKinds` and `readQuestion` in `src/app/storyQuestions.ts`, and a `say` option on `Instruction`):
+- "What kind of film is it? Mystery, Adventure, Silly, Pet star, Hero, Party. Or Surprise me, or I'll write it myself."
+- "Who's the detective? Me, My brother, My sister, My friend, Our dog, My teddy. Or type your own."
+
+With "Read things out loud by themselves" switched on, each question is read as it appears.
+
+**Verified:** a unit test checks every question's reading has all its answers; a browser test with a stand-in voice checks the exact words for the kinds and the first Mystery question. All the AI and read-aloud browser tests pass.
+
+**Not verified:** with a real voice. A list of six answers might be too long to listen to; worth watching in B25.
 
 ## B21. Fetch the listening tool early
 

@@ -48,13 +48,16 @@ export function Say({ text, of, auto = false }: {
   );
 }
 
-/** An instruction with a 🔊 beside it, read straight away if reading automatically is on. */
-export function Instruction({ children, auto = true }: { children: ReactNode; auto?: boolean }) {
+/**
+ * An instruction with a 🔊 beside it, read straight away if reading automatically is on.
+ * `say` reads more than the instruction itself, such as the choices that follow it.
+ */
+export function Instruction({ children, auto = true, say }: { children: ReactNode; auto?: boolean; say?: string }) {
   const ref = useRef<HTMLDivElement>(null);
   return (
     <div className="instruction" ref={ref}>
       <div className="instruction-words">{children}</div>
-      <Say of={ref} auto={auto} />
+      {say === undefined ? <Say of={ref} auto={auto} /> : <Say text={say} auto={auto} />}
     </div>
   );
 }

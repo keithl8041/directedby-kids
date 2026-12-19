@@ -158,6 +158,12 @@ export const kindById = (id: string | undefined) => KINDS.find((k) => k.id === i
 
 const capitalise = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
+/** What 🔊 reads for the kinds of film: the question, then every choice (backlog B20). */
+export const readKinds = () => `What kind of film is it? ${KINDS.map((k) => k.name).join(", ")}. Or Surprise me, or I'll write it myself.`;
+
+/** What 🔊 reads for a question: the question, then its answers, for children who can't read them yet. */
+export const readQuestion = (q: Question) => `${q.ask} ${q.chips.map(capitalise).join(", ")}. Or type your own.`;
+
 /** The answer as kept: one line, no odd characters, not too long, no full stop at the end. */
 export function cleanAnswer(text: string): string {
   return cleanText(text, MAX_ANSWER, 1).trim().replace(/[.!?]+$/, "");

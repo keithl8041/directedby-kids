@@ -2,7 +2,9 @@
 // tapped or typed, skipped questions left out, and answers checked when read back.
 import { describe, expect, it } from "vitest";
 import { MAX_STORY } from "../../src/project/project.ts";
-import { KINDS, MAX_ANSWER, buildStory, cleanAnswer, readAnswers, storySentences, surprise, tidyStory } from "../../src/app/storyQuestions.ts";
+import {
+  KINDS, MAX_ANSWER, buildStory, cleanAnswer, readAnswers, readKinds, readQuestion, storySentences, surprise, tidyStory,
+} from "../../src/app/storyQuestions.ts";
 import { NOT_FOR_AGE_7, shortSentences } from "./age7.ts";
 
 const questions = KINDS.flatMap((k) => k.questions.map((q) => ({ kind: k.name, q })));
@@ -73,5 +75,15 @@ describe("story questions", () => {
 
   it("tidies blanks left by the old story starters", () => {
     expect(tidyStory("___ finds  ___.")).toBe("something finds something.");
+  });
+
+  it("reads each question aloud with all its answers, and every kind of film (backlog B20)", () => {
+    for (const { q } of questions) {
+      const words = readQuestion(q);
+      expect(words.startsWith(q.ask)).toBe(true);
+      for (const c of q.chips) expect(words.toLowerCase()).toContain(c.toLowerCase());
+      expect(words).toMatch(/Or type your own\.$/);
+    }
+    for (const k of KINDS) expect(readKinds()).toContain(k.name);
   });
 });
