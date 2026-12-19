@@ -1243,6 +1243,28 @@ With "Read things out loud by themselves" switched on, each question is read as 
 
 **How.** A 7-year-old and a 10-year-old each make a film on lab, with a grown-up watching who doesn't help. Note every stop and every question. Those notes become the next backlog items.
 
+## A slow laptop, as near as a test can get (2026-12-19)
+
+`SLOW=1 npx playwright test --project=app tests/e2e/app-slow.spec.ts` runs the whole AI flow with the processor slowed 4 times and the listening tool's download at 10 Mbit/s. It times each stage. First run:
+
+| Stage | Time |
+|---|---|
+| Open the editor and switch on the AI helper (dev server) | 13.8 s |
+| Copy 3 test clips | 1.6 s |
+| Download the listening tool (106 MB), in the background after "Yes, listen too" | 2.5 min |
+| Make my film, with listening | 6.2 s |
+| Preview | Keeps real time; no freezes over 50 ms |
+| Make My Movie | 11.8 s |
+
+**What it shows:**
+- On slow broadband, the listening tool takes a few minutes to download. Without B21, that wait came after Make my film; now it happens while the children answer the story questions. On a slower line, or one a class shares, it could still be waiting, and then the crew shows the download's progress.
+- The preview keeps up even with the processor 4 times slower.
+
+**What it can't show:**
+- Chromium only slows the page's own thread, not its workers. Decoding, the listening tool and the encoder run at this computer's full speed.
+- The test clips are small, unlike a real camera's.
+- Only a real school laptop will tell us these. That's worth doing alongside B25.
+
 ---
 
 ## Summary for Keith (2026-12-19, overnight)
