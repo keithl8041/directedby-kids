@@ -27,7 +27,7 @@ The rules in `CLAUDE.md` apply to every item. The ones that come up most here:
 | B12 | Room on this computer: free space, say when it's full | Bug | M | **Done** 2026-12-19 |
 | B13 | A smaller listening tool that never starts again from nothing | Bug | M | **Done** 2026-12-19 |
 | B14 | Clips glide into the film | Look and feel | S | To do |
-| B15 | Always show the way to the next step | Guiding | S | To do |
+| B15 | Always show the way to the next step | Guiding | S | **Done** 2026-12-19 |
 | B16 | Story questions, one at a time | Guiding | L | To do |
 | B17 | A more fun wait while the crew works | Guiding | M | To do |
 | B18 | A simpler Change it for younger children | Guiding | L | To do |
@@ -949,6 +949,20 @@ Fixed that evening:
 - A bar that stays at the bottom of the screen: **Back** on the left, a big bright **Next** on the right, always in the same place. It wobbles once when it becomes ready (not with reduced motion).
 
 **Done when:** each step's Next goes on; the bar is visible without scrolling at 1366×768 and at phone width; screenshots by eye.
+
+### Done (2026-12-19)
+
+**What it is** (`src/app/Editor.tsx`):
+- The steps read as a path: 1. Clips → 2. Story → 3. Change it → 4. Premiere. The current step is purple with a yellow ring. Steps before it that have what they need turn green with ✓ (screen readers hear "done").
+- A bar along the bottom of the screen that stays put: **← Back to …** on the left, a big **Next: … →** on the right.
+- On Clips, Next waits until there's a clip ("Add a clip first."), then wobbles once. No wobble with reduced motion.
+- On Story, Next is a plain button until there's a film, so ✨ Make my film stays the one main button.
+- The Next button inside the Clips panel is gone: the bar replaces it.
+
+**Verified:**
+- Browser test at 1366×768 and 700×800: Next waits for a clip, is on screen without scrolling, and goes through every step. Back goes back. Premiere has no Next.
+- All the quick app tests, and the one-journey test in Chromium, Firefox and WebKit.
+- Screenshots by eye.
 
 ## B16. Story questions, one at a time
 

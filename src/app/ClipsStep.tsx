@@ -22,7 +22,7 @@ const toBin = (r: ClipRecord): BinClip => ({
 });
 
 export function ClipsStep(props: StepProps) {
-  const { project, edit, clipsVersion, clipsChanged, goTo } = props;
+  const { project, edit, clipsVersion, clipsChanged } = props;
   const [state, setState] = useState<ImportState>(Importer.emptyState());
   const [say, setSay] = useState<string | null>(null);
   const [camera, setCamera] = useState<FileSystemDirectoryHandle | undefined>();
@@ -235,7 +235,6 @@ export function ClipsStep(props: StepProps) {
                   onRemove={() => edit((p) => removeClip(p, c.clipId))} />
               ))}
             </ul>
-            <div className="actions"><button type="button" className="main" onClick={() => goTo("story")}>Next: tell your story →</button></div>
           </>
         )}
       </section>

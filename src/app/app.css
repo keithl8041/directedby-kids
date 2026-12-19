@@ -592,15 +592,85 @@ dialog::backdrop {
   overflow-x: auto;
 }
 
-.steps button {
-  border-radius: var(--radius) var(--radius) 0 0;
+/* The steps as a path, left to right (backlog B15). */
+.steps {
+  align-items: center;
   border-bottom: none;
+  padding-bottom: var(--s2);
+}
+
+.step-on-path {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s2);
+  flex: none;
+}
+
+.path-arrow {
+  color: var(--brand);
+  font-size: var(--text-heading);
+  font-weight: 700;
+}
+
+.steps button {
+  border-radius: 999px;
   font-size: var(--text-large);
+}
+
+.steps button.done {
+  border-color: var(--good);
+  color: var(--good);
+  background: var(--good-tint);
 }
 
 .steps button[aria-current="step"] {
   background: var(--brand);
+  border-color: var(--brand);
   color: var(--on-brand);
+  box-shadow: 0 0 0 4px var(--chosen);
+}
+
+/* Back and Next, always on screen (backlog B15). */
+.stepbar {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--s3);
+  padding: var(--s3) var(--s4);
+  background: var(--card);
+  border-top: 3px solid var(--brand);
+  box-shadow: 0 -4px 12px rgb(29 21 48 / 0.08);
+}
+
+.stepbar-next {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s3);
+  margin-left: auto;
+}
+
+.stepbar button.wobble {
+  animation: wobble 700ms ease-in-out 1;
+}
+
+@keyframes wobble {
+  0%, 100% { transform: none; }
+  20% { transform: rotate(-4deg) scale(1.06); }
+  40% { transform: rotate(4deg) scale(1.06); }
+  60% { transform: rotate(-2deg) scale(1.03); }
+  80% { transform: rotate(2deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stepbar button.wobble { animation: none; }
+}
+
+@media (max-width: 700px) {
+  .stepbar .note { display: none; }
+  .path-arrow { font-size: var(--text-large); }
 }
 
 .workspace {

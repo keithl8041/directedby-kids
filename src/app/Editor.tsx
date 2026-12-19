@@ -16,12 +16,20 @@ import { StoryStep } from "./StoryStep.tsx";
 import { Message } from "./ui/Message.tsx";
 
 export type Step = "clips" | "story" | "change" | "premiere";
-const STEPS: { id: Step; label: string }[] = [
-  { id: "clips", label: "1. Clips" },
-  { id: "story", label: "2. Story" },
-  { id: "change", label: "3. Change it" },
-  { id: "premiere", label: "4. Premiere" },
+const STEPS: { id: Step; label: string; next: string; back: string }[] = [
+  { id: "clips", label: "1. Clips", next: "", back: "Back to the clips" },
+  { id: "story", label: "2. Story", next: "Next: tell your story →", back: "Back to the story" },
+  { id: "change", label: "3. Change it", next: "Next: change it →", back: "Back to changing it" },
+  { id: "premiere", label: "4. Premiere", next: "Next: the premiere →", back: "" },
 ];
+
+/** Whether a step has what it needs, so it gets a tick on the path (backlog B15). */
+function stepDone(id: Step, p: Project): boolean {
+  if (id === "clips") return p.bin.length > 0;
+  if (id === "story") return p.film.shots.length > 0 || !!p.story?.trim();
+  if (id === "change") return p.film.shots.length > 0;
+  return false;
+}
 
 /** Changes the project. Changes with the same merge key close together are one undo step. */
 export type Edit = (change: (p: Project) => Project, mergeKey?: string) => void;
@@ -195,9 +203,18 @@ export function Editor({ filmId, onClose, onAiSetup }: { filmId: string; onClose
       ) : null}
       <h1 className="sr-only">{present.name}: {STEPS.find((s) => s.id === step)?.label}</h1>
       <nav className="steps" aria-label="Steps">
-        {STEPS.map((s) => (
-          <button key={s.id} type="button" aria-current={step === s.id ? "step" : undefined} onClick={() => setStep(s.id)}>{s.label}</button>
-        ))}
+        {STEPS.map((s, i) => {
+          const at = STEPS.findIndex((x) => x.id === step);
+          const done = i < at && stepDone(s.id, present);
+          return (
+            <span key={s.id} className="step-on-path">
+              {i > 0 ? <span className="path-arrow" aria-hidden="true">→</span> : null}
+              <button type="button" aria-current={step === s.id ? "step" : undefined} className={done ? "done" : undefined} onClick={() => setStep(s.id)}>
+                {s.label}{done ? <span className="tick" aria-label=", done"> ✓</span> : null}
+              </button>
+            </span>
+          );
+        })}
       </nav>
       <main className={`workspace${showPlayer ? "" : " wide"}`}>
         <div>
@@ -212,6 +229,40 @@ export function Editor({ filmId, onClose, onAiSetup }: { filmId: string; onClose
           <Preview film={shown.film} bin={shown.bin} clipsVersion={clipsVersion} onPlayer={setPlayer} onTime={onTime} time={time} playing={playing} />
         </div>
       </main>
+      <StepBar step={step} project={present} busy={!!pending} goTo={setStep} />
     </div>
+  );
+}
+
+/**
+ * Back on the left, Next on the right, always on screen (backlog B15). Next is the main
+ * button except on Story, where Make my film is. It wobbles once when it becomes ready.
+ */
+function StepBar({ step, project, busy, goTo }: { step: Step; project: Project; busy: boolean; goTo: (s: Step) => void }) {
+  const at = STEPS.findIndex((s) => s.id === step);
+  const prev = STEPS[at - 1];
+  const next = STEPS[at + 1];
+  const blocked = step === "clips" && !project.bin.length;
+  const ready = !!next && !blocked && !busy;
+  // Wobble when Next turns from not ready to ready, not when a step opens ready.
+  const [wobble, setWobble] = useState(false);
+  const was = useRef(ready);
+  useEffect(() => {
+    if (ready && !was.current) setWobble(true);
+    was.current = ready;
+  }, [ready]);
+  useEffect(() => setWobble(false), [step]);
+  const main = step !== "story" || project.film.shots.length > 0;
+  return (
+    <nav className="stepbar" aria-label="Back and next">
+      {prev ? <button type="button" onClick={() => goTo(prev.id)}>← {prev.back}</button> : <span />}
+      {next ? (
+        <span className="stepbar-next">
+          {blocked ? <span className="note">Add a clip first.</span> : null}
+          <button type="button" className={`${main ? "main big" : "big"}${wobble ? " wobble" : ""}`} disabled={!ready}
+            onAnimationEnd={() => setWobble(false)} onClick={() => goTo(next.id)}>{next.next}</button>
+        </span>
+      ) : null}
+    </nav>
   );
 }
