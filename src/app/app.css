@@ -665,6 +665,8 @@ dialog::backdrop {
 
 .stepbar button.wobble {
   animation: wobble 700ms ease-in-out 1;
+  /* It sits against the right edge: grow from there, so it never pokes off screen. */
+  transform-origin: right center;
 }
 
 @keyframes wobble {

@@ -24,14 +24,15 @@ for (const [w, h] of [[1366, 768], [700, 800]] as const) {
     await page.getByRole("button", { name: "Copy 1 clip" }).click();
     await expect(page.getByText(/All copied/)).toBeVisible({ timeout: 60_000 });
     await expect(next.getByRole("button", { name: "Next: tell your story →" })).toBeEnabled();
-    expect(await onScreen(page, "Next: tell your story →")).toBe(true);
+    // (After its one wobble.)
+    await expect.poll(() => onScreen(page, "Next: tell your story →")).toBe(true);
 
     await next.getByRole("button", { name: "Next: tell your story →" }).click();
     await expect(page.getByRole("heading", { level: 1 })).toContainText("2. Story");
     await expect(page.getByRole("button", { name: /1\. Clips/ })).toHaveAccessibleName(/done/);
     await next.getByRole("button", { name: "Next: change it →" }).click();
     await expect(page.getByRole("heading", { level: 1 })).toContainText("3. Change it");
-    expect(await onScreen(page, "Next: the premiere →")).toBe(true);
+    await expect.poll(() => onScreen(page, "Next: the premiere →")).toBe(true);
     await next.getByRole("button", { name: "Next: the premiere →" }).click();
     await expect(page.getByRole("heading", { level: 1 })).toContainText("4. Premiere");
     await expect(next.getByRole("button", { name: /^Next/ })).toHaveCount(0);

@@ -144,7 +144,8 @@ function ShotPanel(props: StepProps & { index: number; shot: Shot; startSec: num
   // Show the part's tools as soon as it's tapped, so it's clear something opened.
   const panel = useRef<HTMLElement>(null);
   useEffect(() => {
-    panel.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    // Instant, so the strip never slides under a finger that is about to drag.
+    panel.current?.scrollIntoView({ block: "nearest" });
   }, [index]);
   return (
     <section className="panel part-panel" aria-labelledby="part-title" ref={panel}>
