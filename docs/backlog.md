@@ -1092,6 +1092,28 @@ Fixed that evening:
 
 ---
 
+## Summary for Keith (2026-12-19, overnight)
+
+All seven items from your first real try are done (B12 to B18), each one committed separately on this branch. **Nothing is deployed:** lab.directedby.kids still has the old version until `npm run deploy:lab`.
+
+**The bugs:**
+- **B12, storage full.** That was the cause of the "not enough room" message, the listening tool downloading every time, and "Something went wrong". Clips were never deleted. Now deleting a film deletes the clips only it used, and **🧹 Make room** on My films deletes clips no film uses. **On your PC: open My films and press Make room.**
+- **B13, the listening tool.** It's now the base model for everyone: about 100 MB instead of about 440 MB. If the download stalls, the crew carries on without listening, and Stop stops it. This changes SPEC 5.5.
+
+**What children see:**
+- **B15:** the steps as a path with ticks, and a bar along the bottom with Back and a big Next that's always on screen.
+- **B14:** clips glide into the film, and the first clip no longer makes the screen jump.
+- **B17:** a film set while the crew works: stills on a washing line, bouncing sound bars, snipping scissors, a clapperboard, and film facts.
+- **B16:** story questions, one at a time, with answers to tap or type their own, Skip on each, and the story building up beside them. Replaces the blanks. This changes SPEC 3.
+- **B18:** Change it as one film strip. Tap a part, and its tools open one at a time. The whole film's Look, Words and Sounds are three big buttons.
+
+**Please read:**
+1. The story questions and answer chips in `src/app/storyQuestions.ts`.
+2. The 12 film facts in `src/app/filmFacts.ts`.
+3. The SPEC changes in 3 and 5.5.
+
+**Not tried:** any of it with children, or on slow broadband with the new model. The tests fake a full disk.
+
 ## Summary for Keith (2026-12-18)
 
 Every item is done except **B3**, which is on hold until there are sample clips. Everything is live on lab.directedby.kids, and CI is green: run 50320916097 on `44a65a7` had 52 browser tests passed, 196 unit tests passed, and the licence check passed.
