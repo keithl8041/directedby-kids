@@ -4,6 +4,8 @@ import { formatSeconds } from "../import/messages.ts";
 import { duplicateProject, filmSeconds, newProject, rename, type Project } from "../project/project.ts";
 import { askToKeepStorage, projects } from "../project/store.ts";
 import { Instruction } from "./ui/Say.tsx";
+import { Message } from "./ui/Message.tsx";
+import { OUT_OF_ROOM, isQuotaError } from "../render/space.ts";
 import { setAutoRead, useSpeech } from "./speak.ts";
 import { formatBytes } from "../import/messages.ts";
 import { deleteFilm, makeRoom, nearlyFull, room, type Room } from "../project/space.ts";
@@ -13,6 +15,8 @@ export function FilmsList({ onOpen, onAiSetup }: { onOpen: (id: string) => void;
   const [films, setFilms] = useState<Project[] | null>(null);
   const [kept, setKept] = useState<boolean | null>(null);
   const [deleting, setDeleting] = useState<Project | null>(null);
+  /** Why making or saving a film didn't work, so the button never fails silently. */
+  const [problem, setProblem] = useState<string | null>(null);
   const dialog = useRef<HTMLDialogElement>(null);
 
   const load = () => void projects.all().then(setFilms);
@@ -25,16 +29,32 @@ export function FilmsList({ onOpen, onAiSetup }: { onOpen: (id: string) => void;
     else dialog.current?.close();
   }, [deleting]);
 
+  const failed = (e: unknown) => {
+    console.error(e);
+    setProblem(isQuotaError(e) ? OUT_OF_ROOM : "Something went wrong saving the film. Try again.");
+  };
+
   const create = async () => {
+    setProblem(null);
     const p = newProject(`Film ${(films?.length ?? 0) + 1}`);
-    await projects.save(p);
+    try {
+      await projects.save(p);
+    } catch (e) {
+      failed(e);
+      return;
+    }
     // Some browsers (Firefox) ask the grown-up first, and wait for an answer: don't wait with them.
     void askToKeepStorage().then(setKept, () => setKept(false));
     onOpen(p.id);
   };
 
   const save = async (p: Project) => {
-    await projects.save({ ...p, updatedAt: new Date().toISOString() });
+    setProblem(null);
+    try {
+      await projects.save({ ...p, updatedAt: new Date().toISOString() });
+    } catch (e) {
+      failed(e);
+    }
     load();
   };
 
@@ -51,6 +71,7 @@ export function FilmsList({ onOpen, onAiSetup }: { onOpen: (id: string) => void;
           ＋ Make a new film
         </button>
       </div>
+      {problem ? <Message kind="problem" testId="films-problem">{problem}</Message> : null}
       {films === null || films.length === 0 ? null : (
         <>
           <h2>Your films</h2>

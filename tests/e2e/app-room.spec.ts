@@ -78,3 +78,17 @@ test("says when there isn't room before copying, and My films says it's nearly f
   await expect(panel).toContainText("That's nearly full.");
   await expect(panel.getByRole("button", { name: "🧹 Make room" })).toBeVisible();
 });
+
+test("with storage full, Make a new film says so instead of doing nothing", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("button", { name: /Make a new film/ })).toBeVisible();
+  // From now on, the browser's storage refuses anything new, as it does when full.
+  await page.evaluate(() => {
+    IDBObjectStore.prototype.put = () => {
+      throw new DOMException("The quota has been exceeded.", "QuotaExceededError");
+    };
+  });
+  await page.getByRole("button", { name: /Make a new film/ }).click();
+  await expect(page.getByTestId("films-problem")).toContainText("This computer is out of room for films. A grown-up can make room on the My films page.");
+  await expect(page.getByRole("button", { name: /Make a new film/ })).toBeVisible();
+});
