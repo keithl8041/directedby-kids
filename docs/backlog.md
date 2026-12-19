@@ -31,6 +31,13 @@ The rules in `CLAUDE.md` apply to every item. The ones that come up most here:
 | B16 | Story questions, one at a time | Guiding | L | **Done** 2026-12-19 (wording waits for Keith) |
 | B17 | A more fun wait while the crew works | Guiding | M | **Done** 2026-12-19 |
 | B18 | A simpler Change it for younger children | Guiding | L | **Done** 2026-12-19 |
+| B19 | No sound errors after the preview is gone | Bug | S | **Done** 2026-12-19 |
+| B20 | Read the story questions aloud | Guiding | S | To do |
+| B21 | Fetch the listening tool early | Compatibility | S | To do |
+| B22 | Say your answer | Guiding | M | To do |
+| B23 | Play just this part | Guiding | S | To do |
+| B24 | Tests for the stall and the nearly-full warning | Testing | S | **Done** 2026-12-19 |
+| B25 | Watch children use it | Guiding | M | **Needs Keith** |
 
 **Suggested order:** B0 → B7 → B1 → B2 → B4 → B8 → B11 → B10 → B9 → B5 → B6, with B3 whenever its material arrives.
 
@@ -1089,6 +1096,77 @@ Fixed that evening:
 **Not verified:** with children. Whether five tool tabs is still too many for a 7-year-old needs watching.
 
 **SPEC:** the flow table in SPEC 3 still lists Cut and Magic as separate steps, which was already out of date since Change it merged them. Worth a tidy when Keith reviews SPEC 3.
+
+---
+
+These come from Keith asking "how can it be further improved?" on 2026-12-19. Each one can be done on its own.
+
+## B19. No sound errors after the preview is gone
+
+**Goal.** No unhandled errors in the console. The test logs show `InvalidStateError: Cannot resume a closed AudioContext`.
+
+**Cause.** When the AI's film arrives, Story plays it 300 ms later. If the preview was rebuilt or closed in that time, the old player has already closed its sound, and `play()` fails.
+
+**Build.** The player remembers it's been destroyed, and a late `play()` or `seek()` then does nothing.
+
+**Done when:** the full browser suite runs with no "closed AudioContext" errors in its log.
+
+### Done (2026-12-19)
+
+`src/player/player.ts`: `destroy()` marks the player as gone, and `play()` and `seek()` then do nothing. The full browser suite (61 passed, 6 skipped) logged no "closed AudioContext" errors. The run before the fix logged one. The error only appeared some of the time, so one clean run is good evidence, not proof.
+
+## B20. Read the story questions aloud
+
+**Goal.** A 7-year-old who can't read "What does the detective find?" can still answer it.
+
+**What children see.** A 🔊 button on each question, with the same voice as "Read it to me" (B1). It reads the question, then the answer chips. It works without a key and without the internet, like the narrator.
+
+**Done when:** each question and its chips can be read aloud, and a browser test checks the button is there and speaks the right words.
+
+## B21. Fetch the listening tool early
+
+**Goal.** Children rarely see "Downloading the listening tool".
+
+**Build.** When a film has its first clip, and the helper is set up, and there's room (B12), the listening tool starts downloading quietly in the background. It doesn't download on a metered connection (`navigator.connection.saveData`) or in low-power mode (B9). If the background download fails, Make my film carries on as it does now.
+
+**Done when:** a browser test adds a clip, goes to Story, presses Make my film, and sees no download message.
+
+**Open question:** whether 100 MB without asking is fine. It's the same download that happens today, only earlier.
+
+## B22. Say your answer
+
+**Goal.** Children can say their answer instead of typing it. Typing is the slowest part for younger children.
+
+**What children see.** A 🎤 button next to "Or type your own". Press it, speak, and press it again to stop. The words appear in the box, where they can change them before ✓ Use my words.
+
+**Build.** The same listening tool as the crew (B13), running in the browser. The recording never leaves the computer. The AI still only gets the story text, as it does now. It needs the microphone, which voice-over already asks for. If the listening tool isn't there yet, the button says it's getting ready, with B21 making that rare.
+
+**Done when:** a browser test with the fake microphone (`fake-speech/`) puts the spoken words in the box.
+
+## B23. Play just this part
+
+**Goal.** After changing a part, children see what they did without hunting along the timeline.
+
+**What children see.** **▶ Play this part** in the part's panel in Change it. It plays from that part's start and stops at its end.
+
+**Done when:** a browser test plays one part and checks the playhead stops at its end.
+
+## B24. Tests for the stall and the nearly-full warning
+
+**Goal.** Test the two things B12 and B13 left untested.
+
+**Build.** A unit test with fake timers for the listening tool's 90-second stall. A browser test for the warning when the computer is nearly full before clips are copied.
+
+### Done (2026-12-19)
+
+- `tests/unit/speechLoad.test.ts`: the load gives up after the stall time with no progress, keeps waiting while progress keeps arriving, stops the worker when Stop is pressed, and fails straight away when the worker dies.
+- `tests/e2e/app-room.spec.ts`: with only 1 MB free, choosing a clip says "There isn't room for all of these" and Copy is disabled; My films says "That's nearly full." and shows 🧹 Make room.
+
+## B25. Watch children use it (needs Keith)
+
+**Goal.** Find where real children stop, ask for help or give up.
+
+**How.** A 7-year-old and a 10-year-old each make a film on lab, with a grown-up watching who doesn't help. Note every stop and every question. Those notes become the next backlog items.
 
 ---
 

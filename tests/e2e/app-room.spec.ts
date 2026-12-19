@@ -61,3 +61,20 @@ test("deleting a film deletes the clips only it used; Make room deletes clips no
   await expect(panel).not.toContainText("isn't in any film");
   expect(await storedClips(page)).toBe(0);
 });
+
+test("says when there isn't room before copying, and My films says it's nearly full", async ({ page }) => {
+  // Only 1 MB free, of 10 GB: too little for any clip.
+  await page.addInitScript(() => {
+    navigator.storage.estimate = async () => ({ quota: 10_000_000_000, usage: 9_999_000_000 });
+  });
+  await page.goto("/");
+  await page.getByRole("button", { name: /Make a new film/ }).click();
+  await page.getByTestId("files").setInputFiles([one]);
+  await expect(page.getByTestId("import")).toContainText("There isn't room for all of these");
+  await expect(page.getByRole("button", { name: "Copy 1 clip" })).toBeDisabled();
+
+  await page.getByRole("button", { name: "← My films" }).click();
+  const panel = page.getByTestId("room");
+  await expect(panel).toContainText("That's nearly full.");
+  await expect(panel.getByRole("button", { name: "🧹 Make room" })).toBeVisible();
+});

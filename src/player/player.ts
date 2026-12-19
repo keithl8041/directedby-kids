@@ -38,6 +38,8 @@ export class Player {
   private buffers = new Map<string, Promise<AudioBuffer>>();
   private raf = 0;
   private stillToken = 0;
+  /** Set by destroy(). A late play or seek (say, from a timer) then does nothing. */
+  private gone = false;
   private current = 0;
   /** Called on every frame while playing, and after each seek. */
   onTime: (sec: number, playing: boolean) => void = () => undefined;
@@ -103,7 +105,7 @@ export class Player {
   }
 
   async play(from = this.current >= this.duration - 1 / FPS ? 0 : this.current) {
-    if (!this.plan.shots.length) return;
+    if (this.gone || !this.plan.shots.length) return;
     this.pauseVideos();
     this.stopSound();
     await this.audio.resume();
@@ -129,6 +131,7 @@ export class Player {
 
   /** Moves the playhead. Shows that frame if paused, and carries on from there if playing. */
   async seek(sec: number) {
+    if (this.gone) return;
     const t = Math.max(0, Math.min(sec, this.duration));
     if (this.playing) return this.play(t);
     this.current = t;
@@ -155,6 +158,7 @@ export class Player {
   }
 
   destroy() {
+    this.gone = true;
     this.pause();
     cancelAnimationFrame(this.raf);
     for (const s of this.slots) {
