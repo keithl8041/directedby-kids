@@ -28,7 +28,7 @@ The rules in `CLAUDE.md` apply to every item. The ones that come up most here:
 | B13 | A smaller listening tool that never starts again from nothing | Bug | M | **Done** 2026-12-19 |
 | B14 | Clips glide into the film | Look and feel | S | **Done** 2026-12-19 |
 | B15 | Always show the way to the next step | Guiding | S | **Done** 2026-12-19 |
-| B16 | Story questions, one at a time | Guiding | L | **Done** 2026-12-19 (wording waits for Keith) |
+| B16 | Story questions, one at a time | Guiding | L | **Done** 2026-12-19; replaced by B27 |
 | B17 | A more fun wait while the crew works | Guiding | M | **Done** 2026-12-19 |
 | B18 | A simpler Change it for younger children | Guiding | L | **Done** 2026-12-19 |
 | B19 | No sound errors after the preview is gone | Bug | S | **Done** 2026-12-19 |
@@ -39,6 +39,7 @@ The rules in `CLAUDE.md` apply to every item. The ones that come up most here:
 | B24 | Tests for the stall and the nearly-full warning | Testing | S | **Done** 2026-12-19 |
 | B25 | Watch children use it | Guiding | M | **Needs Keith** |
 | B26 | One thing at a time on Story and Change it | Guiding | M | **Done** 2026-12-19 |
+| B27 | Stories from the clips: the crew watches first, then pitches | Guiding | L | **Done** 2026-12-19 (pitch quality untried with real Claude) |
 
 **Suggested order:** B0 → B7 → B1 → B2 → B4 → B8 → B11 → B10 → B9 → B5 → B6, with B3 whenever its material arrives.
 
@@ -1358,3 +1359,59 @@ Every item is done except **B3**, which is on hold until there are sample clips.
 - **Merge the storyboard and the Cut and order row** on Change it. They show the same parts twice.
 - **Use our own fonts for the title cards in the film.** They still use the laptop's fonts (B0, section 5b).
 - **Start AI-first Iteration 2:** typed notes, and the Funnier, Scarier, Faster, Shorter and Clearer story buttons.
+
+## B27. Stories from the clips: the crew watches first, then pitches
+
+**Goal.** The story comes from the clips the children already have. Keith: picking "Mystery" and answering questions before anyone has looked at the clips gives stories like "it rains jelly" that the footage can't tell. SPEC 5.1 already says this: "If not, offers three different pitches based on what is in the clips." The questions (B16) drifted away from it.
+
+**What children see.**
+1. Clips, as now.
+2. Story opens with "Let's see what you filmed!" and ✨ **Watch my clips**. The crew at work (B17) watches and listens, as now.
+3. **Pick your story**, like a choose-your-own-adventure page: three big cards. Each has an emoji, a title ("The Great Garden Chase") and three short lines (start, middle, end), with the pictures of the clips it uses along the bottom. 🔊 reads each card.
+4. Under the cards:
+   - 🔀 **Show me 3 more**, with optional mood chips first (😂 Sillier, 👻 Spookier, 🚀 More exciting).
+   - ✏️ **I'll tell my own**: the story box with 🎤 (B22).
+5. Tap a card, then ✨ **Make my film** builds that story. The card's text is the story, and they can change it before pressing.
+
+**How.**
+- Fill in `AiProvider.pitch()`: same stills, timed speech and loudness as `plan()`, returning `{ pitches: { emoji, title, start, middle, end, clipIds[] }[3] }`, checked like the edit plan (IDs real, text short, age-7 words).
+- `plan()` then gets the chosen pitch as the story. Nothing new goes to the AI: the same stills and words, plus text the AI wrote itself.
+- **Cost.** Two calls instead of one. The second costs about $0.03 more with Sonnet (around 12,000 tokens of stills). Prompt caching won't help as built: a different output format breaks the cache, so both calls would have to move to tools first. Not worth it at this price.
+- Analysis is already cached per clip, so watching never happens twice.
+- The pitches are kept with the film, so going back to Story shows them again without asking again. Adding or removing clips marks them out of date ("You've got new clips. Watch them again?").
+- The kind cards and questions (B16) go. Their sentence-building, B20 read-aloud and B22 🎤 stay for ✏️ I'll tell my own.
+- **SPEC change:** section 3, the Story row.
+
+**Done when:** unit tests check pitches (bad IDs dropped, long text cut, age-7 words); a browser test with the AI stand-in adds clips, watches, sees three cards whose pictures match their clips, tries Show me 3 more, picks one, changes a word, then Make my film sends that story; reopening the film shows the same pitches with no new request; the cost of both calls is logged.
+
+**Keith's choices (2026-12-19):** three whole stories on one page, not a branching start, middle and end; the kind cards and questions go.
+
+### Done (2026-12-19)
+
+**What children see** (`src/app/StoryStep.tsx`, `src/app/StoryPick.tsx`):
+- After "Before you start" (listening, asked once): **Let's see what you filmed!** and ✨ **Watch my clips**, with ✏️ I'll tell my own story under it.
+- The crew at work watches and listens, then "Thinking up stories from your clips".
+- **Pick your story!** Three cards, each with an emoji, a title, three short lines and up to five clip pictures. 🔊 reads all three.
+- **Not quite right? Get 3 more:** 🎲 Different ones, 😂 Sillier, 👻 Spookier, 🚀 More exciting.
+- Tapping a card opens the story in a box, headed with its title, to change. 🎤 Say it instead adds said words to the end. ✨ Make my film sits under it, with ← Pick a different story.
+- ✏️ Tell your own story is the same box, empty.
+- Going back to Story, or reopening the film, shows the same stories with no new request. Once the clips change, the crew offers to watch again.
+
+**How:**
+- `AiProvider.pitch()` is built (`src/ai/claude.ts`), with its own prompt (`PITCH_PROMPT` in `src/ai/prompt.ts`): keep to what the clips show, make the three different, call people by what they do, and the same tone and safety rules as the film. Both calls share one retry-and-check loop.
+- `src/ai/pitches.ts` checks the pitches: unknown or repeated clips dropped, three at most, text cleaned and shortened, one emoji or 🎬. A safety message stops it, as for the film.
+- `makePitches` and `makeFilm` share the watching (`src/ai/makeFilm.ts`). Each clip is still only analysed once.
+- The project keeps `pitches` (for which clips, the list, which was picked), checked again when a film is read back. The old `storyAnswers` are dropped when read.
+- What's sent for the pitches: the clips' short IDs and sizes, stills, sound notes, and for 3 more, one of four fixed mood sentences and the titles the AI already gave. Nothing new about the directors.
+- The kind cards, questions and their words (`StoryQuestions.tsx`, `storyQuestions.ts`) are gone. 🎤 can now record 30 seconds, for a story.
+- **SPEC changed:** section 3 (the Story row) and 5.1 (Pitches).
+
+**Verified:**
+- 18 new unit tests (14 in `tests/unit/pitches.test.ts`, 4 in `project.test.ts`). They cover checking pitches, the story a pitch becomes, what 🔊 reads, what's sent, and the mood words passing the age-7 check.
+- Browser tests (`app-ai.spec.ts`): a new test watches, sees three cards with the right clip pictures, asks for 3 sillier (the mood and the earlier titles are sent), picks one, changes a word, and checks that exact story is sent. Going back and reopening make no new request. The other AI tests now go through the cards. Listening, the background download, 🎤, Stop, offline, storage full, the crew and 🔊 all pass in Chromium.
+
+**Not verified:**
+- **Pitches from the real Claude.** Every test uses a stand-in. Whether the three stories truly fit the clips is the whole point, so the next step is trying it on lab with real clips.
+- The cards on an iPad, and with children (B25).
+- The "your clips have changed" note was not covered by a browser test.
+

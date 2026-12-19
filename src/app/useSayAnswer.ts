@@ -15,8 +15,8 @@ export type SayAnswer =
   | { phase: "hearing" }
   | { phase: "problem"; text: string };
 
-/** The longest answer to record. Answers are a few words, so this is plenty. */
-export const LONGEST_SEC = 15;
+/** The longest to record: a story told in a few sentences. Whisper hears 30 seconds at a time. */
+export const LONGEST_SEC = 30;
 /** Shorter than this, and there can't be an answer in it. */
 const SHORTEST_SEC = 0.3;
 const NOTHING_HEARD = "We didn't hear any words. Try again, a bit closer to the microphone.";

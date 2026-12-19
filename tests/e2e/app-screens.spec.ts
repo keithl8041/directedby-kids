@@ -88,7 +88,7 @@ for (const size of WIDTHS) {
     await page.getByRole("button", { name: /Next: tell your story/ }).click();
     const noListen = page.getByTestId("listen-ask").getByRole("button", { name: /No, just look/ });
     if (await noListen.isVisible()) await noListen.click();
-    await page.getByRole("button", { name: "I'll write it myself" }).click();
+    await page.getByRole("button", { name: "✏️ I'll tell my own story" }).click();
     await page.locator("#story").fill("A rainbow goes looking for its best friend.");
     await shot("story-ready");
     await page.getByRole("button", { name: /Make my film/ }).click();

@@ -1,24 +1,28 @@
-// Step 2: the directors say what their film is about, and the AI helper makes a first
-// version of it (SPEC 5). They watch it, then keep it or not. Nothing changes until they say.
+// Step 2: the AI helper watches the clips and pitches three stories they could tell (backlog
+// B27). The directors pick one, change it, or tell their own, and the AI helper makes a first
+// version of the film (SPEC 5). They watch it, then keep it or not. Nothing changes until they say.
 import { useEffect, useRef, useState } from "react";
 import { speechChoice, speechConsent } from "../ai/listeningTool.ts";
 import { fetchEarly } from "../ai/early.ts";
 import { aiHelper, aiLimit, aiSpend } from "../ai/keyStore.ts";
-import { makeFilm, type MakeStage } from "../ai/makeFilm.ts";
+import { makeFilm, makePitches, type MakeStage } from "../ai/makeFilm.ts";
+import { MOODS, type MoodId } from "../ai/pitches.ts";
 import type { ClaudeProvider } from "../ai/claude.ts";
 import { formatBytes } from "../import/messages.ts";
 import { OUT_OF_ROOM, isQuotaError } from "../render/space.ts";
-import { setStory, setStoryAnswers } from "../project/project.ts";
+import { pickPitch, pitchesFresh, setPitches, setStory, tidyStory } from "../project/project.ts";
 import type { StepProps } from "./Editor.tsx";
 import { clipRecord } from "./media.ts";
 import { Storyboard } from "./Storyboard.tsx";
 import { Message } from "./ui/Message.tsx";
 import { CrewAtWork, type Crew } from "./CrewAtWork.tsx";
 import { Instruction } from "./ui/Say.tsx";
-import { StoryQuestions } from "./StoryQuestions.tsx";
-import { buildStory, readAnswers, tidyStory } from "./storyQuestions.ts";
+import { PitchCards, StoryBox } from "./StoryPick.tsx";
 
 type Making = { phase: "idle" } | { phase: "making"; crew: Crew; text: string; fraction: number | null } | { phase: "error"; text: string };
+
+/** What the Story step shows, one thing at a time: watch the clips, pick a story, or the story to change. */
+type View = "start" | "pick" | "story";
 
 function stageText(s: Exclude<MakeStage, { stage: "still" }>): { crew: Crew; text: string; fraction: number | null } {
   switch (s.stage) {
@@ -26,7 +30,9 @@ function stageText(s: Exclude<MakeStage, { stage: "still" }>): { crew: Crew; tex
     case "download": return { crew: "sound", text: s.first ? "Downloading the listening tool. This only happens once" : "Getting the listening tool ready", fraction: s.fraction };
     case "noRoom": return { crew: "sound", text: "There isn't room for the listening tool, so the crew will just look this time", fraction: null };
     case "listening": return { crew: "sound", text: `Listening to your clips: ${s.done + 1} of ${s.total}`, fraction: s.done / s.total };
-    case "thinking": return { crew: "editor", text: "Making your film. This takes about half a minute", fraction: null };
+    case "thinking": return s.for === "pitches"
+      ? { crew: "editor", text: "Thinking up stories from your clips", fraction: null }
+      : { crew: "editor", text: "Making your film. This takes about half a minute", fraction: null };
   }
 }
 
@@ -36,6 +42,9 @@ export function StoryStep(props: StepProps) {
   const [consent, setConsent] = useState<boolean | null | undefined>(undefined);
   const [downloadSize, setDownloadSize] = useState(0);
   const [making, setMaking] = useState<Making>({ phase: "idle" });
+  const fresh = pitchesFresh(project);
+  const [view, setView] = useState<View>(() =>
+    fresh && project.pitches?.picked !== undefined ? "story" : fresh ? "pick" : project.story?.trim() ? "story" : "start");
   useEffect(() => {
     setBusy(making.phase === "making");
     return () => setBusy(false);
@@ -61,7 +70,14 @@ export function StoryStep(props: StepProps) {
     return () => abort.current?.abort();
   }, [project.id]);
 
-  const make = async () => {
+  const spend = async (usage: { costUsd: number } | null) => {
+    if (!usage) return;
+    const spent = await aiSpend.add(project.id, usage.costUsd);
+    setMoney((m) => (m ? { ...m, spent } : m));
+  };
+
+  /** Runs the crew: watching, listening, then the AI. Stop, errors and the pictures are handled the same for both jobs. */
+  const runCrew = async (job: (h: ClaudeProvider, options: Parameters<typeof makeFilm>[3]) => Promise<void>) => {
     if (!helper) return;
     const controller = new AbortController();
     abort.current = controller;
@@ -69,8 +85,7 @@ export function StoryStep(props: StepProps) {
     clearStills();
     setMaking({ phase: "making", crew: "camera", text: "Starting", fraction: 0 });
     try {
-      // Blanks nobody filled in go as "something", so the AI never sees "___" (backlog B2).
-      const result = await makeFilm({ ...project, story: tidyStory(project.story ?? "") }, helper, (id) => clipRecord(id), {
+      await job(helper, {
         listen: consent === true,
         onStage: (s) => {
           if (s.stage === "still") {
@@ -81,29 +96,44 @@ export function StoryStep(props: StepProps) {
         },
         signal: controller.signal,
       });
-      if (result.usage) {
-        const spent = await aiSpend.add(project.id, result.usage.costUsd);
-        setMoney((m) => (m ? { ...m, spent } : m));
-      }
-      if (!result.ok) {
-        clearStills();
-        setMaking({ phase: "error", text: result.message });
-        return;
-      }
-      setMaking({ phase: "idle" });
-      clearStills();
-      setPending(result.applied);
-      // Play the AI's film straight away.
-      window.setTimeout(() => void player?.play(0), 300);
     } catch (e) {
-      clearStills();
       if (controller.signal.aborted) setMaking({ phase: "idle" });
       else {
         console.error(e);
-        setMaking({ phase: "error", text: isQuotaError(e) ? OUT_OF_ROOM : "Something went wrong making your film. Your clips are fine. Try again." });
+        setMaking({ phase: "error", text: isQuotaError(e) ? OUT_OF_ROOM : "Something went wrong. Your clips are fine. Try again." });
       }
+    } finally {
+      clearStills();
     }
   };
+
+  /** ✨ Watch my clips, or 3 more: the AI helper pitches stories from the clips. */
+  const pitch = (mood: MoodId) => runCrew(async (h, options) => {
+    const ask = { mood: MOODS.find((m) => m.id === mood)?.ask ?? "", avoid: fresh ? (project.pitches?.list ?? []).map((p) => p.title) : [] };
+    const result = await makePitches(project, h, (id) => clipRecord(id), ask, options);
+    await spend(result.usage);
+    if (!result.ok) {
+      setMaking({ phase: "error", text: result.message });
+      return;
+    }
+    edit((p) => setPitches(p, result.pitches));
+    setMaking({ phase: "idle" });
+    setView("pick");
+  });
+
+  const make = () => runCrew(async (h, options) => {
+    // Blanks nobody filled in go as "something", so the AI never sees "___" (backlog B2).
+    const result = await makeFilm({ ...project, story: tidyStory(project.story ?? "") }, h, (id) => clipRecord(id), options);
+    await spend(result.usage);
+    if (!result.ok) {
+      setMaking({ phase: "error", text: result.message });
+      return;
+    }
+    setMaking({ phase: "idle" });
+    setPending(result.applied);
+    // Play the AI's film straight away.
+    window.setTimeout(() => void player?.play(0), 300);
+  });
 
   if (!project.bin.length) {
     return (
@@ -135,6 +165,7 @@ export function StoryStep(props: StepProps) {
           <button type="button" onClick={() => {
             player?.pause();
             setPending(null);
+            setView("story");
           }}>✏️ Change my story</button>
         </div>
         <p className="note">Using it doesn't stop you changing anything. You can change every part afterwards, or press Undo.</p>
@@ -144,6 +175,7 @@ export function StoryStep(props: StepProps) {
 
   const overLimit = !!money && money.spent >= money.limit;
   const working = making.phase === "making";
+  const picked = fresh && project.pitches?.picked !== undefined ? project.pitches.list[project.pitches.picked] : undefined;
   // ✨ Make my film: shown when the story is ready, so there's one thing to do at a time.
   const makeButton = (
     <>
@@ -179,7 +211,7 @@ export function StoryStep(props: StepProps) {
           {working ? (
             <CrewAtWork crew={making.crew} text={making.text} fraction={making.fraction} stills={stills} onStop={() => abort.current?.abort()} />
           ) : consent === null ? (
-            // Asked once, before the questions, so it isn't in the way of them.
+            // Asked once, before the crew first watches, so it isn't in the way later.
             <div className="question-card" data-testid="listen-ask">
               <Instruction>
                 <h2>Before you start</h2>
@@ -193,10 +225,40 @@ export function StoryStep(props: StepProps) {
                 <button type="button" onClick={() => void speechConsent.set(false).then(() => setConsent(false))}>No, just look</button>
               </div>
             </div>
-          ) : consent === undefined ? null : (
-            <StoryQuestions answers={readAnswers(project.storyAnswers)} story={project.story ?? ""} disabled={false} make={makeButton}
-              onAnswers={(a) => edit((p) => setStoryAnswers(p, a, a ? buildStory(a) : p.story ?? ""), "story")}
-              onOwn={(text) => edit((p) => setStory({ ...p, storyAnswers: undefined }, text), "story")} />
+          ) : consent === undefined ? null : view === "pick" && fresh && project.pitches ? (
+            <PitchCards pitches={project.pitches.list} picked={project.pitches.picked} clipsVersion={props.clipsVersion}
+              onPick={(i) => {
+                edit((p) => pickPitch(p, i));
+                setView("story");
+              }}
+              onMore={(mood) => void pitch(mood)}
+              onOwn={() => {
+                edit((p) => setStory(p.pitches ? { ...p, pitches: { ...p.pitches, picked: undefined } } : p, ""));
+                setView("story");
+              }} />
+          ) : view === "story" ? (
+            <StoryBox story={project.story ?? ""} make={makeButton}
+              heading={picked ? <><span aria-hidden="true">{picked.emoji}</span> {picked.title}</> : "✏️ Tell your own story"}
+              onStory={(text) => edit((p) => setStory(p, text), "story")}>
+              {fresh
+                ? <button type="button" className="quiet" onClick={() => setView("pick")}>← Pick a different story</button>
+                : <button type="button" className="quiet" disabled={overLimit || !online} onClick={() => void pitch("any")}>✨ Watch my clips for story ideas</button>}
+            </StoryBox>
+          ) : (
+            <div className="question-card" data-testid="watch-ask">
+              <Instruction>
+                <h2>Let's see what you filmed!</h2>
+                <p>The AI helper watches your clips. Then it thinks up three stories they could tell, and you pick one.</p>
+              </Instruction>
+              {project.pitches?.list.length && !fresh ? <p className="note">Your clips have changed, so the AI helper will watch them again.</p> : null}
+              <div className="actions">
+                <button type="button" className="main big" disabled={overLimit || !online} onClick={() => void pitch("any")}>✨ Watch my clips</button>
+              </div>
+              {money && !overLimit ? <p className="note">For grown-ups: this film has used about ${money.spent.toFixed(2)} of its ${money.limit.toFixed(2)} AI limit.</p> : null}
+              <div className="row">
+                <button type="button" className="quiet" onClick={() => setView("story")}>✏️ I'll tell my own story</button>
+              </div>
+            </div>
           )}
           {/* When the AI helper can't help, making it by hand is right here; otherwise it's the bar's Next. */}
           {!working && (!online || overLimit) ? (

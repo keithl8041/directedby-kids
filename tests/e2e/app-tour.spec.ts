@@ -32,19 +32,13 @@ for (const size of SIZES) {
     await shot("clips-copied");
     await page.getByRole("button", { name: "Next: tell your story →" }).click();
     await page.getByTestId("listen-ask").getByRole("button", { name: "No, just look" }).click();
-    await shot("story-kinds");
-    await page.getByRole("button", { name: /Mystery/ }).click();
-    await shot("story-question-1");
-    await page.locator(".answer-chips button").first().click();
+    await shot("story-watch");
+    await page.getByRole("button", { name: "✨ Watch my clips" }).click();
+    await expect(page.getByRole("heading", { name: "Pick your story!" })).toBeVisible({ timeout: 60_000 });
     await page.waitForTimeout(600);
-    await shot("story-question-2");
-    for (let i = 0; i < 6; i++) {
-      const skip = page.getByRole("button", { name: "Skip →" });
-      if (!(await skip.isVisible().catch(() => false))) break;
-      await page.locator(".answer-chips button").first().click();
-      await page.waitForTimeout(600);
-    }
-    await shot("story-done");
+    await shot("story-pick");
+    await page.getByRole("group", { name: "Pick your story!" }).getByRole("button").first().click();
+    await shot("story-picked");
     await page.getByRole("button", { name: "✨ Make my film" }).click();
     await expect(page.getByText("🎬 Here's your film!")).toBeVisible({ timeout: 60_000 });
     await page.getByRole("button", { name: /Pause/ }).click().catch(() => undefined);

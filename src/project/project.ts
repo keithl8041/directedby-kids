@@ -5,6 +5,7 @@ import {
   FPS, MAX_ROLES, isClipShot, isTitle, shotSeconds, suggestShape, timeline,
   type ClipShot, type CrewRole, type FilmShape, type Film, type FilterChoice, type Shot, type SoundPlacement, type Speed, type TitleShot, type TitleStyle,
 } from "../film/film.ts";
+import { pitchStory, validatePitches, type Pitch } from "../ai/pitches.ts";
 
 export const PROJECT_VERSION = 1;
 
@@ -34,13 +35,13 @@ export type Project = {
   film: Film;
   /** What the directors typed for the AI: what the film is about. Their words, sent only when they ask for a cut. */
   story?: string | undefined;
-  /** The directors' answers to the story questions (backlog B16), so going back keeps them. The story above is built from them. */
-  storyAnswers?: StoryAnswers | undefined;
+  /** The AI helper's story pitches for these clips (backlog B27), so going back shows them again without asking again. */
+  pitches?: StoryPitches | undefined;
   ai?: AiNotes | undefined;
 };
 
-/** The kind of film, and each story question's answer by question id (src/app/storyQuestions.ts). */
-export type StoryAnswers = { kind: string; answers: Record<string, string> };
+/** Three stories the AI helper pitched for the clips in `forClips`, and which one was picked, if any. Clip IDs are the film's own. */
+export type StoryPitches = { forClips: string[]; list: Pitch[]; picked?: number | undefined };
 
 export const MAX_STORY = 500;
 
@@ -48,9 +49,29 @@ export function setStory(p: Project, story: string): Project {
   return { ...p, story: cleanText(story, MAX_STORY, 12) };
 }
 
-/** Keeps the story questions' answers and the story built from them. Undefined answers go back to typing it. */
-export function setStoryAnswers(p: Project, answers: StoryAnswers | undefined, story: string): Project {
-  return { ...setStory(p, story), storyAnswers: answers };
+/** The story as sent: blanks left from the old story starters become "something" (backlog B2). */
+export function tidyStory(text: string): string {
+  return text.replace(/_{2,}/g, "something").replace(/\s+/g, " ").trim();
+}
+
+/** Keeps new pitches for the film's clips as they are now. None is picked yet. */
+export function setPitches(p: Project, list: Pitch[]): Project {
+  return { ...p, pitches: { forClips: p.bin.map((c) => c.clipId), list } };
+}
+
+/** Picks a pitch: it becomes the story, ready to change. */
+export function pickPitch(p: Project, index: number): Project {
+  const pitch = p.pitches?.list[index];
+  if (!p.pitches || !pitch) return p;
+  return { ...setStory(p, pitchStory(pitch)), pitches: { ...p.pitches, picked: index } };
+}
+
+/** Whether the pitches were made for the clips the film has now (the same clips, in any order). */
+export function pitchesFresh(p: Project): boolean {
+  const made = p.pitches?.forClips;
+  if (!made || !p.pitches?.list.length) return false;
+  const now = new Set(p.bin.map((c) => c.clipId));
+  return made.length === now.size && made.every((id) => now.has(id));
 }
 
 /** Shortest a shot can be trimmed to, in seconds. */
@@ -295,11 +316,16 @@ export function filmSeconds(p: Project): number {
   return timeline(p.film).durationSec;
 }
 
-function isStoryAnswers(v: unknown): v is StoryAnswers {
-  if (!v || typeof v !== "object") return false;
-  const a = v as { kind?: unknown; answers?: unknown };
-  return typeof a.kind === "string" && a.kind.length <= 20 && !!a.answers && typeof a.answers === "object" &&
-    Object.values(a.answers).every((x) => typeof x === "string" && x.length <= 200);
+/** Pitches read back from a saved film, checked like the AI's own (an imported project is untrusted). */
+function readPitches(v: unknown, clipIds: string[]): StoryPitches | undefined {
+  if (!v || typeof v !== "object") return undefined;
+  const x = v as { forClips?: unknown; list?: unknown; picked?: unknown };
+  if (!Array.isArray(x.forClips) || !x.forClips.every((c) => typeof c === "string")) return undefined;
+  const checked = validatePitches({ safetyMessage: "", pitches: x.list }, clipIds);
+  if (!checked.ok || !checked.set.pitches.length) return undefined;
+  const list = checked.set.pitches;
+  const picked = typeof x.picked === "number" && Number.isInteger(x.picked) && x.picked >= 0 && x.picked < list.length ? x.picked : undefined;
+  return { forClips: x.forClips as string[], list, ...(picked !== undefined ? { picked } : {}) };
 }
 
 /**
@@ -311,9 +337,14 @@ export function readProject(value: unknown): Project | null {
   const p = value as Partial<Project>;
   if (p.projectVersion !== PROJECT_VERSION || typeof p.id !== "string" || typeof p.name !== "string") return null;
   if (!Array.isArray(p.bin) || !p.film || !Array.isArray(p.film.shots)) return null;
-  // Story answers are only ever short text: drop any that aren't (an imported project is untrusted).
-  if (p.storyAnswers !== undefined && !isStoryAnswers(p.storyAnswers)) return { ...(p as Project), storyAnswers: undefined };
-  return p as Project;
+  // The story questions (backlog B16) are gone; their answers aren't needed.
+  const { storyAnswers: _old, ...rest } = p as Project & { storyAnswers?: unknown };
+  const project = rest as Project;
+  if (project.pitches !== undefined) {
+    const pitches = readPitches(project.pitches, project.bin.map((c) => c.clipId));
+    return { ...project, pitches };
+  }
+  return project;
 }
 
 /**

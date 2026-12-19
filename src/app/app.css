@@ -1076,45 +1076,13 @@ button.say[aria-pressed="true"] {
   margin: calc(-1 * var(--s2)) calc(-1 * var(--s2)) calc(-1 * var(--s2)) 0;
 }
 
-/* Story questions (backlog B16, StoryQuestions.tsx) */
-.story-questions {
-  margin-bottom: var(--s4);
-}
-
-.story-questions.with-story {
-  display: grid;
-  grid-template-columns: minmax(0, 3fr) minmax(220px, 2fr);
-  gap: var(--s4);
-  align-items: start;
-}
-
-.kind-cards {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-  gap: var(--s3);
-}
-
-button.kind-card {
-  flex-direction: column;
-  min-height: 110px;
-  padding: var(--s3);
-  font-size: var(--text-large);
-}
-
-button.kind-card[aria-pressed="true"] {
-  background: var(--chosen);
-}
-
-.kind-icon {
-  font-size: var(--text-title);
-  line-height: 1;
-}
-
+/* Picking the story (backlog B27, StoryPick.tsx): the AI helper's stories as big cards. */
 .question-card {
   background: var(--brand-tint);
   border: var(--border) solid var(--brand);
   border-radius: var(--radius);
   padding: var(--s4);
+  margin-bottom: var(--s4);
   animation: question-in 250ms ease-out;
 }
 
@@ -1126,40 +1094,79 @@ button.kind-card[aria-pressed="true"] {
   font-size: var(--text-heading);
 }
 
-.question-icon {
-  font-size: var(--text-title);
-  vertical-align: middle;
-}
-
-.question-dots {
-  list-style: none;
-  display: flex;
-  gap: var(--s2);
-  padding: 0;
-  margin: 0 0 var(--s3);
-}
-
-.question-dots li {
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-  background: var(--line);
-}
-
-.question-dots li.past {
-  background: var(--good);
-}
-
-.question-dots li.now {
-  background: var(--brand);
-  box-shadow: 0 0 0 3px var(--chosen);
-}
-
-.answer-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--s2);
+.story-pick {
   margin-bottom: var(--s4);
+}
+
+.pitch-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: var(--s3);
+  margin-bottom: var(--s4);
+}
+
+button.pitch-card {
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: var(--s3);
+  padding: var(--s4);
+  text-align: left;
+  background: var(--card);
+  font-weight: normal;
+  animation: question-in 250ms ease-out backwards;
+}
+
+button.pitch-card:nth-child(2) { animation-delay: 80ms; }
+button.pitch-card:nth-child(3) { animation-delay: 160ms; }
+
+button.pitch-card[aria-pressed="true"] {
+  background: var(--chosen);
+  border-color: var(--ink);
+}
+
+.pitch-head {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+}
+
+.pitch-emoji {
+  font-size: var(--text-title);
+  line-height: 1;
+}
+
+.pitch-title {
+  font-size: var(--text-large);
+  font-weight: bold;
+}
+
+.pitch-lines {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s1);
+}
+
+.pitch-clips {
+  display: flex;
+  gap: var(--s1);
+  margin-top: auto;
+}
+
+.pitch-clips img,
+.pitch-clips .thumb-empty {
+  width: 56px;
+  height: 40px;
+  object-fit: cover;
+  border-radius: calc(var(--radius) / 2);
+}
+
+.pitch-more {
+  margin-bottom: var(--s3);
+}
+
+.pitch-more .row {
+  flex-wrap: wrap;
 }
 
 button.chip {
@@ -1169,71 +1176,22 @@ button.chip {
   background: var(--card);
 }
 
-button.chip[aria-pressed="true"] {
-  background: var(--chosen);
-  border-color: var(--ink);
-  transform: scale(1.06);
-}
-
-.own-answer {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--s2);
-  margin-bottom: var(--s4);
-}
-
-.own-answer input {
-  flex: 1;
-  min-width: 180px;
+.story-box textarea {
+  width: 100%;
+  margin-bottom: var(--s3);
 }
 
 /* 🎤 Say it instead (backlog B22): under the box, so the words land where they can be changed. */
 .say-answer {
-  margin-top: calc(-1 * var(--s2));
-  margin-bottom: var(--s4);
+  margin-bottom: var(--s3);
 }
 
-.question-nav {
-  display: flex;
-  justify-content: space-between;
-  gap: var(--s2);
-}
-
-.story-so-far {
-  background: var(--card);
-  border: var(--border) dashed var(--line);
-  border-radius: var(--radius);
-  padding: var(--s4);
-}
-
-.story-so-far ol {
-  margin: 0;
-  padding-left: var(--s5);
-}
-
-.story-so-far li {
-  margin-bottom: var(--s2);
-  animation: crew-in 300ms ease-out;
-}
-
-.story-so-far li button {
-  min-height: auto;
-  padding: 0 var(--s1);
-  margin-left: var(--s1);
-  font-size: var(--text-small);
-}
-
-.done-card .row {
+.done-more {
   flex-wrap: wrap;
 }
 
-.done-card .actions {
-  margin: var(--s3) 0;
-}
-
-@media (max-width: 900px) {
-  .story-questions.with-story { grid-template-columns: minmax(0, 1fr); }
+@media (prefers-reduced-motion: reduce) {
+  .question-card, button.pitch-card { animation: none; }
 }
 
 /* The crew at work, while the AI helper makes the film (CrewAtWork.tsx) */

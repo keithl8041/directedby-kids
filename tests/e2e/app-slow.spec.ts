@@ -78,10 +78,13 @@ test("a slow laptop on slow broadband: how long each stage takes", async ({ page
   times["listening tool size (MB)"] = Math.round(modelBytes / 1e5) / 10;
   times["its speed (Mbit/s)"] = downloadSec ? Math.round((modelBytes * 8) / downloadSec / 1e5) / 10 : "?";
 
-  await page.getByRole("button", { name: "Surprise me" }).click();
+  await page.getByRole("button", { name: "✨ Watch my clips" }).click();
+  await expect(page.getByRole("heading", { name: "Pick your story!" })).toBeVisible({ timeout: 10 * 60_000 });
+  lap("watch my clips and get stories, with listening (s)");
+  await page.getByRole("group", { name: "Pick your story!" }).getByRole("button").first().click();
   await page.getByRole("button", { name: "✨ Make my film" }).click();
   await expect(page.getByText(/AI's plan didn't make sense|Here's your film/)).toBeVisible({ timeout: 10 * 60_000 });
-  lap("make my film, with listening (s)");
+  lap("make my film, clips already watched (s)");
 
   // The preview: does the film's clock keep up with real time, and how long does the page freeze?
   await page.getByRole("button", { name: "✅ Use this film" }).click();

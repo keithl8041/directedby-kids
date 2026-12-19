@@ -4,7 +4,7 @@ import { DUCK_GAIN, duckCurve, duckGainAt, schedule, talkingSpans } from "../../
 import { apply, canRedo, canUndo, redo, startHistory, undo } from "../../src/project/history.ts";
 import {
   LOUDER, addClips, addSound, addTitle, cleanText, deleteShot, duplicateProject, duplicateShot, filmSeconds, moveShot,
-  newProject, readProject, removeClip, setStoryAnswers, removeSound, rename, renameClip, setClipSettings, setCredits, setFilmFilter, setSound,
+  newProject, pickPitch, pitchesFresh, readProject, removeClip, setPitches, removeSound, tidyStory, rename, renameClip, setClipSettings, setCredits, setFilmFilter, setSound,
   setAllClipVolumes, setTitle, splitAt, trimShot, voicesLouder, type BinClip, type Project,
 } from "../../src/project/project.ts";
 
@@ -290,16 +290,38 @@ describe("saved films", () => {
   });
 });
 
-describe("story answers (backlog B16)", () => {
-  it("keeps the answers and the story built from them together", () => {
-    const p = setStoryAnswers(newProject("Film"), { kind: "hero", answers: { star: "me" } }, "A hero film. Starring me as the hero.");
-    expect(p.storyAnswers).toEqual({ kind: "hero", answers: { star: "me" } });
-    expect(p.story).toBe("A hero film. Starring me as the hero.");
+describe("story pitches (backlog B27)", () => {
+  const pitch = { emoji: "🐕", title: "The Great Ball Hunt", start: "The dog spots a ball.", middle: "The chase is on!", end: "Everyone flops on the grass.", clipIds: ["c0", "c1"] };
+
+  it("keeps pitches for the clips the film has, and picking one makes it the story", () => {
+    const p = setPitches(withClips(1, 2), [pitch]);
+    expect(p.pitches?.forClips).toEqual(["c0", "c1"]);
+    expect(pitchesFresh(p)).toBe(true);
+    const picked = pickPitch(p, 0);
+    expect(picked.pitches?.picked).toBe(0);
+    expect(picked.story).toBe("The Great Ball Hunt. The dog spots a ball. The chase is on! Everyone flops on the grass.");
+    expect(pickPitch(p, 5)).toBe(p);
   });
-  it("drops answers that aren't short text when a film is read back", () => {
-    const base = newProject("Film");
-    expect(readProject({ ...base, storyAnswers: { kind: "hero", answers: { star: { evil: true } } } })?.storyAnswers).toBeUndefined();
-    expect(readProject({ ...base, storyAnswers: { kind: "hero", answers: { star: "x".repeat(500) } } })?.storyAnswers).toBeUndefined();
-    expect(readProject({ ...base, storyAnswers: { kind: "hero", answers: { star: "Zed" } } })?.storyAnswers).toEqual({ kind: "hero", answers: { star: "Zed" } });
+
+  it("knows when the clips have changed since the pitches were made", () => {
+    const p = setPitches(withClips(1, 2), [pitch]);
+    expect(pitchesFresh(addClips(p, [clip(9)]))).toBe(false);
+    expect(pitchesFresh({ ...p, bin: [...p.bin].reverse() })).toBe(true);
+    expect(pitchesFresh(withClips(1))).toBe(false);
+  });
+
+  it("checks pitches when a film is read back, and drops the old story answers", () => {
+    const p = setPitches(withClips(1, 2), [pitch]);
+    expect(readProject({ ...p, pitches: { ...p.pitches, picked: 0 } })?.pitches).toEqual({ forClips: ["c0", "c1"], list: [pitch], picked: 0 });
+    expect(readProject({ ...p, pitches: { ...p.pitches, picked: 7 } })?.pitches?.picked).toBeUndefined();
+    expect(readProject({ ...p, pitches: { forClips: ["c0"], list: [{ ...pitch, clipIds: ["nope"] }] } })?.pitches).toBeUndefined();
+    expect(readProject({ ...p, pitches: "<b>hi</b>" })?.pitches).toBeUndefined();
+    const long = readProject({ ...p, pitches: { ...p.pitches, list: [{ ...pitch, title: "x".repeat(500) }] } });
+    expect(long?.pitches?.list[0]?.title.length).toBeLessThanOrEqual(40);
+    expect(readProject({ ...p, storyAnswers: { kind: "hero", answers: {} } })).not.toHaveProperty("storyAnswers");
+  });
+
+  it("tidies blanks left from the old story starters", () => {
+    expect(tidyStory("Our ___ goes  missing.")).toBe("Our something goes missing.");
   });
 });

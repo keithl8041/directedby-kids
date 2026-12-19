@@ -26,7 +26,7 @@ A free website where children aged 7 to 11 turn a pile of video clips into a fin
 | Step | What the director does | Done when |
 |---|---|---|
 | **1. Clips** | Drops in files or a whole folder. Each clip becomes a large picture card. | Every clip is playable, or has a plain explanation of why not |
-| **2. Story** | Picks what kind of film it is, then answers a few questions one at a time, tapping an answer, or typing or saying their own (🎤, once listening is agreed to), with Skip on each. 🔊 reads each question and its answers. The answers become a short story in plain sentences. Or writes the story themselves, or skips it. ✨ Make my film appears once the story is ready. Whether the AI helper may listen is asked once, on its own, before the questions. | A story exists, or the step is skipped |
+| **2. Story** | Presses ✨ Watch my clips. The AI helper watches and listens, then pitches three stories these clips can tell, as big cards, each with a title, a start, a middle and an end, and pictures of the clips it uses. 🔊 reads them all. Picks one, then changes any words, typing or saying them (🎤, once listening is agreed to). Or asks for 3 more (different, sillier, spookier or more exciting), or tells their own story. ✨ Make my film sits under the story. The pitches are kept with the film until the clips change. Whether the AI helper may listen is asked once, on its own, before the crew first watches. | A story exists, or the step is skipped |
 | **3. Change it** | Sees the film as one strip of parts, with the AI helper's reason under each part it chose. Taps a part to change it, one tool at a time: shorter or longer (two large handles), speed, sound, words (a caption, or words on their own after it), its look, move or copy, or play just that part. With no part open, changes the whole film's look (filters and transitions), words (titles, credits, narrator) and sounds (music, sound effects, voiceover) from three big buttons. A part's tools and the whole film's are never open together. The player stays on screen while the tools scroll. | Film plays start to finish, and the preview matches the final export |
 | **4. Premiere** | Presses Make My Movie, watches it full screen, saves the MP4. | File is on the laptop |
 
@@ -186,7 +186,7 @@ A storyteller for the film: "Deep in the garden, something was moving..."
 ### 5.1 What it does
 
 1. **Watches.** Reads stills and transcripts, and writes a short description of each clip.
-2. **Pitches.** If the directors have a story, works to it. If not, offers **three different pitches** based on what is in the clips. They choose one, mix them or reject them all.
+2. **Pitches.** Once it has watched, offers **three different pitches** based on what is in the clips, before any cut (backlog B27). They pick one and change it, ask for three more, or tell their own story instead. The cut then works to whichever story they chose.
 3. **Cuts.** Proposes a full first cut: order, in and out points, clips left out, titles, filters and sounds, with a short reason for each choice.
 4. **Asks for more.** Produces a **Go film more** list.
 5. **Takes direction.** Follows typed or spoken notes, plus buttons: Funnier, Scarier, Faster, Shorter, Clearer story.
