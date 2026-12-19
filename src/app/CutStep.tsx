@@ -1,14 +1,30 @@
-// Step 2: one row of clips (SPEC 4.2). Trim with two handles, split at the playhead,
-// reorder by dragging (finger or mouse) or with buttons, and per clip: volume, mute and speed.
+// Change it: the film as one strip of parts (SPEC 4.2, backlog B18), with the AI helper's reason
+// under each part it chose and ✏ on parts the directors changed. Reorder by dragging (finger or
+// mouse). Tap a part, and its tools open, one at a time: shorter or longer (two handles), speed,
+// sound, its own look, and move or copy. Split cuts the part under the playhead in two.
+import { useEffect, useRef } from "react";
 import { FPS, isClipShot, isTitle, shotSeconds, timeline, type ClipShot, type Shot, type Speed } from "../film/film.ts";
 import {
-  LOUDER, deleteShot, duplicateShot, moveShot, placeClip, setAllClipVolumes, setClipSettings, splitAt, trimShot, voicesLouder, type Project,
+  changedSinceAi, deleteShot, duplicateShot, moveShot, placeClip, setClipSettings, splitAt, trimShot, type Project,
 } from "../project/project.ts";
 import { Thumb } from "./ClipsStep.tsx";
 import type { StepProps } from "./Editor.tsx";
 import { formatLength } from "./format.ts";
+import { PartLook } from "./MagicStep.tsx";
 import { useReorder } from "./useReorder.ts";
 import { Instruction } from "./ui/Say.tsx";
+import { Tabs } from "./ui/Tabs.tsx";
+
+/** A part's tools, one open at a time (backlog B18). */
+export type Tool = "trim" | "speed" | "sound" | "look" | "move";
+const CLIP_TOOLS: { id: Tool; label: string }[] = [
+  { id: "trim", label: "✂ Shorter or longer" },
+  { id: "speed", label: "🐢 Speed" },
+  { id: "sound", label: "🔈 Sound" },
+  { id: "look", label: "🎨 Its look" },
+  { id: "move", label: "↔ Move or copy" },
+];
+const SECTION = { beginning: "Beginning", middle: "Middle", end: "End" } as const;
 
 /** The small step for fine trimming: a finger covers the slider, so buttons help. */
 const NUDGE = 0.1;
@@ -19,8 +35,8 @@ const SPEED_LABELS: { speed: Speed; label: string }[] = [
   { speed: 2, label: "🐇 Speed up" },
 ];
 
-export function CutStep(props: StepProps) {
-  const { project, edit, selected, select, player, time, clipsVersion } = props;
+export function CutStep(props: StepProps & { tool: Tool; setTool: (t: Tool) => void; onPick: () => void }) {
+  const { project, edit, selected, select, player, time, clipsVersion, onPick } = props;
   const plan = timeline(project.film);
   const reorder = useReorder(project.film.shots.length, (from, to) => {
     edit((p) => moveShot(p, from, to));
@@ -30,6 +46,10 @@ export function CutStep(props: StepProps) {
   const nowShot = plan.shots.find((s) => time * FPS >= s.startFrame && time * FPS < s.endFrame);
   const canSplit = !!nowShot && nowShot.index >= 0 && splitAt(project, time) !== project;
   const startOf = (i: number) => (plan.shots.find((s) => s.index === i)?.startFrame ?? 0) / FPS;
+  const changed = changedSinceAi(project);
+  // The AI's section for each part: parts without one (titles, the directors' own) join the one before.
+  const sections: (keyof typeof SECTION)[] = [];
+  shots.forEach((shot, i) => sections.push((shot.id && project.ai?.parts[shot.id]?.section) || sections[i - 1] || "beginning"));
 
   if (!shots.length) {
     return (
@@ -45,50 +65,52 @@ export function CutStep(props: StepProps) {
   return (
     <>
       <section className="panel" aria-labelledby="row-title">
-        <h2 id="row-title">Your film, in order</h2>
-        <div className="section-labels" aria-hidden="true"><span>Beginning</span><span>Middle</span><span>End</span></div>
+        <h2 id="row-title">Your film</h2>
         <ol className={`film-row${reorder.held !== null ? " reordering" : ""}`} data-testid="row" ref={reorder.row}>
-          {shots.map((shot, i) => (
-            <li key={shot.id ?? i}>
-              <button type="button"
-                className={`shot${nowShot?.index === i ? " playing" : ""}${reorder.dropAt === i && reorder.held !== i ? " drop-before" : ""}${reorder.dropAt === shots.length && i === shots.length - 1 ? " drop-after" : ""}${reorder.held === i ? " lifted" : ""}`}
-                aria-pressed={selected === i}
-                aria-label={`Part ${i + 1}: ${describe(project, shot)}`}
-                {...reorder.handlers(i)}
-                onClick={() => {
-                  select(i);
-                  void player?.seek(startOf(i));
-                }}>
-                {isTitle(shot)
-                  ? <span className="card-thumb">{shot.text}</span>
-                  : <Thumb clipId={shot.clipId} sec={shot.inSec + 0.05} version={clipsVersion} />}
-                <span>{i + 1}. {formatLength(shotSeconds(shot))}{!isTitle(shot) && shot.speed && shot.speed !== 1 ? (shot.speed < 1 ? " 🐢" : " 🐇") : ""}{!isTitle(shot) && shot.muted ? " 🔇" : ""}</span>
-              </button>
-            </li>
-          ))}
+          {shots.map((shot, i) => {
+            const reason = shot.id ? project.ai?.parts[shot.id]?.reason : undefined;
+            const mine = !!shot.id && changed.has(shot.id);
+            const sectionStarts = !!project.ai && sections[i] !== sections[i - 1];
+            return (
+              <li key={shot.id ?? i} className={sectionStarts ? "section-start" : undefined}>
+                {sectionStarts ? <span className="row-section">{SECTION[sections[i] ?? "beginning"]}</span> : null}
+                <button type="button"
+                  className={`shot${nowShot?.index === i ? " playing" : ""}${reorder.dropAt === i && reorder.held !== i ? " drop-before" : ""}${reorder.dropAt === shots.length && i === shots.length - 1 ? " drop-after" : ""}${reorder.held === i ? " lifted" : ""}`}
+                  aria-pressed={selected === i}
+                  aria-label={`Part ${i + 1}: ${describe(project, shot)}${mine ? ", changed by you" : ""}`}
+                  {...reorder.handlers(i)}
+                  onClick={() => {
+                    select(i);
+                    onPick();
+                    void player?.seek(startOf(i));
+                  }}>
+                  {isTitle(shot)
+                    ? <span className="card-thumb">{shot.text}</span>
+                    : <Thumb clipId={shot.clipId} sec={shot.inSec + 0.05} version={clipsVersion} />}
+                  <span>{i + 1}. {formatLength(shotSeconds(shot))}{!isTitle(shot) && shot.speed && shot.speed !== 1 ? (shot.speed < 1 ? " 🐢" : " 🐇") : ""}{!isTitle(shot) && shot.muted ? " 🔇" : ""}{mine ? " ✏" : ""}</span>
+                  {reason ? <span className="bubble">{reason}</span> : null}
+                </button>
+              </li>
+            );
+          })}
         </ol>
         <div className="row">
-          <button type="button" aria-pressed={voicesLouder(project)}
-            onClick={() => edit((p) => setAllClipVolumes(p, voicesLouder(p) ? 1 : LOUDER))}>
-            🔊 Make voices louder
-          </button>
           <button type="button" onClick={() => {
             edit((p) => splitAt(p, time));
             if (nowShot) select(nowShot.index + 1);
           }} disabled={!canSplit}>✂ Split here</button>
-          <span className="note">Splits the part under the playhead into two.</span>
+          <span className="note">Cuts the part under the playhead in two. Drag a part to move it.</span>
         </div>
       </section>
-      <NotUsed {...props} />
       {selected !== null && shots[selected] ? <ShotPanel {...props} index={selected} shot={shots[selected]} startSec={startOf(selected)} /> : (
-        <Instruction><p className="note">Pick a part of your film to change it.</p></Instruction>
+        <Instruction><p className="tap-hint">👆 Tap a part of your film to change it.</p></Instruction>
       )}
     </>
   );
 }
 
 /** Clips that aren't in the film at the moment (SPEC 5.2: the "Not used" tray), with the AI's reason if it left them out. */
-function NotUsed({ project, edit, clipsVersion }: StepProps) {
+export function NotUsed({ project, edit, clipsVersion }: StepProps) {
   const used = new Set(project.film.shots.flatMap((s) => (isClipShot(s) ? [s.clipId] : [])));
   const unused = project.bin.filter((c) => !used.has(c.clipId));
   if (!unused.length) return null;
@@ -114,34 +136,51 @@ function describe(p: Project, shot: Shot): string {
   return p.bin.find((c) => c.clipId === shot.clipId)?.name ?? "clip";
 }
 
-function ShotPanel(props: StepProps & { index: number; shot: Shot; startSec: number }) {
-  const { project, edit, select, player, index, shot, startSec } = props;
+function ShotPanel(props: StepProps & { index: number; shot: Shot; startSec: number; tool: Tool; setTool: (t: Tool) => void }) {
+  const { project, edit, select, player, index, shot, startSec, tool, setTool } = props;
   const last = project.film.shots.length - 1;
+  const tools = isClipShot(shot) ? CLIP_TOOLS : CLIP_TOOLS.filter((t) => t.id === "move");
+  const open = tools.some((t) => t.id === tool) ? tool : "move";
+  // Show the part's tools as soon as it's tapped, so it's clear something opened.
+  const panel = useRef<HTMLElement>(null);
+  useEffect(() => {
+    panel.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }, [index]);
   return (
-    <section className="panel" aria-labelledby="part-title">
-      <h2 id="part-title">Part {index + 1}: {describe(project, shot)}</h2>
+    <section className="panel part-panel" aria-labelledby="part-title" ref={panel}>
+      <div className="part-head">
+        <h2 id="part-title">Part {index + 1}: {describe(project, shot)}</h2>
+        <button type="button" className="quiet" onClick={() => select(null)}>✕ Done</button>
+      </div>
       {shot.id && project.ai?.parts[shot.id] ? <Instruction auto={false}><p className="note">AI helper: {project.ai.parts[shot.id]?.reason}</p></Instruction> : null}
-      {isClipShot(shot) ? <ClipControls {...props} shot={shot} /> : <p>These are words on their own. Change them in the 🔤 Words tab.</p>}
-      <div className="row">
-        <button type="button" onClick={() => {
-          edit((p) => moveShot(p, index, index - 1));
-          select(index - 1);
-        }} disabled={index === 0}>◀ Move earlier</button>
-        <button type="button" onClick={() => {
-          edit((p) => moveShot(p, index, index + 1));
-          select(index + 1);
-        }} disabled={index === last}>Move later ▶</button>
-        <button type="button" onClick={() => edit((p) => duplicateShot(p, index))}>Copy this part</button>
+      {isTitle(shot) ? <p>These are words on their own. Change them in 🔤 Words, below.</p> : null}
+      <Tabs label="Change this part" items={tools} current={open} onChange={setTool} />
+      <div className="part-tool" role="tabpanel" aria-labelledby={`tab-${open}`}>
+        {open === "move" ? (
+          <div className="row">
+            <button type="button" onClick={() => {
+              edit((p) => moveShot(p, index, index - 1));
+              select(index - 1);
+            }} disabled={index === 0}>◀ Move earlier</button>
+            <button type="button" onClick={() => {
+              edit((p) => moveShot(p, index, index + 1));
+              select(index + 1);
+            }} disabled={index === last}>Move later ▶</button>
+            <button type="button" onClick={() => edit((p) => duplicateShot(p, index))}>Copy this part</button>
+          </div>
+        ) : open === "look" ? <PartLook {...props} /> : isClipShot(shot) ? <ClipControls {...props} shot={shot} tool={open} /> : null}
+      </div>
+      <div className="row part-delete">
         <button type="button" className="danger" onClick={() => {
           edit((p) => deleteShot(p, index));
           void player?.seek(startSec);
-        }}>Delete this part</button>
+        }}>🗑 Delete this part</button>
       </div>
     </section>
   );
 }
 
-function ClipControls({ project, edit, player, index, shot, startSec }: StepProps & { index: number; shot: ClipShot; startSec: number }) {
+function ClipControls({ project, edit, player, index, shot, startSec, tool }: StepProps & { index: number; shot: ClipShot; startSec: number; tool: Tool }) {
   const length = project.bin.find((c) => c.clipId === shot.clipId)?.durationSec ?? shot.outSec;
   const filter = shot.filter ?? project.film.filter;
   const key = shot.id ?? String(index);
@@ -151,7 +190,7 @@ function ClipControls({ project, edit, player, index, shot, startSec }: StepProp
   };
   return (
     <>
-      <div className="trim">
+      {tool === "trim" ? <div className="trim">
         <label htmlFor="trim-start">Start: {formatLength(shot.inSec)}</label>
         <div className="nudge-row">
           <button type="button" aria-label="Start a tenth of a second earlier" onClick={() => trim("start", Math.max(0, shot.inSec - NUDGE))}>−0.1 s</button>
@@ -167,16 +206,17 @@ function ClipControls({ project, edit, player, index, shot, startSec }: StepProp
           <button type="button" aria-label="Finish a tenth of a second later" onClick={() => trim("finish", Math.min(length, shot.outSec + NUDGE))}>+0.1 s</button>
         </div>
         <p className="note">This part plays for {formatLength(shotSeconds(shot))}.</p>
-      </div>
-      <div className="field">
+      </div> : null}
+      {tool === "speed" ? <div className="field">
         <span id="speed-label" className="label">Speed</span>
         <div className="choices" role="group" aria-labelledby="speed-label">
           {SPEED_LABELS.map((s) => (
             <button key={s.speed} type="button" aria-pressed={(shot.speed ?? 1) === s.speed} onClick={() => edit((p) => setClipSettings(p, index, { speed: s.speed }))}>{s.label}</button>
           ))}
         </div>
-      </div>
-      <div className="field">
+        <p className="note">This part plays for {formatLength(shotSeconds(shot))}.</p>
+      </div> : null}
+      {tool === "sound" ? <div className="field">
         <label htmlFor="volume">Sound: {shot.muted ? "off" : `${Math.round((shot.volume ?? 1) * 100)}%`}</label>
         <div className="row">
           <input id="volume" type="range" min={0} max={2} step={0.05} value={shot.volume ?? 1} disabled={shot.muted}
@@ -185,7 +225,7 @@ function ClipControls({ project, edit, player, index, shot, startSec }: StepProp
             {shot.muted ? "🔇 Sound off" : "🔈 Turn sound off"}
           </button>
         </div>
-      </div>
+      </div> : null}
     </>
   );
 }

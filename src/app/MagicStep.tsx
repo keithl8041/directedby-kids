@@ -1,7 +1,9 @@
 // Step 3, Change it: the look, the words and the sound tabs (SPEC 4.3 and 4.4).
 import { useEffect, useRef, useState } from "react";
 import { TITLE_STYLES, isClipShot, isTitle, type CrewRole, type SoundPlacement, type TitleStyle } from "../film/film.ts";
-import { addSound, addTitle, removeSound, setClipSettings, setCredits, setFilmFilter, setSound, setTitle } from "../project/project.ts";
+import {
+  LOUDER, addSound, addTitle, removeSound, setAllClipVolumes, setClipSettings, setCredits, setFilmFilter, setSound, setTitle, voicesLouder,
+} from "../project/project.ts";
 import { saveSoundFile } from "../project/store.ts";
 import { CHOOSABLE_FILTERS, FILTERS } from "../render/filters.ts";
 import { TITLE_LOOKS } from "../render/titles.ts";
@@ -13,8 +15,8 @@ import { Message } from "./ui/Message.tsx";
 export function LookPanel(props: StepProps) {
   return (
     <section className="panel" role="tabpanel" aria-labelledby="look-title">
-      <h2 id="look-title">The look</h2>
-      <Look {...props} />
+      <h2 id="look-title">The look of the whole film</h2>
+      <Look {...props} only="film" />
     </section>
   );
 }
@@ -32,15 +34,29 @@ export function SoundsPanel(props: StepProps) {
   return (
     <section className="panel" role="tabpanel" aria-labelledby="sounds-title">
       <h2 id="sounds-title">Sounds and music</h2>
+      <div className="row">
+        <button type="button" aria-pressed={voicesLouder(props.project)}
+          onClick={() => props.edit((p) => setAllClipVolumes(p, voicesLouder(p) ? 1 : LOUDER))}>
+          🔊 Make voices louder
+        </button>
+        <span className="note">Turns up the sound of every clip.</span>
+      </div>
       <Sounds {...props} />
     </section>
   );
 }
 
-function Look({ project, edit, selected }: StepProps) {
+/** One part's own look, in that part's tools (backlog B18). */
+export function PartLook(props: StepProps) {
+  return <Look {...props} only="part" />;
+}
+
+/** The filter for the whole film, or for the picked part. With `only`, no choosing between them. */
+function Look({ project, edit, selected, only }: StepProps & { only?: "film" | "part" }) {
   const shot = selected !== null ? project.film.shots[selected] : undefined;
   const clipSelected = !!shot && isClipShot(shot);
-  const [scope, setScope] = useState<"film" | "part">(clipSelected && shot.filter ? "part" : "film");
+  const [chosen, setScope] = useState<"film" | "part">(clipSelected && shot.filter ? "part" : "film");
+  const scope = only ?? chosen;
   const onPart = scope === "part" && clipSelected;
   const current = onPart ? shot.filter : project.film.filter;
   const choose = (id: string | null, strength = current?.strength ?? 0.8) => {
@@ -50,7 +66,7 @@ function Look({ project, edit, selected }: StepProps) {
   };
   return (
     <>
-      <div className="field">
+      {only ? null : <div className="field">
         <span id="scope-label" className="label">Change the look of</span>
         <div className="choices" role="group" aria-labelledby="scope-label">
           <button type="button" aria-pressed={!onPart} onClick={() => setScope("film")}>The whole film</button>
@@ -58,7 +74,7 @@ function Look({ project, edit, selected }: StepProps) {
             {clipSelected ? `Only part ${(selected ?? 0) + 1}` : "One part (pick it in Cut and order)"}
           </button>
         </div>
-      </div>
+      </div>}
       <div className="field">
         <span id="filter-label" className="label">Filter</span>
         <div className="choices" role="group" aria-labelledby="filter-label">

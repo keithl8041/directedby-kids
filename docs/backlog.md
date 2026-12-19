@@ -30,7 +30,7 @@ The rules in `CLAUDE.md` apply to every item. The ones that come up most here:
 | B15 | Always show the way to the next step | Guiding | S | **Done** 2026-12-19 |
 | B16 | Story questions, one at a time | Guiding | L | **Done** 2026-12-19 (wording waits for Keith) |
 | B17 | A more fun wait while the crew works | Guiding | M | **Done** 2026-12-19 |
-| B18 | A simpler Change it for younger children | Guiding | L | To do |
+| B18 | A simpler Change it for younger children | Guiding | L | **Done** 2026-12-19 |
 
 **Suggested order:** B0 → B7 → B1 → B2 → B4 → B8 → B11 → B10 → B9 → B5 → B6, with B3 whenever its material arrives.
 
@@ -1066,6 +1066,29 @@ Fixed that evening:
 - Anything rarely used waits behind **More**.
 
 **Done when:** every existing Change it test passes, or is moved to the new places without losing a feature; screenshots at 1366 and phone width by eye.
+
+### Done (2026-12-19)
+
+**What it is** (`src/app/ChangeStep.tsx`, `src/app/CutStep.tsx`):
+- **One film strip,** "Your film". The storyboard and the "Your film, in order" row are merged. Each part shows the AI helper's reason under it, ✏ when the directors changed it, and Beginning, Middle and End above the first part of each, where the AI made them. Drag to move, as before.
+- Under the strip, **👆 Tap a part of your film to change it.**
+- **Tapping a part** opens its panel, scrolled into view, with five tool tabs, one open at a time: ✂ Shorter or longer (opens first), 🐢 Speed, 🔈 Sound, 🎨 Its look, and ↔ Move or copy. 🗑 Delete this part sits apart at the bottom, and ✕ Done closes the panel. A word card only has Move or copy.
+- **Change the whole film:** three big buttons, 🎨 Look, 🔤 Words and 🎵 Sounds. Each opens its panel, and tapping it again closes it.
+- **One thing open at a time:** tapping a part closes the whole-film panel, and opening a whole-film panel lets go of the part.
+- The whole-film Look only changes the whole film. A part's own look is in that part's 🎨 Its look tool. Before, one panel had a switch between the two.
+- 🔊 Make voices louder moved into 🎵 Sounds, since it changes the whole film. ✂ Split here stays under the strip.
+- "Not used" comes last.
+- Nothing was taken away: every control is still there, one tap in.
+
+**Verified:**
+- All the quick app tests, updated where a control moved. The tests now open the right tool first, and the AI test checks the reasons and ✏ on the strip itself.
+- The 44 px touch-target check on every screen.
+- The one-journey test in Chromium, Firefox and WebKit.
+- Screenshots at 1366, by eye.
+
+**Not verified:** with children. Whether five tool tabs is still too many for a 7-year-old needs watching.
+
+**SPEC:** the flow table in SPEC 3 still lists Cut and Magic as separate steps, which was already out of date since Change it merged them. Worth a tidy when Keith reviews SPEC 3.
 
 ---
 

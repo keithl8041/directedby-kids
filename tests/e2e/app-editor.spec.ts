@@ -63,8 +63,11 @@ test("make a film from clips: import, cut, undo, look, words, sound, and it's al
   await expect(page.getByText("This part plays for 6.0 s.")).toBeVisible();
 
   // Slow motion doubles it. Move it later, then split the film at 3 s.
+  // A part's tools open one at a time (backlog B18).
+  await page.getByRole("tab", { name: "🐢 Speed" }).click();
   await page.getByRole("button", { name: "🐢 Slow motion" }).click();
   await expect(page.getByText("This part plays for 12.0 s.")).toBeVisible();
+  await page.getByRole("tab", { name: "↔ Move or copy" }).click();
   await page.getByRole("button", { name: "Move later ▶" }).click();
   await expect(page.getByRole("heading", { name: /^Part 2:/ })).toBeVisible();
   await page.locator("#scrub").fill("3");

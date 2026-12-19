@@ -113,20 +113,22 @@ test("the AI helper makes the film from clips and a story; the directors keep it
   // Change a part the AI made: slow the second one down.
   await row.nth(2).click();
   await expect(page.getByText("AI helper: A happy ending")).toBeVisible();
+  await page.getByRole("tab", { name: "🐢 Speed" }).click();
   await page.getByRole("button", { name: "🐢 Slow motion" }).click();
   await expect(page.getByText("This part plays for 8.0 s.")).toBeVisible();
-  // The storyboard marks it as changed, and the AI's version is one tap away (and one Undo back).
-  const changedCard = page.getByTestId("board-card").filter({ hasText: "✏" });
+  // The film strip marks it as changed, and the AI's version is one tap away (and one Undo back).
+  const changedCard = row.filter({ hasText: "✏" });
   await expect(changedCard).toHaveCount(1);
   await expect(changedCard).toContainText("A happy ending");
   await page.getByRole("button", { name: "↺ Go back to the AI's version" }).click();
-  await expect(page.getByTestId("board-card").filter({ hasText: "✏" })).toHaveCount(0);
+  await expect(row.filter({ hasText: "✏" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "↺ Go back to the AI's version" })).toHaveCount(0);
   await page.getByRole("button", { name: "↶ Undo" }).click();
   await expect(changedCard).toHaveCount(1);
-  // Tapping a card picks that part.
-  await page.getByTestId("board-card").nth(1).click();
-  await expect(row.nth(1)).toHaveAttribute("aria-pressed", "true");
+  // Each part shows the AI's reason, under the AI's Beginning and End.
+  await expect(row.nth(1)).toContainText("Shows the tall card first");
+  await expect(page.getByTestId("row")).toContainText("Beginning");
+  await expect(page.getByTestId("row")).toContainText("End");
 
   // The film: 3 s title + 3 s + 8 s + 5 s credits (4 s, and a second for the camera crew).
   await page.getByRole("button", { name: "4. Premiere" }).click();

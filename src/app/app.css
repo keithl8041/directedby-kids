@@ -898,14 +898,6 @@ body.dragging .dropzone {
   border-left: 6px solid var(--focus);
 }
 
-.section-labels {
-  display: flex;
-  justify-content: space-between;
-  color: var(--ink-soft);
-  font-weight: 700;
-  padding: 0 var(--s1);
-}
-
 .trim {
   display: grid;
   gap: var(--s1);
@@ -1748,3 +1740,69 @@ input[type="range"] {
 }
 
 .keep-space { visibility: hidden; }
+
+/* A simpler Change it (backlog B18): one strip, one thing open at a time. */
+.film-row > li {
+  flex-basis: 170px;
+  display: flex;
+  flex-direction: column;
+}
+
+.film-row > li .shot {
+  flex: 1;
+}
+
+/* Where the AI helper's Beginning, Middle and End start, above the first part of each. */
+.row-section {
+  font-family: var(--font-show);
+  font-weight: 600;
+  color: var(--brand);
+  padding: 0 var(--s1) var(--s1);
+}
+
+.film-row > li:not(.section-start) {
+  padding-top: calc(var(--text-body) * var(--line-body) + var(--s1));
+}
+
+.film-row:not(:has(.section-start)) > li {
+  padding-top: 0;
+}
+
+.shot .bubble {
+  font-size: var(--text-small);
+}
+
+.tap-hint {
+  font-family: var(--font-show);
+  font-size: var(--text-large);
+  color: var(--brand);
+  margin: var(--s3) 0;
+}
+
+.part-panel {
+  border: 3px solid var(--brand);
+}
+
+.part-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--s2);
+}
+
+.part-tool {
+  margin-top: var(--s3);
+}
+
+.part-delete {
+  margin-top: var(--s4);
+  padding-top: var(--s3);
+  border-top: var(--border) solid var(--line);
+}
+
+/* The whole film's three big buttons. */
+.whole-film .tabs [role="tab"] {
+  min-height: var(--target-big);
+  padding: 0 var(--s5);
+  font-size: var(--text-large);
+}
