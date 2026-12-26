@@ -4,6 +4,7 @@ import { formatSeconds } from "../import/messages.ts";
 import { duplicateProject, filmSeconds, newProject, rename, type Project } from "../project/project.ts";
 import { askToKeepStorage, projects } from "../project/store.ts";
 import { Instruction } from "./ui/Say.tsx";
+import { Brand } from "./ui/Brand.tsx";
 import { Message } from "./ui/Message.tsx";
 import { OUT_OF_ROOM, isQuotaError } from "../render/space.ts";
 import { setAutoRead, useSpeech } from "./speak.ts";
@@ -60,7 +61,7 @@ export function FilmsList({ onOpen, onAiSetup }: { onOpen: (id: string) => void;
 
   return (
     <main className="films">
-      <h1 className="brand">Directed by Kids</h1>
+      <Brand />
       <Instruction>
         <p className="lead">Make a film from your clips. You're the director.</p>
         {films?.length === 0 ? <p className="note">No films yet. Press Make a new film to start.</p> : null}

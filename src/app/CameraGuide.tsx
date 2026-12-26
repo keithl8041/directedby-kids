@@ -10,8 +10,8 @@ function guessSystem(): System {
   return /mac/i.test(p) ? "mac" : "windows";
 }
 
-const ink = "#1d1530";
-const purple = "#5b2a86";
+const ink = "#1e1b4b";
+const indigo = "#4f46e5";
 const yellow = "#ffd23f";
 
 function PlugIn() {
@@ -20,7 +20,7 @@ function PlugIn() {
       <rect x="10" y="20" width="110" height="70" rx="6" fill="#fff" stroke={ink} strokeWidth="4" />
       <rect x="20" y="30" width="90" height="50" fill="#dff1ff" />
       <path d="M0 98 H130 L120 90 H10 Z" fill="#ccc" stroke={ink} strokeWidth="3" />
-      <rect x="160" y="40" width="50" height="38" rx="6" fill={purple} stroke={ink} strokeWidth="3" />
+      <rect x="160" y="40" width="50" height="38" rx="6" fill={indigo} stroke={ink} strokeWidth="3" />
       <circle cx="185" cy="59" r="11" fill={yellow} stroke={ink} strokeWidth="3" />
       <path d="M128 92 C150 110, 150 70, 160 66" fill="none" stroke={ink} strokeWidth="5" />
     </svg>
@@ -30,10 +30,10 @@ function PlugIn() {
 function SwitchOn() {
   return (
     <svg viewBox="0 0 220 120" role="img" aria-label="The camera with its power button being pressed">
-      <rect x="55" y="30" width="110" height="76" rx="10" fill={purple} stroke={ink} strokeWidth="4" />
+      <rect x="55" y="30" width="110" height="76" rx="10" fill={indigo} stroke={ink} strokeWidth="4" />
       <circle cx="110" cy="68" r="24" fill={yellow} stroke={ink} strokeWidth="4" />
       <circle cx="110" cy="68" r="10" fill={ink} />
-      <rect x="130" y="18" width="24" height="14" rx="4" fill="#ee4266" stroke={ink} strokeWidth="3" />
+      <rect x="130" y="18" width="24" height="14" rx="4" fill="#ec4899" stroke={ink} strokeWidth="3" />
       <path d="M142 2 V14 M128 6 L134 14 M156 6 L150 14" stroke={ink} strokeWidth="3" />
     </svg>
   );
@@ -42,7 +42,7 @@ function SwitchOn() {
 function PressButton() {
   return (
     <svg viewBox="0 0 220 120" role="img" aria-label="Pressing the From my camera button on this page">
-      <rect x="30" y="35" width="160" height="50" rx="14" fill={purple} stroke={ink} strokeWidth="4" />
+      <rect x="30" y="35" width="160" height="50" rx="14" fill={indigo} stroke={ink} strokeWidth="4" />
       <text x="110" y="67" textAnchor="middle" fontSize="18" fontWeight="700" fill="#fff" fontFamily="system-ui, sans-serif">From my camera</text>
       <path d="M150 74 L150 108 L160 98 L168 116 L174 113 L166 95 L180 95 Z" fill="#fff" stroke={ink} strokeWidth="3" strokeLinejoin="round" />
     </svg>
@@ -77,10 +77,10 @@ function FolderWindow({ system }: { system: System }) {
         <rect x="160" y="50" width="42" height="34" rx="3" fill="#8ec5f0" stroke={ink} strokeWidth="2" />
         <text x="181" y="102" textAnchor="middle">DCIM</text>
       </g>
-      <path d="M118 94 L150 76" stroke="#ee4266" strokeWidth="4" markerEnd="url(#arrow)" />
+      <path d="M118 94 L150 76" stroke="#ec4899" strokeWidth="4" markerEnd="url(#arrow)" />
       <defs>
         <marker id="arrow" markerWidth="8" markerHeight="8" refX="2" refY="4" orient="auto">
-          <path d="M0 0 L8 4 L0 8 Z" fill="#ee4266" />
+          <path d="M0 0 L8 4 L0 8 Z" fill="#ec4899" />
         </marker>
       </defs>
     </svg>

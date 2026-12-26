@@ -63,4 +63,4 @@ An icon always comes before words, never on its own (SPEC 9).
 - **big** is for a screen's biggest moment: Make a new film, Make my film, Make My Movie, Save my movie.
 - **danger** for Delete and Take out.
 - **quiet** for things most children won't need.
-- Yellow means "chosen", for a set of choices. A filled purple tab or step means "you are here".
+- Pink means "chosen", for a set of choices. The step in the orange, pink and indigo gradient, or the white tab in the grey tray, means "you are here".

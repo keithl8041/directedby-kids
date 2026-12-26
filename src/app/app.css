@@ -3,9 +3,11 @@
 
    Every colour, size and space comes from the tokens in :root. Nothing below may use a raw
    colour or a px font size: tests/unit/styles.test.ts checks. The rules for the parts:
-   - Purple fill means "the next step" (button.main, one per screen) or "where you are"
-     (the current step, the current tab).
-   - Yellow means "chosen" (aria-pressed choices: a filter, a speed, a shape).
+   - The look matches Keith's other app, turtlescript.fun: dotted paper, white cards, pill
+     buttons and an orange, pink and indigo gradient. Written afresh here (rule 7).
+   - The gradient means "the next step" (button.main, one per screen) or the current step.
+     The current tab is a white pill in a grey tray.
+   - Pink means "chosen" (aria-pressed choices: a filter, a speed, a shape).
    - Messages: .message (info), .message.good, .message.problem. See ui/Message.tsx.
    - Words for things and actions: ui/words.md. */
 
@@ -33,38 +35,55 @@
 
 :root {
   /* Colour */
-  --ink: #1d1530;
-  --ink-soft: #4a4060;
-  --paper: #fff8ee;
+  --ink: #1e1b4b;
+  --ink-soft: #4b5563;
+  --paper: #eef2ff;
   --card: #ffffff;
-  --line: #e6dccb;
-  --brand: #5b2a86;
-  --brand-dark: #3f1c5e;
-  --brand-tint: #f6f0fc;
+  --line: #e4e7f2;
+  --brand: #4f46e5;
+  --brand-dark: #4338ca;
+  --brand-tint: #eef2ff;
   --on-brand: #ffffff;
-  --chosen: #ffd23f;
-  --focus: #ee4266;
-  --problem: #b0173a;
-  --problem-line: #ee4266;
-  --problem-tint: #fff0f3;
-  --good: #1b6e4a;
-  --good-tint: #e7f6ee;
-  --info-line: #9fcff2;
-  --info-tint: #e8f4ff;
+  --brand-line: #c7d2fe;
+  /* The gradient. Deeper than turtlescript.fun's, so white words on it are easy to read. */
+  --glow-1: #c2410c;
+  --glow-2: #cf2170;
+  --glow-3: #4f46e5;
+  --glow: linear-gradient(135deg, var(--glow-1), var(--glow-2) 55%, var(--glow-3));
+  --glow-flat: linear-gradient(90deg, var(--glow-1), var(--glow-2) 55%, var(--glow-3));
+  --tray: #eef0f8;
+  --chosen: #fce7f3;
+  --chosen-ink: #be185d;
+  --chosen-line: #f9a8d4;
+  --focus: #4f46e5;
+  --problem: #b91c1c;
+  --problem-line: #ef4444;
+  --problem-tint: #fef2f2;
+  --problem-soft: #fecaca;
+  --good: #065f46;
+  --good-tint: #ecfdf5;
+  --good-line: #10b981;
+  --info-line: #3b82f6;
+  --info-tint: #eff6ff;
   --screen: #000000;
   --thumb: #222222;
-  --scrim: rgb(29 21 48 / 0.5);
+  --scrim: rgb(30 27 75 / 0.5);
   /* The film set while the crew works (B17): its light, and done crew on the dark stage. */
-  --set-light: #4a2a73;
+  --set-light: #4338ca;
+  --set-gold: #ffd23f;
   --set-done: #9be8c2;
   --set-dim: rgb(255 255 255 / 0.6);
   --set-glow: rgb(255 255 255 / 0.12);
   --set-spot: rgb(255 210 63 / 0.35);
   --set-flash: rgb(255 255 255 / 0.95);
   --set-shadow: rgb(0 0 0 / 0.4);
-  --set-film: #d9c9f0;
+  --set-film: #c7d2fe;
   /* A bar that floats over the page (B15). */
-  --lift: rgb(29 21 48 / 0.08);
+  --lift: rgb(30 27 75 / 0.08);
+  /* The dotted paper behind everything. */
+  --dot: rgb(99 102 241 / 0.13);
+  --wash-warm: #fff7ed;
+  --wash-cool: #e0f2fe;
 
   /* Type: 18 px body, for young readers */
   --font-read: "Andika", system-ui, "Segoe UI", -apple-system, sans-serif;
@@ -74,6 +93,7 @@
   --text-large: 1.2rem;
   --text-heading: 1.5rem;
   --text-title: 2.2rem;
+  --text-brand: clamp(2.2rem, 5vw, 3.2rem);
   --text-huge: 4rem;
   --line-body: 1.5;
   --line-heading: 1.2;
@@ -87,10 +107,18 @@
   --s6: 32px;
 
   /* Shape */
-  --radius-small: 8px;
-  --radius: 14px;
+  --radius-small: 10px;
+  --radius: 16px;
   --border: 2px;
-  --shadow: 0 2px 0 var(--line);
+  --radius-large: 22px;
+  --radius-pill: 999px;
+  --shadow-small: 0 1px 2px rgb(30 27 75 / 0.06), 0 2px 6px rgb(30 27 75 / 0.05);
+  --shadow: 0 2px 4px rgb(30 27 75 / 0.04), 0 12px 28px rgb(79 70 229 / 0.1);
+  --shadow-large: 0 24px 60px rgb(30 27 75 / 0.28);
+  --shadow-button: 0 2px 0 rgb(79 70 229 / 0.12);
+  --shadow-main: 0 3px 0 rgb(157 23 77 / 0.3), 0 6px 14px rgb(236 72 153 / 0.22);
+  --shadow-pressed: 0 1px 0 rgb(157 23 77 / 0.3), 0 2px 6px rgb(236 72 153 / 0.2);
+  --shadow-card: 0 10px 20px rgb(236 72 153 / 0.18);
   --target: 48px;
   --target-big: 64px;
   --page: 1000px;
@@ -111,7 +139,10 @@
 
 body {
   margin: 0;
-  background: var(--paper);
+  min-height: 100vh;
+  background:
+    radial-gradient(circle, var(--dot) 1px, transparent 1.5px) 0 0 / 24px 24px,
+    radial-gradient(circle at 15% 10%, var(--wash-warm) 0%, var(--paper) 45%, var(--wash-cool) 100%);
 }
 
 h1, h2, h3 {
@@ -123,7 +154,6 @@ h1, h2, h3 {
 
 h1 {
   font-size: var(--text-title);
-  color: var(--brand);
 }
 
 h2 {
@@ -166,17 +196,23 @@ button, .button {
   min-height: var(--target);
   min-width: var(--target);
   padding: var(--s2) var(--s4);
-  border: var(--border) solid var(--brand);
-  border-radius: var(--radius);
+  border: var(--border) solid var(--brand-line);
+  border-radius: var(--radius-pill);
   background: var(--card);
-  color: var(--brand-dark);
+  color: var(--brand);
+  box-shadow: var(--shadow-button);
   cursor: pointer;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: var(--s2);
   text-decoration: none;
-  transition: background var(--quick);
+  transition: background var(--quick), border-color var(--quick), box-shadow var(--quick), filter var(--quick), transform var(--quick);
+}
+
+button:active:not(:disabled), .button:active {
+  transform: translateY(1px);
+  box-shadow: none;
 }
 
 /* Only where there's a mouse: on touch screens a tapped button would stay tinted. */
@@ -187,15 +223,22 @@ button, .button {
 }
 
 button.main, .button.main {
-  background: var(--brand);
+  background: var(--glow) border-box;
+  border-color: transparent;
   color: var(--on-brand);
   font-size: var(--text-large);
+  box-shadow: var(--shadow-main);
+}
+
+button.main:active:not(:disabled), .button.main:active {
+  box-shadow: var(--shadow-pressed);
 }
 
 /* Only where there's a mouse: on touch screens a tapped button would stay tinted. */
 @media (hover: hover) {
   button.main:hover:not(:disabled), .button.main:hover {
-    background: var(--brand-dark);
+    background: var(--glow) border-box;
+    box-shadow: var(--shadow-main), var(--shadow-card);
   }
 }
 
@@ -211,7 +254,8 @@ button.quiet, .button.quiet {
 }
 
 button.danger, .button.danger {
-  border-color: var(--problem-line);
+  border-color: var(--problem-soft);
+  box-shadow: none;
   color: var(--problem);
 }
 
@@ -224,14 +268,16 @@ button.danger, .button.danger {
 
 button:disabled {
   opacity: 0.45;
+  filter: grayscale(0.35);
+  box-shadow: none;
   cursor: not-allowed;
 }
 
 /* Chosen: one of a set of choices (aria-pressed). */
 button[aria-pressed="true"] {
   background: var(--chosen);
-  border-color: var(--ink);
-  color: var(--ink);
+  border-color: var(--chosen-ink);
+  color: var(--chosen-ink);
 }
 
 /* Only where there's a mouse: on touch screens a tapped button would stay tinted. */
@@ -242,7 +288,7 @@ button[aria-pressed="true"] {
 }
 
 :focus-visible {
-  outline: 4px solid var(--focus);
+  outline: 3px solid var(--focus);
   outline-offset: 2px;
 }
 
@@ -254,6 +300,10 @@ input[type="text"], input[type="password"], textarea, select {
   background: var(--card);
   width: 100%;
   max-width: 40em;
+}
+
+input[type="text"]:focus, input[type="password"]:focus, textarea:focus, select:focus {
+  border-color: var(--brand);
 }
 
 textarea {
@@ -347,9 +397,10 @@ label, .label {
 
 .panel {
   background: var(--card);
-  border: var(--border) solid var(--line);
-  border-radius: var(--radius);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-large);
   padding: var(--s4) var(--s5) var(--s5);
+  box-shadow: var(--shadow);
 }
 
 .panel + .panel, .tabs + .panel {
@@ -366,9 +417,9 @@ label, .label {
   gap: var(--s3);
   align-items: flex-start;
   padding: var(--s3) var(--s4);
-  border-radius: var(--radius);
+  border-radius: var(--radius-small);
   background: var(--info-tint);
-  border: var(--border) solid var(--info-line);
+  border-left: 4px solid var(--info-line);
   margin: 0 0 var(--s3);
 }
 
@@ -387,7 +438,7 @@ label, .label {
 
 .message.good {
   background: var(--good-tint);
-  border-color: var(--good);
+  border-color: var(--good-line);
 }
 
 .message.problem {
@@ -395,17 +446,29 @@ label, .label {
   border-color: var(--problem-line);
 }
 
-/* Tabs inside a step (ui/Tabs.tsx). The current tab is filled, like the current step. */
+/* Tabs inside a step (ui/Tabs.tsx): a grey tray, with the current tab a white pill. */
 .tabs {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--s2);
+  gap: var(--s1);
+  width: fit-content;
+  max-width: 100%;
+  padding: var(--s1);
+  border-radius: calc(var(--target) / 2 + var(--s1));
+  background: var(--tray);
+}
+
+.tabs [role="tab"] {
+  border-color: transparent;
+  background: transparent;
+  color: var(--ink-soft);
+  box-shadow: none;
 }
 
 .tabs [role="tab"][aria-selected="true"] {
-  background: var(--brand);
-  color: var(--on-brand);
-  border-color: var(--brand);
+  background: var(--card);
+  color: var(--chosen-ink);
+  box-shadow: var(--shadow-small);
 }
 
 /* Progress: what's happening, a bar, and Stop (ui/Progress.tsx). */
@@ -436,7 +499,7 @@ details summary {
   gap: var(--s2);
   font-weight: 700;
   cursor: pointer;
-  color: var(--brand-dark);
+  color: var(--brand);
   list-style: none;
 }
 
@@ -455,8 +518,10 @@ details[open] summary::before {
 }
 
 dialog {
-  border: 3px solid var(--brand);
-  border-radius: var(--radius);
+  border: 0;
+  border-radius: var(--radius-large);
+  box-shadow: var(--shadow-large);
+  color: var(--ink);
   padding: var(--s5);
   max-width: min(480px, 95vw);
 }
@@ -475,6 +540,7 @@ dialog video {
 
 dialog::backdrop {
   background: var(--scrim);
+  backdrop-filter: blur(2px);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -495,10 +561,37 @@ dialog::backdrop {
   margin-bottom: var(--s4);
 }
 
+/* The name of the app, in the gradient, beside its picture (ui/Brand.tsx). */
 .brand {
-  font-size: var(--text-title);
-  color: var(--brand);
-  margin-bottom: var(--s2);
+  display: flex;
+  align-items: center;
+  gap: 0.25em;
+  font-size: var(--text-brand);
+  font-weight: 700;
+  line-height: 1.1;
+  margin-bottom: var(--s3);
+}
+
+.brand img {
+  width: 1.2em;
+  height: 1.2em;
+  flex: none;
+}
+
+.brand span {
+  padding-bottom: 0.06em;
+  background: var(--glow-flat);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Windows high contrast: gradients go, so the words need a colour. */
+@media (forced-colors: active) {
+  .brand span {
+    background: none;
+    color: CanvasText;
+  }
 }
 
 .lead {
@@ -518,6 +611,7 @@ dialog::backdrop {
   background: var(--card);
   border: var(--border) solid var(--line);
   border-radius: var(--radius);
+  box-shadow: var(--shadow-small);
   padding: var(--s4);
   display: flex;
   flex-direction: column;
@@ -532,6 +626,10 @@ dialog::backdrop {
 
 .film-card p {
   margin: 0;
+}
+
+.phone .brand {
+  justify-content: center;
 }
 
 .phone {
@@ -555,9 +653,11 @@ dialog::backdrop {
   flex-wrap: wrap;
   gap: var(--s2);
   align-items: center;
-  padding: var(--s2) var(--s4);
-  background: var(--brand);
-  color: var(--on-brand);
+  padding: var(--s3) var(--s4) var(--s2);
+  /* A ribbon of the gradient along the very top. */
+  background: var(--glow-flat) top / 100% 4px no-repeat, var(--card);
+  border-bottom: 1px solid var(--line);
+  box-shadow: var(--shadow-small);
 }
 
 .topbar .film-name {
@@ -567,25 +667,15 @@ dialog::backdrop {
   font-size: var(--text-large);
   font-weight: 600;
   background: transparent;
-  color: var(--on-brand);
   border: var(--border) solid transparent;
 }
 
-.topbar .film-name:hover, .topbar .film-name:focus {
-  border-color: var(--on-brand);
+.topbar .film-name:hover {
+  border-color: var(--brand-line);
 }
 
-.topbar button {
-  border-color: var(--on-brand);
-  background: transparent;
-  color: var(--on-brand);
-}
-
-/* Only where there's a mouse: on touch screens a tapped button would stay tinted. */
-@media (hover: hover) {
-  .topbar button:hover:not(:disabled) {
-    background: var(--brand-dark);
-  }
+.topbar .film-name:focus {
+  border-color: var(--brand);
 }
 
 .topbar .message {
@@ -599,14 +689,12 @@ dialog::backdrop {
   display: flex;
   gap: var(--s2);
   padding: var(--s3) var(--s4) 0;
-  border-bottom: 3px solid var(--brand);
   overflow-x: auto;
 }
 
 /* The steps as a path, left to right (backlog B15). */
 .steps {
   align-items: center;
-  border-bottom: none;
   padding-bottom: var(--s2);
 }
 
@@ -618,27 +706,26 @@ dialog::backdrop {
 }
 
 .path-arrow {
-  color: var(--brand);
+  color: var(--chosen-ink);
   font-size: var(--text-heading);
   font-weight: 700;
 }
 
 .steps button {
-  border-radius: 999px;
   font-size: var(--text-large);
 }
 
 .steps button.done {
-  border-color: var(--good);
+  border-color: var(--good-line);
   color: var(--good);
   background: var(--good-tint);
 }
 
 .steps button[aria-current="step"] {
-  background: var(--brand);
-  border-color: var(--brand);
+  background: var(--glow) border-box;
+  border-color: transparent;
   color: var(--on-brand);
-  box-shadow: 0 0 0 4px var(--chosen);
+  box-shadow: var(--shadow-main);
 }
 
 /* Back and Next, always on screen (backlog B15). */
@@ -652,7 +739,7 @@ dialog::backdrop {
   gap: var(--s3);
   padding: var(--s3) var(--s4);
   background: var(--card);
-  border-top: 3px solid var(--brand);
+  border-top: 1px solid var(--line);
   box-shadow: 0 -4px 12px var(--lift);
 }
 
@@ -766,8 +853,8 @@ dialog::backdrop {
 
 /* Clips */
 .dropzone {
-  border: 3px dashed var(--brand);
-  border-radius: var(--radius);
+  border: 3px dashed var(--brand-line);
+  border-radius: var(--radius-large);
   padding: var(--s5);
   text-align: center;
   background: var(--brand-tint);
@@ -795,6 +882,7 @@ body.dragging .dropzone {
   background: var(--card);
   border: var(--border) solid var(--line);
   border-radius: var(--radius);
+  box-shadow: var(--shadow-small);
   padding: var(--s2);
   display: flex;
   flex-direction: column;
@@ -832,6 +920,7 @@ body.dragging .dropzone {
   position: relative;
   display: block;
   border-radius: var(--radius-small);
+  box-shadow: none;
 }
 
 .thumb-button::after {
@@ -840,7 +929,7 @@ body.dragging .dropzone {
   left: var(--s2);
   bottom: var(--s2);
   padding: var(--s1) var(--s3);
-  border-radius: var(--radius);
+  border-radius: var(--radius-pill);
   background: var(--brand);
   color: var(--on-brand);
   font-size: var(--text-small);
@@ -884,6 +973,7 @@ body.dragging .dropzone {
   width: 100%;
   background: var(--card);
   border: 3px solid var(--line);
+  box-shadow: var(--shadow-small);
   border-radius: var(--radius);
   padding: var(--s1) var(--s1) var(--s2);
   text-align: left;
@@ -896,12 +986,13 @@ body.dragging .dropzone {
 }
 
 .shot[aria-pressed="true"], .shot[aria-pressed="true"]:hover:not(:disabled) {
-  border-color: var(--brand);
-  background: var(--brand-tint);
+  border-color: var(--chosen-ink);
+  background: var(--chosen);
+  color: var(--ink);
 }
 
 .shot.playing {
-  box-shadow: 0 0 0 3px var(--chosen);
+  box-shadow: 0 0 0 4px var(--set-gold);
 }
 
 .shot img, .shot .card-thumb {
@@ -924,7 +1015,7 @@ body.dragging .dropzone {
 }
 
 .shot.drop-before {
-  border-left: 6px solid var(--focus);
+  border-left: 6px solid var(--chosen-ink);
 }
 
 .trim {
@@ -948,13 +1039,13 @@ body.dragging .dropzone {
 }
 
 .sound-chip button:first-child {
-  border-radius: var(--radius) 0 0 var(--radius);
+  border-radius: var(--radius-pill) 0 0 var(--radius-pill);
   border-right-width: 1px;
   padding: var(--s2) var(--s3);
 }
 
 .sound-chip button:last-child {
-  border-radius: 0 var(--radius) var(--radius) 0;
+  border-radius: 0 var(--radius-pill) var(--radius-pill) 0;
   border-left-width: 1px;
 }
 
@@ -989,7 +1080,7 @@ body.dragging .dropzone {
   font-family: var(--font-show);
   font-size: var(--text-huge);
   font-weight: 700;
-  color: var(--focus);
+  color: var(--chosen-ink);
   text-align: center;
 }
 
@@ -1053,7 +1144,8 @@ button.say {
 }
 
 button.say[aria-pressed="true"] {
-  border-color: var(--ink);
+  background: var(--chosen);
+  border-color: var(--chosen-ink);
 }
 
 .instruction {
@@ -1079,9 +1171,9 @@ button.say[aria-pressed="true"] {
 /* Picking the story (backlog B27, StoryPick.tsx): the AI helper's stories as big cards. */
 .question-card {
   background: var(--brand-tint);
-  border: var(--border) solid var(--brand);
+  border: 1px solid var(--brand-line);
   border-radius: var(--radius);
-  padding: var(--s4);
+  padding: var(--s4) var(--s5);
   margin-bottom: var(--s4);
   animation: question-in 250ms ease-out;
 }
@@ -1113,6 +1205,10 @@ button.pitch-card {
   padding: var(--s4);
   text-align: left;
   background: var(--card);
+  border-color: var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-small);
+  color: var(--ink);
   font-weight: normal;
   animation: question-in 250ms ease-out backwards;
 }
@@ -1122,7 +1218,19 @@ button.pitch-card:nth-child(3) { animation-delay: 160ms; }
 
 button.pitch-card[aria-pressed="true"] {
   background: var(--chosen);
-  border-color: var(--ink);
+  border-color: var(--chosen-ink);
+}
+
+/* Cards that are buttons lift a little under the mouse. */
+@media (hover: hover) {
+  button.pitch-card:hover:not(:disabled), .board-card:hover:not(:disabled) {
+    border-color: var(--chosen-line);
+    box-shadow: var(--shadow-card);
+    transform: translateY(-2px);
+  }
+  button.pitch-card[aria-pressed="true"]:hover:not(:disabled), .board-card[aria-pressed="true"]:hover:not(:disabled) {
+    border-color: var(--chosen-ink);
+  }
 }
 
 .pitch-head {
@@ -1170,10 +1278,12 @@ button.pitch-card[aria-pressed="true"] {
 }
 
 button.chip {
-  border-radius: 999px;
   min-height: var(--target);
   font-size: var(--text-large);
-  background: var(--card);
+  background: var(--chosen);
+  border-color: var(--chosen-line);
+  color: var(--chosen-ink);
+  box-shadow: none;
 }
 
 .story-box textarea {
@@ -1245,7 +1355,7 @@ button.chip {
   width: 8px;
   height: 16px;
   margin-left: -4px;
-  background: var(--chosen);
+  background: var(--set-gold);
   border-radius: 2px;
 }
 
@@ -1369,7 +1479,7 @@ button.chip {
 .prop-bars span {
   width: 5px;
   height: 100%;
-  background: var(--chosen);
+  background: var(--set-gold);
   border-radius: 2px;
   transform-origin: bottom;
   animation: bar 0.9s ease-in-out infinite;
@@ -1483,7 +1593,8 @@ button.chip {
   margin: 0;
   padding: var(--s2) var(--s3);
   background: var(--chosen);
-  border-radius: var(--radius);
+  color: var(--chosen-ink);
+  border-radius: var(--radius-pill);
   font-weight: 600;
   animation: crew-in 300ms ease-out;
 }
@@ -1546,7 +1657,7 @@ input[type="range"] {
 }
 
 .shot.drop-after {
-  border-right: 6px solid var(--focus);
+  border-right: 6px solid var(--chosen-ink);
 }
 
 /* The AI's film as a storyboard (Storyboard.tsx) */
@@ -1583,6 +1694,7 @@ input[type="range"] {
   border: var(--border) solid var(--line);
   border-radius: var(--radius);
   background: var(--card);
+  box-shadow: var(--shadow-small);
   color: var(--ink);
   font-size: var(--text-small);
   text-align: left;
@@ -1607,8 +1719,9 @@ input[type="range"] {
 }
 
 .board-card[aria-pressed="true"] {
-  border-color: var(--brand);
-  background: var(--brand-tint);
+  border-color: var(--chosen-ink);
+  background: var(--chosen);
+  color: var(--ink);
 }
 
 .board-length {
@@ -1618,7 +1731,7 @@ input[type="range"] {
 .bubble {
   position: relative;
   background: var(--info-tint);
-  border: 1px solid var(--info-line);
+  border: 1px solid var(--brand-line);
   border-radius: var(--radius-small);
   padding: var(--s1) var(--s2);
   font-family: var(--font-read);
@@ -1660,7 +1773,7 @@ input[type="range"] {
 
 .now {
   font-size: var(--text-heading);
-  color: var(--chosen);
+  color: var(--set-gold);
   margin: 0;
 }
 
@@ -1753,7 +1866,7 @@ input[type="range"] {
 .row-section {
   font-family: var(--font-show);
   font-weight: 600;
-  color: var(--brand);
+  color: var(--chosen-ink);
   padding: 0 var(--s1) var(--s1);
 }
 
@@ -1796,7 +1909,7 @@ input[type="range"] {
 }
 
 .part-panel {
-  border: 3px solid var(--brand);
+  border: var(--border) solid var(--chosen-line);
 }
 
 .part-head {
@@ -1822,4 +1935,8 @@ input[type="range"] {
   min-height: var(--target-big);
   padding: 0 var(--s5);
   font-size: var(--text-large);
+}
+
+.whole-film .tabs {
+  border-radius: calc(var(--target-big) / 2 + var(--s1));
 }

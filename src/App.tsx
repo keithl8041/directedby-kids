@@ -3,6 +3,7 @@ import "./app/app.css";
 import { AiSetup } from "./app/AiSetup.tsx";
 import { Editor } from "./app/Editor.tsx";
 import { FilmsList } from "./app/FilmsList.tsx";
+import { Brand } from "./app/ui/Brand.tsx";
 import { Message } from "./app/ui/Message.tsx";
 import { level, missing, useSupport, type Support } from "./app/support.ts";
 import { MissingList } from "./app/ui/MissingList.tsx";
@@ -34,7 +35,7 @@ export function App() {
 function ComingSoon() {
   return (
     <main className="films">
-      <h1 className="brand">Directed by Kids</h1>
+      <Brand />
       <p>A movie maker for young directors. Coming soon.</p>
       <p>
         <a className="button" href="https://lab.directedby.kids/">Try the editor while it's being built</a>
@@ -90,7 +91,7 @@ function PhoneScreen() {
   const [copied, setCopied] = useState(false);
   return (
     <main className="films phone">
-      <h1 className="brand">Directed by Kids</h1>
+      <Brand />
       <p className="status">🎬 Directed by Kids works best on a laptop.</p>
       <p>Making a film needs a bigger screen. Open this page on a laptop or computer. On a laptop, make this window wider.</p>
       <div className="actions row center">
@@ -105,7 +106,7 @@ function PhoneScreen() {
 function Unsupported({ support }: { support: Support }) {
   return (
     <main className="films" data-testid="unsupported">
-      <h1 className="brand">Directed by Kids</h1>
+      <Brand />
       <Message kind="problem" live={false}>Directed by Kids needs Chrome or Edge on a laptop for now. This browser can't make films yet.</Message>
       <MissingList support={support} />
     </main>

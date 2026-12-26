@@ -54,6 +54,21 @@ describe("stylesheet", () => {
     ["--on-brand", "--brand", 4.5],
     ["--on-brand", "--brand-dark", 4.5],
     ["--ink", "--chosen", 4.5],
+    // White words across the whole gradient, and the gradient as words on the page.
+    ["--on-brand", "--glow-1", 4.5],
+    ["--on-brand", "--glow-2", 4.5],
+    ["--on-brand", "--glow-3", 4.5],
+    ["--glow-1", "--paper", 4.5],
+    ["--glow-2", "--paper", 3],
+    ["--chosen-ink", "--chosen", 4.5],
+    ["--chosen-ink", "--card", 4.5],
+    ["--chosen-ink", "--paper", 4.5],
+    ["--brand", "--brand-tint", 4.5],
+    ["--ink-soft", "--tray", 4.5],
+    ["--ink-soft", "--wash-cool", 4.5],
+    ["--ink-soft", "--chosen", 4.5],
+    ["--problem", "--paper", 4.5],
+    ["--set-gold", "--screen", 4.5],
     ["--ink", "--info-tint", 4.5],
     ["--ink", "--good-tint", 4.5],
     ["--ink", "--problem-tint", 4.5],
@@ -65,7 +80,7 @@ describe("stylesheet", () => {
     // Outlines and borders that show where things are.
     ["--focus", "--card", 3],
     ["--brand", "--card", 3],
-    ["--good", "--good-tint", 3],
+    ["--good", "--good-tint", 4.5],
   ];
   it.each(pairs)("%s on %s is easy to read", (fg, bg, min) => {
     expect(contrast(fg, bg)).toBeGreaterThanOrEqual(min);
