@@ -79,6 +79,8 @@ test("the AI helper makes the film from clips and a story; the directors keep it
   await expect(page.getByText("🎉 Your film is ready!")).toBeVisible({ timeout: 2 * 60_000 });
   const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("link", { name: "💾 Save my movie" }).click()]);
   expect(download.suggestedFilename()).toBe("The Rainbow Hunt.mp4");
+  // Saving gives the film the same name in the app.
+  await expect(page.getByLabel("Film name")).toHaveValue("The Rainbow Hunt");
 
   // What was sent: the key only as Anthropic's auth, the story, stills, sound notes,
   // short clip IDs. No file names, no directors' names, no video.
@@ -322,7 +324,8 @@ test("stories from the clips: watch, see three, get 3 more, pick one, change it;
 
   // Pick one: it becomes the story, ready to change.
   await cards.nth(1).click();
-  await expect(page.getByRole("heading", { name: /Card Mystery 2/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Card Mystery 2/ }).first()).toBeAttached();
+  await expect(page.getByLabel("Film name")).toHaveValue("Card Mystery 2");
   const box = page.getByLabel(/Change any words you like/);
   await expect(box).toHaveValue("Card Mystery 2. A square card has gone. The clues lead outside. It was hiding all along!");
   await box.fill("Card Mystery 2. A square card has gone. The clues lead to the garden. It was hiding all along!");
@@ -336,6 +339,7 @@ test("stories from the clips: watch, see three, get 3 more, pick one, change it;
   await page.getByRole("button", { name: "← Pick a different story" }).click();
   await expect(cards.nth(1)).toHaveAttribute("aria-pressed", "true");
   await page.getByRole("button", { name: "← My films" }).click();
+  await expect(page.getByRole("heading", { name: "Card Mystery 2" })).toBeVisible();
   await page.getByRole("button", { name: /Open/ }).first().click();
   await page.getByRole("button", { name: /2\. Story/ }).click();
   await expect(page.getByLabel(/Change any words you like/)).toHaveValue(/The clues lead to the garden\./);

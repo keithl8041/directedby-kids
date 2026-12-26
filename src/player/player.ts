@@ -109,6 +109,8 @@ export class Player {
   /** Plays from `from`, to the end of the film or, with `until`, to just before that time. */
   async play(from = this.current >= this.duration - 1 / FPS ? 0 : this.current, until?: number) {
     if (this.gone || !this.plan.shots.length) return;
+    // A still that is on its way would say the film is paused, after it has started.
+    this.stillToken++;
     this.stopAt = until !== undefined && until < this.duration ? until : null;
     this.pauseVideos();
     this.stopSound();

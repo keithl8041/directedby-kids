@@ -3,7 +3,7 @@ import { creditsText, isClipShot, isTitle, shotAt, sourceTimeForFrame, timeline,
 import { DUCK_GAIN, duckCurve, duckGainAt, schedule, talkingSpans } from "../../src/film/sound.ts";
 import { apply, canRedo, canUndo, redo, startHistory, undo } from "../../src/project/history.ts";
 import {
-  LOUDER, addClips, addSound, addTitle, cleanText, deleteShot, duplicateProject, duplicateShot, filmSeconds, moveShot, movieFileName,
+  LOUDER, addClips, addSound, addTitle, cleanText, deleteShot, duplicateProject, duplicateShot, filmSeconds, moveShot, movieFileName, nameAfterStory,
   newProject, pickPitch, pitchesFresh, readProject, removeClip, setPitches, removeSound, tidyStory, rename, renameClip, setClipSettings, setCredits, setFilmFilter, setSound,
   setAllClipVolumes, setTitle, splitAt, trimShot, voicesLouder, type BinClip, type Project,
 } from "../../src/project/project.ts";
@@ -328,12 +328,31 @@ describe("story pitches (backlog B27)", () => {
     expect(movieFileName(pitched)).toBe("Film 3.mp4"); // none picked yet
     const picked = pickPitch(pitched, 0);
     expect(movieFileName(picked)).toBe("Pickles Great Stick Hunt.mp4");
-    expect(movieFileName(duplicateProject(picked))).toBe("Pickles Great Stick Hunt.mp4");
+    expect(movieFileName(duplicateProject(picked))).toBe("Pickles Great Stick Hunt copy.mp4");
     expect(movieFileName(addTitle(picked, 0, "Film 3"))).toBe("Pickles Great Stick Hunt.mp4");
     const titled = addTitle(picked, 0, "The Big\nStick: Part 2?");
     expect(movieFileName(titled)).toBe("The Big Stick Part 2.mp4");
     expect(movieFileName(rename(titled, "Our dog film"))).toBe("Our dog film.mp4");
     expect(movieFileName({ ...start, name: "???" })).toBe("My film.mp4");
+  });
+
+  it("names the film after its story, but never over a name the directors typed", () => {
+    const start = setPitches({ ...withClips(1, 2), name: "Film 3" }, [{ ...pitch, title: "Pickle's Hunt" }, { ...pitch, title: "The Lost Stick" }]);
+    const picked = pickPitch(start, 0);
+    expect(picked.name).toBe("Pickle's Hunt");
+    expect(pickPitch(picked, 1).name).toBe("The Lost Stick"); // a different story, a different name
+    const saved = nameAfterStory(addTitle(picked, 0, "The Big\nStick"));
+    expect(saved.name).toBe("The Big Stick");
+    expect(movieFileName(saved)).toBe("The Big Stick.mp4");
+    expect(readProject(JSON.parse(JSON.stringify(saved)))?.autoName).toBe("The Big Stick");
+    const typed = rename(picked, "Our dog film");
+    expect(pickPitch(typed, 1).name).toBe("Our dog film");
+    expect(nameAfterStory(addTitle(typed, 0, "Something else")).name).toBe("Our dog film");
+    const copy = duplicateProject(picked);
+    expect(nameAfterStory(copy).name).toBe("Pickle's Hunt (copy)"); // still told apart from the first
+    expect(pickPitch(copy, 1).name).toBe("The Lost Stick");
+    const plain = { ...withClips(1), name: "Film 3" };
+    expect(nameAfterStory(plain)).toBe(plain); // no story yet
   });
 
   it("tidies blanks left from the old story starters", () => {

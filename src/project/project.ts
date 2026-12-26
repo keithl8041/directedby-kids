@@ -29,6 +29,8 @@ export type Project = {
   projectVersion: typeof PROJECT_VERSION;
   id: string;
   name: string;
+  /** The name the app gave the film from its story. While it matches `name`, nobody has typed their own. */
+  autoName?: string | undefined;
   createdAt: string;
   updatedAt: string;
   bin: BinClip[];
@@ -59,11 +61,11 @@ export function setPitches(p: Project, list: Pitch[]): Project {
   return { ...p, pitches: { forClips: p.bin.map((c) => c.clipId), list } };
 }
 
-/** Picks a pitch: it becomes the story, ready to change. */
+/** Picks a pitch: it becomes the story, ready to change, and names the film unless the directors have. */
 export function pickPitch(p: Project, index: number): Project {
   const pitch = p.pitches?.list[index];
   if (!p.pitches || !pitch) return p;
-  return { ...setStory(p, pitchStory(pitch)), pitches: { ...p.pitches, picked: index } };
+  return { ...setStory(nameAfterStory(p, pitch.title), pitchStory(pitch)), pitches: { ...p.pitches, picked: index } };
 }
 
 /** Whether the pitches were made for the clips the film has now (the same clips, in any order). */
@@ -314,19 +316,29 @@ export function duplicateProject(p: Project, now = new Date()): Project {
 /** The name a new film gets by itself, or a copy of one: nobody has typed a name yet. */
 const UNNAMED = /^Film \d+( \(copy\))*$/;
 
-/**
- * What the saved movie file is called. A name the directors typed comes first, then the
- * opening title, then the title of the story they picked, then the film's name as it is.
- */
-export function movieFileName(p: Project): string {
+/** Whether the film's name is one the app gave it (or a copy's), so it can still change. A typed name never does. */
+const namedByApp = (p: Project) => UNNAMED.test(p.name) || p.name.replace(/( \(copy\))+$/, "") === p.autoName;
+
+/** What the film's story is called: its opening title, or else the title of the story they picked. */
+function storyName(p: Project): string {
   const first = p.film.shots[0];
+  const opening = first && isTitle(first) ? first.text.replace(/\s+/g, " ").trim() : "";
+  if (opening && !UNNAMED.test(opening)) return opening;
   const picked = p.pitches?.picked;
-  const names = [
-    UNNAMED.test(p.name) ? "" : p.name,
-    first && isTitle(first) && !UNNAMED.test(first.text.trim()) ? first.text : "",
-    picked === undefined ? "" : p.pitches?.list[picked]?.title ?? "",
-    p.name,
-  ];
+  return picked === undefined ? "" : p.pitches?.list[picked]?.title ?? "";
+}
+
+/** Names the film after its story, so the films list shows which is which. Leaves a name the directors typed. */
+export function nameAfterStory(p: Project, story = storyName(p)): Project {
+  const name = cleanText(story, 60, 1).trim();
+  // A copy keeps "(copy)" while its story is the same, so the two can be told apart.
+  if (!name || name === p.autoName || !namedByApp(p)) return p;
+  return { ...p, name, autoName: name };
+}
+
+/** What the saved movie file is called: the same name the film has once it's saved. */
+export function movieFileName(p: Project): string {
+  const names = [nameAfterStory(p).name, p.name];
   // Only letters, numbers, spaces, _ and - are safe in a file name everywhere.
   const safe = names.map((n) => n.replace(/\s+/g, " ").replace(/[^\p{L}\p{M}\p{N} _-]+/gu, "").replace(/ +/g, " ").trim().slice(0, 60).trim());
   return `${safe.find(Boolean) ?? "My film"}.mp4`;

@@ -1,7 +1,7 @@
 // Step 4: Make My Movie, watch it full screen, and save the MP4 (SPEC 3 and 4.6).
 import { useEffect, useMemo, useRef, useState } from "react";
 import { FILM_SHAPES, filmSize, isClipShot, suggestShape, timeline, type FilmShape } from "../film/film.ts";
-import { movieFileName, setShape, type Project } from "../project/project.ts";
+import { movieFileName, nameAfterStory, setShape, type Project } from "../project/project.ts";
 import type { ExportClip, ExportTarget } from "../render/export-types.ts";
 import { NO_ROOM, fitsInMemory } from "../render/space.ts";
 import { NoRoomError, clearExports, exportFilm, exportedFile, type ExportHandle } from "../render/exporter.ts";
@@ -96,6 +96,7 @@ export function PremiereStep({ project, edit, player, visible, onRemake }: StepP
     try {
       const picker = (window as unknown as { showSaveFilePicker: SaveFilePicker }).showSaveFilePicker;
       const file = await picker({ suggestedName: fileName, types: [{ description: "Film", accept: { "video/mp4": [".mp4"] } }] });
+      nameFilm();
       run({ kind: "file", handle: file });
     } catch {
       // Closed without choosing: stay here, so they can try again.
@@ -149,6 +150,8 @@ export function PremiereStep({ project, edit, player, visible, onRemake }: StepP
   };
 
   const fileName = movieFileName(project);
+  /** Once saved, the film in the app has the same name as its file, so they can be matched up. */
+  const nameFilm = () => edit((p) => nameAfterStory(p));
 
   return (
     <section className="panel premiere" aria-labelledby="premiere-title">
@@ -208,9 +211,12 @@ export function PremiereStep({ project, edit, player, visible, onRemake }: StepP
               {making.savedAs ? <Message kind="good">Your film is saved as “{making.savedAs}”, where you chose.</Message> : null}
               <div className="actions">
                 {making.savedAs ? null : shareable(making.file, fileName) ? (
-                  <button type="button" className={changedSince ? undefined : "main big"} onClick={() => void share(making.file, fileName)}>{changedSince ? "📤 Save the old movie" : "📤 Save to Photos or Files"}</button>
+                  <button type="button" className={changedSince ? undefined : "main big"} onClick={() => {
+                    void share(making.file, fileName);
+                    nameFilm();
+                  }}>{changedSince ? "📤 Save the old movie" : "📤 Save to Photos or Files"}</button>
                 ) : (
-                  <a className={`button${changedSince ? "" : " main big"}`} href={making.url} download={fileName}>{changedSince ? "💾 Save the old movie" : "💾 Save my movie"}</a>
+                  <a className={`button${changedSince ? "" : " main big"}`} href={making.url} download={fileName} onClick={nameFilm}>{changedSince ? "💾 Save the old movie" : "💾 Save my movie"}</a>
                 )}
                 <button type="button" onClick={() => {
                   video.current?.pause();

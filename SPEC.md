@@ -79,7 +79,7 @@ Steps can be visited in any order. The film can be played from any step. A bar a
 - Projects autosave in the browser, including copies of the clips.
 - Ask the browser for persistent storage, and say clearly that clearing browser data deletes projects.
 - Export and import a project as one file, for backup or moving laptops.
-- List of films with rename, duplicate and delete.
+- List of films with rename, duplicate and delete. A film takes its story's name when a story is picked, and again when the movie is saved, unless the directors typed a name.
 
 ### 4.6 Export
 
