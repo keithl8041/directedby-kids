@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bytesNeeded, fitsInMemory, hasRoom, isQuotaError } from "../../src/render/space.ts";
+import { bytesNeeded, fitsInMemory, hasRoom, isQuotaError, videoBitrate } from "../../src/render/space.ts";
 
 describe("room for an export", () => {
   it("allows for the film twice over", () => {
@@ -23,6 +23,15 @@ describe("room for an export", () => {
   it("spots the browser's storage error", () => {
     expect(isQuotaError(new DOMException("full", "QuotaExceededError"))).toBe(true);
     expect(isQuotaError(new Error("other"))).toBe(false);
+  });
+});
+
+describe("the film's bitrate", () => {
+  it("keeps a minute at 1080p to about 60 MB, inside the room we ask for", () => {
+    expect((videoBitrate(1920, 1080) * 60) / 8).toBe(60_000_000);
+    expect(videoBitrate(1080, 1920)).toBe(videoBitrate(1920, 1080));
+    expect(videoBitrate(1280, 720)).toBeLessThan(videoBitrate(1920, 1080));
+    expect((videoBitrate(1920, 1080) * 60) / 8).toBeLessThan(bytesNeeded(60, 1920, 1080));
   });
 });
 

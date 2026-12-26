@@ -74,6 +74,11 @@ test("the AI helper makes the film from clips and a story; the directors keep it
   // The film: 3 s title + 3 s + 8 s + 5 s credits (4 s, and a second for the camera crew).
   await page.getByRole("button", { name: "4. Premiere" }).click();
   await expect(page.getByText("Your film is 0:19 long.")).toBeVisible();
+  // The saved file is named after the film's title, not "Film 1".
+  await page.getByRole("button", { name: "🎬 Make My Movie" }).click();
+  await expect(page.getByText("🎉 Your film is ready!")).toBeVisible({ timeout: 2 * 60_000 });
+  const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("link", { name: "💾 Save my movie" }).click()]);
+  expect(download.suggestedFilename()).toBe("The Rainbow Hunt.mp4");
 
   // What was sent: the key only as Anthropic's auth, the story, stills, sound notes,
   // short clip IDs. No file names, no directors' names, no video.

@@ -7,6 +7,18 @@ export const NO_ROOM = "There isn't enough room on this laptop to save your movi
 const BYTES_PER_SECOND_1080P = 2_000_000;
 const MARGIN = 50_000_000;
 
+const BITRATE_1080P = 8_000_000;
+
+/**
+ * The film's picture bitrate: about 60 MB a minute at 1080p. Always given as a number. A
+ * Mediabunny quality level such as QUALITY_HIGH fixes the quality of each frame with no limit
+ * on size, and real footage came out at 400 MB a minute.
+ */
+export function videoBitrate(width: number, height: number): number {
+  // A smaller picture needs a little more for each pixel to look as good.
+  return Math.round(BITRATE_1080P * ((width * height) / (1920 * 1080)) ** 0.75);
+}
+
 /**
  * Space an export needs: the film twice over, so a film that runs larger than expected
  * still fits, plus a margin.

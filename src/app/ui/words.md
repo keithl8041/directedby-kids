@@ -32,6 +32,8 @@ One word for each thing and one icon for each idea, everywhere. Short sentences,
 | Rename | Changing a name | Edit name |
 | Undo / Redo | | Revert |
 | Watch | Playing a clip or the film | Preview, Play back |
+| Make it again | Making the movie again, after changing the film | Reprocess, Update, Re-export |
+| the old movie | A finished movie made before the latest changes | Previous version, Outdated |
 | Next: … → | Going on to the next step | Continue, Proceed |
 | ← My films | Going back to the films | Back, Home, Exit |
 | Stop | Stopping something that takes a while | Cancel, Abort |

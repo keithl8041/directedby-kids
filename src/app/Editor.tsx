@@ -78,6 +78,8 @@ export function Editor({ filmId, onClose, onAiSetup }: { filmId: string; onClose
   const [saveError, setSaveError] = useState<"room" | "other" | null>(null);
   const [pending, setPending] = useState<Applied | null>(null);
   const [busy, setBusy] = useState(false);
+  // A film was made, then changed: the finished movie is out of date.
+  const [remake, setRemake] = useState(false);
   const saved = useRef<Project | null>(null);
 
   useEffect(() => {
@@ -221,7 +223,7 @@ export function Editor({ filmId, onClose, onAiSetup }: { filmId: string; onClose
             <span key={s.id} className="step-on-path">
               {i > 0 ? <span className="path-arrow" aria-hidden="true">→</span> : null}
               <button type="button" aria-current={step === s.id ? "step" : undefined} className={done ? "done" : undefined} onClick={() => setStep(s.id)}>
-                {s.label}{done ? <span className="tick" aria-label=", done"> ✓</span> : null}
+                {s.label}{s.id === "premiere" && remake ? <span className="remake"> 🎬 Make it again</span> : null}{done ? <span className="tick" aria-label=", done"> ✓</span> : null}
               </button>
             </span>
           );
@@ -233,14 +235,14 @@ export function Editor({ filmId, onClose, onAiSetup }: { filmId: string; onClose
           {step === "story" ? <StoryStep {...props} /> : null}
           {step === "change" ? <ChangeStep {...props} /> : null}
           {/* Kept alive on every step, so a film being made carries on while the directors keep editing. */}
-          <div hidden={step !== "premiere"}><PremiereStep {...props} visible={step === "premiere"} /></div>
+          <div hidden={step !== "premiere"}><PremiereStep {...props} visible={step === "premiere"} onRemake={setRemake} /></div>
         </div>
         {/* The player stays alive on every step, so it doesn't reload when the director moves around. */}
         <div className="player-side" hidden={!showPlayer}>
           <Preview film={shown.film} bin={shown.bin} clipsVersion={clipsVersion} onPlayer={setPlayer} onTime={onTime} time={time} playing={playing} />
         </div>
       </main>
-      <StepBar step={step} project={present} busy={!!pending || busy} goTo={setStep} />
+      <StepBar step={step} project={present} busy={!!pending || busy} remake={remake} goTo={setStep} />
     </div>
   );
 }
@@ -250,7 +252,7 @@ export function Editor({ filmId, onClose, onAiSetup }: { filmId: string; onClose
  * button except on Story, where Make my film is. It waits while a step is busy, and
  * wobbles once when it becomes ready.
  */
-function StepBar({ step, project, busy, goTo }: { step: Step; project: Project; busy: boolean; goTo: (s: Step) => void }) {
+function StepBar({ step, project, busy, remake, goTo }: { step: Step; project: Project; busy: boolean; remake: boolean; goTo: (s: Step) => void }) {
   const at = STEPS.findIndex((s) => s.id === step);
   const prev = STEPS[at - 1];
   const next = STEPS[at + 1];
@@ -272,8 +274,9 @@ function StepBar({ step, project, busy, goTo }: { step: Step; project: Project; 
       {next ? (
         <span className="stepbar-next">
           {blocked ? <span className="note">Add a clip first.</span> : null}
+          {remake && next.id === "premiere" ? <span className="note" role="status">Your changes aren't in your movie yet.</span> : null}
           <button type="button" className={`${main ? "main big" : "big"}${wobble ? " wobble" : ""}`} disabled={!ready}
-            onAnimationEnd={() => setWobble(false)} onClick={() => goTo(next.id)}>{next.next}</button>
+            onAnimationEnd={() => setWobble(false)} onClick={() => goTo(next.id)}>{remake && next.id === "premiere" ? "Next: make it again →" : next.next}</button>
         </span>
       ) : null}
     </nav>

@@ -28,7 +28,7 @@ A free website where children aged 7 to 11 turn a pile of video clips into a fin
 | **1. Clips** | Drops in files or a whole folder. Each clip becomes a large picture card. | Every clip is playable, or has a plain explanation of why not |
 | **2. Story** | Presses ✨ Watch my clips. The AI helper watches and listens, then pitches three stories these clips can tell, as big cards, each with a title, a start, a middle and an end, and pictures of the clips it uses. 🔊 reads them all. Picks one, then changes any words, typing or saying them (🎤, once listening is agreed to). Or asks for 3 more (different, sillier, spookier or more exciting), or tells their own story. ✨ Make my film sits under the story. The pitches are kept with the film until the clips change. Whether the AI helper may listen is asked once, on its own, before the crew first watches. | A story exists, or the step is skipped |
 | **3. Change it** | Sees the film as one strip of parts, with the AI helper's reason under each part it chose. Taps a part to change it, one tool at a time: shorter or longer (two large handles), speed, sound, words (a caption, or words on their own after it), its look, move or copy, or play just that part. With no part open, changes the whole film's look (filters and transitions), words (titles, credits, narrator) and sounds (music, sound effects, voiceover) from three big buttons. A part's tools and the whole film's are never open together. The player stays on screen while the tools scroll. | Film plays start to finish, and the preview matches the final export |
-| **4. Premiere** | Presses Make My Movie, watches it full screen, saves the MP4. | File is on the laptop |
+| **4. Premiere** | Presses Make My Movie, watches it full screen, saves the MP4. The file is named after the film if the directors named it, otherwise its opening title, then the story they picked. | File is on the laptop |
 
 Steps can be visited in any order. The film can be played from any step. A bar along the bottom always shows Back and Next (backlog B15).
 
@@ -85,6 +85,8 @@ Steps can be visited in any order. The film can be played from any step. A bar a
 
 - MP4, H.264 video and AAC audio, up to 1080p at 30 fps.
 - Widescreen 16:9, vertical 9:16, classic 4:3 or square 1:1. Clips of another shape get a blurred background, with a choice to crop.
+- A set bitrate, about 60 MB a minute at 1080p, so files are easy to keep and share.
+- If the film changes after it was made, say so on every step, and mark the finished movie as the old one until it is made again.
 - Films up to 5 minutes.
 - Progress bar, cancel button, and a warning if the tab is being closed.
 - If the laptop can't encode H.264 or AAC, use a fallback and explain it.

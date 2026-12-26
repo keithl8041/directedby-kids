@@ -1,7 +1,7 @@
 // Step 4: Make My Movie, watch it full screen, and save the MP4 (SPEC 3 and 4.6).
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { FILM_SHAPES, filmSize, isClipShot, suggestShape, timeline, type FilmShape } from "../film/film.ts";
-import { setShape, type Project } from "../project/project.ts";
+import { movieFileName, setShape, type Project } from "../project/project.ts";
 import type { ExportClip, ExportTarget } from "../render/export-types.ts";
 import { NO_ROOM, fitsInMemory } from "../render/space.ts";
 import { NoRoomError, clearExports, exportFilm, exportedFile, type ExportHandle } from "../render/exporter.ts";
@@ -25,7 +25,7 @@ const SHAPE_NAMES: Record<FilmShape, string> = {
 
 type Making =
   | { phase: "idle" }
-  | { phase: "making"; fraction: number; stage: string }
+  | { phase: "making"; fraction: number; stage: string; film: Project["film"] }
   /** The browser's storage couldn't take the film and it's too long to make in memory: ask where to save it. */
   | { phase: "choose-file" }
   | { phase: "done"; url: string; file: Blob; note: string | null; film: Project["film"]; savedAs: string | null }
@@ -33,9 +33,11 @@ type Making =
 
 type SaveFilePicker = (o: { suggestedName: string; types: { description: string; accept: Record<string, string[]> }[] }) => Promise<FileSystemFileHandle>;
 
-const SAFE_NAME = /[^\p{L}\p{N} _-]+/gu;
-
-export function PremiereStep({ project, edit, player, visible }: StepProps & { visible: boolean }) {
+export function PremiereStep({ project, edit, player, visible, onRemake }: StepProps & {
+  visible: boolean;
+  /** Tells the editor whether the finished film is out of date, so the other steps can say so. */
+  onRemake: (needed: boolean) => void;
+}) {
   const [making, setMaking] = useState<Making>({ phase: "idle" });
   const support = useSupport();
   const [showing, setShowing] = useState(false);
@@ -44,6 +46,15 @@ export function PremiereStep({ project, edit, player, visible }: StepProps & { v
   const plan = timeline(project.film);
   const suggested = suggestShape(project.bin);
   const missing = project.film.shots.some((s) => isClipShot(s) && !clipRecord(s.clipId));
+
+  // Whether the film has changed since the one that's made, or being made. Undoing the change counts as no change.
+  const madeFilm = making.phase === "done" || making.phase === "making" ? making.film : null;
+  const changed = useMemo(
+    () => !!madeFilm && madeFilm !== project.film && JSON.stringify(madeFilm) !== JSON.stringify(project.film),
+    [madeFilm, project.film],
+  );
+  const changedSince = making.phase === "done" && changed;
+  useEffect(() => onRemake(changedSince), [onRemake, changedSince]);
 
   useEffect(() => {
     if (visible) player?.pause();
@@ -99,16 +110,16 @@ export function PremiereStep({ project, edit, player, visible }: StepProps & { v
     }
     const outputName = `${crypto.randomUUID()}.mp4`;
     const stage = target.kind === "storage" ? "Getting ready" : "Making it another way";
-    setMaking({ phase: "making", fraction: 0, stage });
-    // Leave out parts whose clip has gone from the browser, rather than failing.
     const madeFrom = project.film;
+    setMaking({ phase: "making", fraction: 0, stage, film: madeFrom });
+    // Leave out parts whose clip has gone from the browser, rather than failing.
     const film = { ...project.film, shots: project.film.shots.filter((s) => !isClipShot(s) || clips.some((c) => c.id === s.clipId)) };
     // Slower than the film plays, over its first 5 seconds? Then use low-power mode next time (backlog B9).
     const filmSeconds = timeline(film).durationSec;
     let started = 0;
     let judged = false;
     const onProgress = (fraction: number, stage: string) => {
-      setMaking({ phase: "making", fraction, stage });
+      setMaking({ phase: "making", fraction, stage, film: madeFrom });
       if (stage !== "Making the film" || judged) return;
       started ||= performance.now();
       const done = fraction * filmSeconds;
@@ -137,8 +148,7 @@ export function PremiereStep({ project, edit, player, visible }: StepProps & { v
     });
   };
 
-  const changedSince = making.phase === "done" && making.film !== project.film;
-  const fileName = `${project.name.replace(SAFE_NAME, "").trim() || "My film"}.mp4`;
+  const fileName = movieFileName(project);
 
   return (
     <section className="panel premiere" aria-labelledby="premiere-title">
@@ -161,8 +171,11 @@ export function PremiereStep({ project, edit, player, visible }: StepProps & { v
           </div>
           {missing ? <Message kind="problem" live={false}>Some clips aren't in this browser any more. Those parts will be left out.</Message> : null}
           {making.phase === "making" ? (
-            <Progress testId="making" text={`${making.stage}… ${Math.round(making.fraction * 100)}%`} fraction={making.fraction}
-              onStop={() => handle.current?.cancel()} note="You can keep this page open and wait. Closing it stops the film." />
+            <>
+              <Progress testId="making" text={`${making.stage}… ${Math.round(making.fraction * 100)}%`} fraction={making.fraction}
+                onStop={() => handle.current?.cancel()} note="You can keep this page open and wait. Closing it stops the film." />
+              {changed && visible ? <Message>You changed your film after this one started. Your new changes won't be in it. You can make it again when it's done.</Message> : null}
+            </>
           ) : making.phase === "done" ? null : making.phase === "choose-file" ? (
             <>
               <Message kind="problem" live={false}>This browser hasn't got room to keep your film. Choose a place on the laptop to save it instead, like your Videos folder.</Message>
@@ -181,22 +194,29 @@ export function PremiereStep({ project, edit, player, visible }: StepProps & { v
           {making.phase === "error" ? <Message kind="problem">{making.message}</Message> : null}
           {making.phase === "done" ? (
             <div data-testid="made">
-              <p className="status" role="status">🎉 Your film is ready!</p>
+              {changedSince ? (
+                <>
+                  <p className="status">🎬 Your film needs making again</p>
+                  {/* Only while it's on screen, so it's read out on arriving here and not on another step. */}
+                  {visible ? <Message testId="remake">You changed your film. Your changes aren't in the movie yet. Press Make it again to put them in.</Message> : null}
+                  <div className="actions"><button type="button" className="main big" onClick={make}>🎬 Make it again</button></div>
+                  <p className="label">Your old movie, without your changes:</p>
+                </>
+              ) : <p className="status" role="status">🎉 Your film is ready!</p>}
               {making.note ? <Message live={false}>{making.note}</Message> : null}
-              {changedSince ? <Message live={false}>You've changed your film since this one was made. Press Make it again to save your changes.</Message> : null}
-              <video ref={video} src={making.url} controls playsInline data-testid="film" />
+              <video ref={video} className={changedSince ? "old" : undefined} src={making.url} controls playsInline data-testid="film" />
               {making.savedAs ? <Message kind="good">Your film is saved as “{making.savedAs}”, where you chose.</Message> : null}
               <div className="actions">
                 {making.savedAs ? null : shareable(making.file, fileName) ? (
-                  <button type="button" className={changedSince ? undefined : "main big"} onClick={() => void share(making.file, fileName)}>📤 Save to Photos or Files</button>
+                  <button type="button" className={changedSince ? undefined : "main big"} onClick={() => void share(making.file, fileName)}>{changedSince ? "📤 Save the old movie" : "📤 Save to Photos or Files"}</button>
                 ) : (
-                  <a className={`button${changedSince ? "" : " main big"}`} href={making.url} download={fileName}>💾 Save my movie</a>
+                  <a className={`button${changedSince ? "" : " main big"}`} href={making.url} download={fileName}>{changedSince ? "💾 Save the old movie" : "💾 Save my movie"}</a>
                 )}
                 <button type="button" onClick={() => {
                   video.current?.pause();
                   setShowing(true);
-                }}>🎟 Start the premiere</button>
-                <button type="button" className={changedSince ? "main big" : undefined} onClick={make}>🎬 Make it again</button>
+                }}>{changedSince ? "▶ Watch the old movie" : "🎟 Start the premiere"}</button>
+                {changedSince ? null : <button type="button" onClick={make}>🎬 Make it again</button>}
               </div>
               {showing ? <PremiereShow url={making.url} title={project.name} onClose={() => setShowing(false)} /> : null}
               <p className="note">{making.savedAs ? "Make it again to save a new copy." : shareable(making.file, fileName)

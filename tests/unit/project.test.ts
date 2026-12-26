@@ -3,7 +3,7 @@ import { creditsText, isClipShot, isTitle, shotAt, sourceTimeForFrame, timeline,
 import { DUCK_GAIN, duckCurve, duckGainAt, schedule, talkingSpans } from "../../src/film/sound.ts";
 import { apply, canRedo, canUndo, redo, startHistory, undo } from "../../src/project/history.ts";
 import {
-  LOUDER, addClips, addSound, addTitle, cleanText, deleteShot, duplicateProject, duplicateShot, filmSeconds, moveShot,
+  LOUDER, addClips, addSound, addTitle, cleanText, deleteShot, duplicateProject, duplicateShot, filmSeconds, moveShot, movieFileName,
   newProject, pickPitch, pitchesFresh, readProject, removeClip, setPitches, removeSound, tidyStory, rename, renameClip, setClipSettings, setCredits, setFilmFilter, setSound,
   setAllClipVolumes, setTitle, splitAt, trimShot, voicesLouder, type BinClip, type Project,
 } from "../../src/project/project.ts";
@@ -319,6 +319,21 @@ describe("story pitches (backlog B27)", () => {
     const long = readProject({ ...p, pitches: { ...p.pitches, list: [{ ...pitch, title: "x".repeat(500) }] } });
     expect(long?.pitches?.list[0]?.title.length).toBeLessThanOrEqual(40);
     expect(readProject({ ...p, storyAnswers: { kind: "hero", answers: {} } })).not.toHaveProperty("storyAnswers");
+  });
+
+  it("names the movie file after the film, its opening title or the story they picked", () => {
+    const start: Project = { ...withClips(1, 2), name: "Film 3" };
+    expect(movieFileName(start)).toBe("Film 3.mp4");
+    const pitched = setPitches(start, [{ ...pitch, title: "Pickle's Great Stick Hunt" }]);
+    expect(movieFileName(pitched)).toBe("Film 3.mp4"); // none picked yet
+    const picked = pickPitch(pitched, 0);
+    expect(movieFileName(picked)).toBe("Pickles Great Stick Hunt.mp4");
+    expect(movieFileName(duplicateProject(picked))).toBe("Pickles Great Stick Hunt.mp4");
+    expect(movieFileName(addTitle(picked, 0, "Film 3"))).toBe("Pickles Great Stick Hunt.mp4");
+    const titled = addTitle(picked, 0, "The Big\nStick: Part 2?");
+    expect(movieFileName(titled)).toBe("The Big Stick Part 2.mp4");
+    expect(movieFileName(rename(titled, "Our dog film"))).toBe("Our dog film.mp4");
+    expect(movieFileName({ ...start, name: "???" })).toBe("My film.mp4");
   });
 
   it("tidies blanks left from the old story starters", () => {

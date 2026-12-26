@@ -1090,6 +1090,15 @@ body.dragging .dropzone {
 }
 
 /* Premiere */
+/* Made before the latest changes. */
+.premiere video.old {
+  opacity: 0.6;
+}
+
+.steps .remake {
+  font-size: var(--text-small);
+}
+
 .premiere video {
   display: block;
   width: 100%;

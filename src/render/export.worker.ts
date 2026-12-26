@@ -4,11 +4,11 @@
 // memory or a file the grown-up picked (ExportTarget).
 import {
   ALL_FORMATS, AudioSample, AudioSampleSource, BlobSource, CanvasSource, Input, Mp4OutputFormat, Output,
-  BufferTarget, QUALITY_HIGH, StreamTarget, type StreamTargetChunk, VideoSampleSink, getFirstEncodableAudioCodec, getFirstEncodableVideoCodec,
+  BufferTarget, QUALITY_HIGH, Quality, StreamTarget, type StreamTargetChunk, VideoSampleSink, getFirstEncodableAudioCodec, getFirstEncodableVideoCodec,
 } from "mediabunny";
 import { FPS, filmSize, filterFor, isClipShot, sourceTimeForFrame, timeline } from "../film/film.ts";
 import { Words } from "./compose.ts";
-import { NO_ROOM, bytesNeeded, hasRoom, isQuotaError } from "./space.ts";
+import { NO_ROOM, bytesNeeded, hasRoom, isQuotaError, videoBitrate } from "./space.ts";
 import { Renderer } from "./renderer.ts";
 import type { ExportMessage, ExportReport, ExportRequest } from "./export-types.ts";
 
@@ -52,7 +52,7 @@ async function run(req: ExportRequest) {
   const canvas = new OffscreenCanvas(width, height);
   const renderer = new Renderer(canvas, width, height);
   const words = new Words(width, height);
-  const video = new CanvasSource(canvas, { codec: videoCodec, quality: QUALITY_HIGH, keyFrameInterval: 2 });
+  const video = new CanvasSource(canvas, { codec: videoCodec, quality: new Quality({ bitrate: videoBitrate(width, height), bitrateMode: "variable" }), keyFrameInterval: 2 });
   output.addVideoTrack(video, { frameRate: FPS });
   const audio = audioCodec ? new AudioSampleSource({ codec: audioCodec, quality: QUALITY_HIGH }) : null;
   if (audio) output.addAudioTrack(audio);

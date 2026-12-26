@@ -311,6 +311,27 @@ export function duplicateProject(p: Project, now = new Date()): Project {
   return { ...structuredClone(p), id: newId(), name: cleanText(`${p.name} (copy)`, 60, 1), createdAt: now.toISOString(), updatedAt: now.toISOString() };
 }
 
+/** The name a new film gets by itself, or a copy of one: nobody has typed a name yet. */
+const UNNAMED = /^Film \d+( \(copy\))*$/;
+
+/**
+ * What the saved movie file is called. A name the directors typed comes first, then the
+ * opening title, then the title of the story they picked, then the film's name as it is.
+ */
+export function movieFileName(p: Project): string {
+  const first = p.film.shots[0];
+  const picked = p.pitches?.picked;
+  const names = [
+    UNNAMED.test(p.name) ? "" : p.name,
+    first && isTitle(first) && !UNNAMED.test(first.text.trim()) ? first.text : "",
+    picked === undefined ? "" : p.pitches?.list[picked]?.title ?? "",
+    p.name,
+  ];
+  // Only letters, numbers, spaces, _ and - are safe in a file name everywhere.
+  const safe = names.map((n) => n.replace(/\s+/g, " ").replace(/[^\p{L}\p{M}\p{N} _-]+/gu, "").replace(/ +/g, " ").trim().slice(0, 60).trim());
+  return `${safe.find(Boolean) ?? "My film"}.mp4`;
+}
+
 /** Film length in seconds, credits included. */
 export function filmSeconds(p: Project): number {
   return timeline(p.film).durationSec;
