@@ -55,6 +55,7 @@ test("the premiere: curtains and Now showing, the film, then clapping and Watch 
   page.on("request", (r) => r.url().includes("/sounds/") && sounds.push(r.url()));
   await filmWithCrew(page);
   await page.getByRole("button", { name: "4. Premiere" }).click();
+  await page.getByRole("button", { name: /^Tall/ }).click();
   await page.getByRole("button", { name: "🎬 Make My Movie" }).click();
   await expect(page.getByText("🎉 Your film is ready!")).toBeVisible({ timeout: 2 * 60_000 });
 
@@ -69,6 +70,12 @@ test("the premiere: curtains and Now showing, the film, then clapping and Watch 
   const film = page.getByTestId("show-film");
   await expect(film).toBeVisible({ timeout: 5_000 });
   await expect.poll(() => film.evaluate((v: HTMLVideoElement) => v.currentTime), { timeout: 10_000 }).toBeGreaterThan(0.3);
+  // All of the film fits on the screen, even a tall one.
+  await expect.poll(async () => {
+    const [f, s] = await Promise.all([film.boundingBox(), show.boundingBox()]);
+    return f && s ? Math.round(Math.max(s.y - f.y, f.y + f.height - (s.y + s.height), s.x - f.x, f.x + f.width - (s.x + s.width))) : 999;
+  }, { message: "how far the film runs off the screen" }).toBeLessThanOrEqual(0);
+  await show.screenshot({ path: test.info().outputPath("premiere-film.png") });
   // Skip to the end.
   await film.evaluate((v: HTMLVideoElement) => {
     v.currentTime = v.duration - 0.3;

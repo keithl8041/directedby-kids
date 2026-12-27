@@ -39,7 +39,12 @@ export function GrownUps() {
       </section>
       <section className="panel">
         <h2>Sharing a film</h2>
-        <p>Films are never shared from this site. Before you post or send one, ask the grown-ups of every child in it.</p>
+        <p>
+          When a movie is finished, <strong>Share my movie</strong> can open the laptop's own share menu, or make a copy small
+          enough to email. It asks children to fetch you first. The movie goes only to the app and the people you choose. It never
+          comes to us, and there is no public page of films here.
+        </p>
+        <p>Before you post or send one, ask the grown-ups of every child in it. Once a film is sent, you may not be able to get it back.</p>
       </section>
       <section className="panel">
         <h2>The AI helper (you don't need it)</h2>

@@ -53,12 +53,13 @@ The ICO says the Children's Code covers services likely to be used by children t
 |---|---|---|---|
 | Pictures of children go to the AI without a parent knowing | Medium, high | Off by default; an adult adds the key; exact pictures shown first; any can be taken out | After the first check, pictures from new clips go without asking. A child could press Send |
 | Another family's child is in a clip | Medium, medium | The guide says to ask before sharing | The same for pictures sent to the AI |
+| A child sends a movie without a grown-up knowing | Medium, medium | Share my movie says to fetch a grown-up and ask everyone in it; it only opens the laptop's own menu, with no social media buttons | A child can press past it, just as they could send the saved file |
 | A child's name is said in a clip and sent as text | Medium, medium | Listening is a separate choice; the privacy page says so | Can't be filtered reliably |
 | A remembered key is misused by someone on the laptop | Low, medium | Not remembered unless ticked; Forget key; a limit for each film | The limit in the app isn't a cap on the account |
 | A bad dependency reads clips or keys | Low, high | Pinned versions, strict content policy, no third-party scripts, Dependabot | Small |
 | Films lost when browser data is cleared | Medium, medium | Warnings; Save my movie | No backup file yet: the next job |
 
-**Children's Code, briefly:** no profiling, nudging, location, sharing or adverts; the most private settings are the default; the privacy page has a part for children.
+**Children's Code, briefly:** no profiling, nudging, location or adverts; sharing is only through the laptop's own menu, never by us; the most private settings are the default; the privacy page has a part for children.
 
 **Result:** fine for a small launch among friends. **Before going public:** get advice on the Code and on children's pictures going to the AI, and look again at asking for every film.
 

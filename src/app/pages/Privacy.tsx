@@ -18,7 +18,8 @@ export function Privacy() {
         <h2>For grown-ups</h2>
         <h3>What stays on the laptop</h3>
         <p>
-          Clips, films, voice recordings and settings are kept in this browser, on this laptop. They are never uploaded.
+          Clips, films, voice recordings and settings are kept in this browser, on this laptop. We never upload them.
+          If you press Share my movie, the finished movie goes to the app you pick, and that app's own rules cover it from there.
           There are no accounts, cookies, adverts or analytics, and no code from other companies runs on the page.
         </p>
         <h3>What is sent if you switch on the AI helper</h3>

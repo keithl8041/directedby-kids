@@ -14,7 +14,7 @@ A free website where children aged 7 to 11 turn a pile of video clips into a fin
 4. **No accounts, tracking, ads or uploads.**
 5. **You can't break it.** Edits never alter the original clips, and everything can be undone.
 
-**Not in scope for version 1:** phones and tablets, sharing or hosting films, collaboration, multi-track editing, generated video, accounts.
+**Not in scope for version 1:** phones and tablets, hosting films or posting them for people, collaboration, multi-track editing, generated video, accounts.
 
 ## 2. Who uses it
 
@@ -89,6 +89,8 @@ Steps can be visited in any order. The film can be played from any step. A bar a
 - Widescreen 16:9, vertical 9:16, classic 4:3 or square 1:1. Clips of another shape get a blurred background, with a choice to crop.
 - A set bitrate, about 60 MB a minute at 1080p, so files are easy to keep and share.
 - If the film changes after it was made, say so on every step, and mark the finished movie as the old one until it is made again.
+- **Share my movie**, once it's made: fetch a grown-up, then send it through the laptop's own share menu, get a copy for email, or see how to watch it on a TV. Nothing goes through our site, and no company's upload or button is built in.
+- Browsers pass at most 50 MB to the share menu, and email takes less, so a 720p copy is made on the laptop when the movie is too big (about 18 MB for email; films over about 3½ minutes are too long for that).
 - Films up to 5 minutes.
 - Progress bar, cancel button, and a warning if the tab is being closed.
 - If the laptop can't encode H.264 or AAC, use a fallback and explain it.
@@ -356,7 +358,7 @@ The project is a plain JSON document. Preview, export, undo and the AI all work 
 - The registry's [Guiding Principles](https://www.nic.kids/policy/guiding-principles) bind every `.kids` site, and breaking them can get the domain suspended. Anyone can report a site.
 - They cover explicit sexual content, violence, substance abuse and profanity, so the limits in 5.4 are a condition of keeping the domain as well as a design choice. "Spooky" must stay mild in filters, sounds, examples and AI suggestions.
 - Read the full text before launch, along with the registry's content guide and data protection policy.
-- Films never leave the laptop, so the site publishes nothing children make. Adding sharing or a gallery later would change that and needs a fresh look at these rules.
+- The site publishes nothing children make. Sharing hands a finished movie to an app on the family's laptop, after asking for a grown-up. A gallery or links to films would change that and need a fresh look at these rules.
 - Publish a contact address for reports, and check it: hello@directedby.kids, on every page outside the editor.
 
 ## 9. Design

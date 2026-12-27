@@ -15,6 +15,7 @@ import { level, useSupport } from "./support.ts";
 import { MissingList } from "./ui/MissingList.tsx";
 import { lowPower, rememberSlow } from "../power.ts";
 import { PremiereShow } from "./PremiereShow.tsx";
+import { ShareMovie, asFile } from "./ShareMovie.tsx";
 
 const SHAPE_NAMES: Record<FilmShape, string> = {
   "16:9": "Wide (like TV)",
@@ -41,6 +42,7 @@ export function PremiereStep({ project, edit, player, visible, onRemake }: StepP
   const [making, setMaking] = useState<Making>({ phase: "idle" });
   const support = useSupport();
   const [showing, setShowing] = useState(false);
+  const [sharing, setSharing] = useState(false);
   const handle = useRef<ExportHandle | null>(null);
   const video = useRef<HTMLVideoElement>(null);
   const plan = timeline(project.film);
@@ -113,6 +115,7 @@ export function PremiereStep({ project, edit, player, visible, onRemake }: StepP
     const stage = target.kind === "storage" ? "Getting ready" : "Making it another way";
     const madeFrom = project.film;
     setMaking({ phase: "making", fraction: 0, stage, film: madeFrom });
+    setSharing(false);
     // Leave out parts whose clip has gone from the browser, rather than failing.
     const film = { ...project.film, shots: project.film.shots.filter((s) => !isClipShot(s) || clips.some((c) => c.id === s.clipId)) };
     // Slower than the film plays, over its first 5 seconds? Then use low-power mode next time (backlog B9).
@@ -222,8 +225,12 @@ export function PremiereStep({ project, edit, player, visible, onRemake }: StepP
                   video.current?.pause();
                   setShowing(true);
                 }}>{changedSince ? "▶ Watch the old movie" : "🎟 Start the premiere"}</button>
+                {changedSince ? null : <button type="button" aria-expanded={sharing} onClick={() => setSharing(!sharing)}>💌 Share my movie</button>}
                 {changedSince ? null : <button type="button" onClick={make}>🎬 Make it again</button>}
               </div>
+              {sharing && !changedSince ? (
+                <ShareMovie key={making.url} file={making.file} film={making.film} fileName={fileName} onSaved={nameFilm} onClose={() => setSharing(false)} />
+              ) : null}
               {showing ? <PremiereShow url={making.url} title={project.name} onClose={() => setShowing(false)} /> : null}
               <p className="note">{making.savedAs ? "Make it again to save a new copy." : shareable(making.file, fileName)
                 ? `Choose Save Video to put “${fileName}” in Photos, or Save to Files.`
@@ -240,10 +247,6 @@ export function PremiereStep({ project, edit, player, visible, onRemake }: StepP
  * On a tablet, a download doesn't land anywhere children can find. The share sheet can save the
  * film to Photos or Files instead (backlog B11). Laptops keep the plain download.
  */
-function asFile(file: Blob, name: string): File {
-  return new File([file], name, { type: "video/mp4" });
-}
-
 function shareable(file: Blob, name: string): boolean {
   return matchMedia("(pointer: coarse)").matches && !!navigator.canShare?.({ files: [asFile(file, name)] });
 }

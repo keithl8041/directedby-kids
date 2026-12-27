@@ -1168,6 +1168,19 @@ body.dragging .dropzone {
   margin-bottom: var(--s3);
 }
 
+/* Ways to share a finished movie. */
+.share-movie:focus {
+  outline: none;
+}
+
+.share-ways {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: var(--s4);
+  padding: 0;
+  list-style: none;
+}
+
 /* Camera guide */
 .guide-steps {
   display: grid;
@@ -1824,7 +1837,10 @@ input[type="range"] {
   overflow: hidden;
 }
 
+/* Pinned to the screen's edges: left in the grid, the film grew to its own height and ran off the bottom. */
 .show video {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   object-fit: contain;
