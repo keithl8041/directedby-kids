@@ -2100,7 +2100,7 @@ dialog.chooser {
 
   .printed-part {
     display: grid;
-    grid-template-columns: 9mm 42mm 1fr;
+    grid-template-columns: 9mm 1fr 46mm;
     gap: 4mm;
     align-items: start;
     padding: 2mm 0;

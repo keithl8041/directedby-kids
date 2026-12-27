@@ -121,6 +121,7 @@ function PrintedPlan({ name, plan }: { name: string; plan: Plan }) {
     <div className="printed" data-testid="printed-plan">
       <h1>{name}</h1>
       <p>Directed by: <span className="write-line" /></p>
+      <p>Film each part, then tick it off. You can draw what we'll see first, if you like.</p>
       {SECTIONS.map((s) => {
         const parts = plan.parts.filter((x) => x.section === s.id);
         return parts.length ? (
@@ -129,11 +130,11 @@ function PrintedPlan({ name, plan }: { name: string; plan: Plan }) {
             {parts.map((x) => (
               <div key={x.id} className="printed-part">
                 <span className="printed-tick">{x.done ? "✓" : ""}</span>
-                <span className="printed-draw">Draw it here</span>
                 <div>
                   <p className="printed-what">{numbers.get(x.id)}. {x.what || <span className="write-line" />}</p>
                   <p>How: {x.how || <span className="write-line" />}</p>
                 </div>
+                <span className="printed-draw">Draw it, if you like</span>
               </div>
             ))}
           </section>

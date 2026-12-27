@@ -191,7 +191,7 @@ For directors who haven't filmed anything yet. No AI, no key and no internet nee
 
 - Offer three built-in ideas at a time, with **3 more ideas**, or **Use my own idea** for blank parts.
 - An idea becomes a plan: parts to film in a beginning, middle and end, each with what to film and how. Every part can be changed, moved, deleted or added to.
-- **Print my plan** prints only the plan, with a box to tick and a box to draw in for each part. Blank parts print as lines to write on.
+- **Print my plan** prints only the plan, with a box to tick for each part, and on the right a box to draw in, which is optional. Blank parts print as lines to write on.
 - Ticks are kept with the film. A film with a plan and no clips opens on its plan. The plan can be opened again on Clips and Change it.
 - Ideas follow the safety rules in 5.3 and the tone in 5.4.
 - With the AI helper on, **Use the story from my plan** copies the plan's words into the story box, where they can be read and changed. Nothing is sent until the directors ask for a film.
