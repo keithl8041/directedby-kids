@@ -43,5 +43,5 @@ jobs:
         if: failure()
         with:
           name: playwright-report-full
-          path: playwright-report/
+          path: test-results/
           retention-days: 7

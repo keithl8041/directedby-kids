@@ -83,6 +83,10 @@ test("🎤: a recording from this browser turns into sound the listening tool ca
     const out = ctx.createMediaStreamDestination();
     tone.connect(new GainNode(ctx, { gain: 0.5 })).connect(out);
     tone.start();
+    // On a machine with no sound output, Firefox's audio clock may never start, so there's no tone to record.
+    void ctx.resume();
+    for (let i = 0; i < 30 && ctx.currentTime === 0; i++) await new Promise((resolve) => setTimeout(resolve, 100));
+    const ticking = ctx.currentTime > 0;
     const r = new MediaRecorder(out.stream);
     const chunks: Blob[] = [];
     r.ondataavailable = (e) => chunks.push(e.data);
@@ -96,7 +100,7 @@ test("🎤: a recording from this browser turns into sound the listening tool ca
     const samples = await samplesOf(new Blob(chunks, { type: r.mimeType }));
     let sum = 0;
     for (const s of samples) sum += s * s;
-    return { recorder: true as const, type: r.mimeType, seconds: samples.length / 16000, loudness: Math.sqrt(sum / Math.max(1, samples.length)) };
+    return { recorder: true as const, ticking, type: r.mimeType, seconds: samples.length / 16000, loudness: Math.sqrt(sum / Math.max(1, samples.length)) };
   });
   test.info().annotations.push({ type: "microphone", description: JSON.stringify(result) });
   if (!result.recorder) {
@@ -106,5 +110,10 @@ test("🎤: a recording from this browser turns into sound the listening tool ca
   }
   expect(result.seconds).toBeGreaterThan(1);
   expect(result.seconds).toBeLessThan(2.5);
-  expect(result.loudness).toBeGreaterThan(0.05);
+  // Only Firefox on a machine with no sound may go without the loudness check.
+  if (browserName === "firefox" && !result.ticking) {
+    test.info().annotations.push({ type: "note", description: "no sound output here, so the loudness wasn't checked" });
+    return;
+  }
+  expect(result.loudness, JSON.stringify(result)).toBeGreaterThan(0.05);
 });

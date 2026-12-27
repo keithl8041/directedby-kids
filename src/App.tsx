@@ -69,8 +69,23 @@ function usePhone(): boolean {
   return phone;
 }
 
+/**
+ * On a phone, only the message. If the window gets narrow later, the editor is hidden and kept
+ * alive behind it, so a film being made, a finished one and Undo are all still there.
+ */
 function EditorApp({ hash }: { hash: string }) {
   const phone = usePhone();
+  const [opened, setOpened] = useState(!phone);
+  if (!phone && !opened) setOpened(true);
+  return (
+    <>
+      {phone ? <PhoneScreen /> : null}
+      {opened ? <div hidden={phone}><BigScreen hash={hash} /></div> : null}
+    </>
+  );
+}
+
+function BigScreen({ hash }: { hash: string }) {
   const support = useSupport();
   const [powerLoaded, setPowerLoaded] = useState(false);
   useEffect(() => {
@@ -80,7 +95,6 @@ function EditorApp({ hash }: { hash: string }) {
   const go = (to: string) => {
     location.hash = to;
   };
-  if (phone) return <PhoneScreen />;
   if (!support || !powerLoaded) return null;
   // For tests and for grown-ups looking at the page: what this browser can do.
   document.documentElement.dataset.support = `${level(support)} ${missing(support).join(" ")}`.trim();
