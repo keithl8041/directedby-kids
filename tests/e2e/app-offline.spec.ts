@@ -35,6 +35,7 @@ test("after one visit, the editor works with no internet", async ({ page, contex
   await expect(page.getByRole("heading", { name: "Directed by Kids" })).toBeVisible();
   expect(await page.evaluate(() => crossOriginIsolated), "still cross-origin isolated offline").toBe(true);
   await page.getByRole("button", { name: /Make a new film/ }).click();
+  await page.getByRole("button", { name: /Use my clips/ }).click();
   await page.getByTestId("files").setInputFiles([clip]);
   await page.getByRole("button", { name: "Copy 1 clip" }).click();
   await expect(page.getByText(/All copied/)).toBeVisible({ timeout: 60_000 });

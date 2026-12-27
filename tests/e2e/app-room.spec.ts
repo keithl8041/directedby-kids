@@ -9,6 +9,7 @@ const [one, two] = ["MOV_0001.MP4", "MOV_0002.MP4"].map((f) => join(media, f)) a
 
 async function newFilm(page: Page, files: string[]) {
   await page.getByRole("button", { name: /Make a new film/ }).click();
+  await page.getByRole("button", { name: /Use my clips/ }).click();
   await page.getByTestId("files").setInputFiles(files);
   await page.getByRole("button", { name: `Copy ${files.length} ${files.length === 1 ? "clip" : "clips"}` }).click();
   await expect(page.getByText(/All copied/)).toBeVisible({ timeout: 60_000 });
@@ -30,6 +31,7 @@ test("deleting a film deletes the clips only it used; Make room deletes clips no
   expect(await storedClips(page)).toBe(2);
   // Film 2 uses clip two, from the clips copied before.
   await page.getByRole("button", { name: /Make a new film/ }).click();
+  await page.getByRole("button", { name: /Use my clips/ }).click();
   const before = page.getByRole("region", { name: "Clips you copied before" });
   await before.getByRole("listitem").filter({ hasText: "MOV_0002" }).getByRole("button", { name: "＋ Add to this film" }).click();
   await expect(page.getByRole("region", { name: "Clips in this film" })).toContainText("MOV_0002");
@@ -69,6 +71,7 @@ test("says when there isn't room before copying, and My films says it's nearly f
   });
   await page.goto("/");
   await page.getByRole("button", { name: /Make a new film/ }).click();
+  await page.getByRole("button", { name: /Use my clips/ }).click();
   await page.getByTestId("files").setInputFiles([one]);
   await expect(page.getByTestId("import")).toContainText("There isn't room for all of these");
   await expect(page.getByRole("button", { name: "Copy 1 clip" })).toBeDisabled();
@@ -89,6 +92,7 @@ test("with storage full, Make a new film says so instead of doing nothing", asyn
     };
   });
   await page.getByRole("button", { name: /Make a new film/ }).click();
+  await page.getByRole("button", { name: /Use my clips/ }).click();
   await expect(page.getByTestId("films-problem")).toContainText("This computer is out of room for films. A grown-up can make room on the My films page.");
   await expect(page.getByRole("button", { name: /Make a new film/ })).toBeVisible();
 });

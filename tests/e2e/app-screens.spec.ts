@@ -77,6 +77,7 @@ for (const size of WIDTHS) {
     await page.getByRole("button", { name: /My films/ }).click();
 
     await page.getByRole("button", { name: /Make a new film/ }).click();
+    await page.getByRole("button", { name: /Use my clips/ }).click();
     await shot("clips-empty");
     await page.getByTestId("files").setInputFiles(clips);
     await page.getByRole("button", { name: /^Copy \d+ clips?$/ }).waitFor();

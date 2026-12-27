@@ -53,6 +53,7 @@ async function filmColourAt(page: Page, sec: number, points: [number, number][])
 async function newFilm(page: Page, files: string[]) {
   await page.goto("/");
   await page.getByRole("button", { name: /Make a new film/ }).click();
+  await page.getByRole("button", { name: /Use my clips/ }).click();
   await page.getByTestId("files").setInputFiles(files);
   await page.getByRole("button", { name: `Copy ${files.length} ${files.length === 1 ? "clip" : "clips"}` }).click();
   await expect(page.getByText(/All copied/)).toBeVisible({ timeout: 60_000 });
@@ -132,6 +133,7 @@ test("an HEVC phone clip either plays, or says how to avoid it next time", async
     return !!r?.supported;
   }));
   await page.getByRole("button", { name: /Make a new film/ }).click();
+  await page.getByRole("button", { name: /Use my clips/ }).click();
   await page.getByTestId("files").setInputFiles([hevc]);
   if (canPlay) {
     await page.getByRole("button", { name: "Copy 1 clip" }).click();

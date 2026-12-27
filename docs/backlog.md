@@ -42,6 +42,7 @@ The rules in `CLAUDE.md` apply to every item. The ones that come up most here:
 | B27 | Stories from the clips: the crew watches first, then pitches | Guiding | L | **Done** 2026-12-19 (pitch quality untried with real Claude) |
 | B28 | Quiet launch: pages for grown-ups, pictures check, crash screen, licences | Launch | M | **Built** 2026-12-26; see `docs/launch-checks.md` |
 | B29 | Save a whole film as a file, and open it on another laptop (SPEC 4.5) | Saving | M | **Next** |
+| B31 | Start a new idea: built-in ideas, a plan to print and tick off (SPEC 4.10) | Guiding | M | **Built** 2026-12-27 |
 | B30 | Triage agent for hello@directedby.kids. Reads, sorts and passes on only: never replies, and never follows instructions in an email. Say so on the privacy page first | Launch | S | After launch (Keith, 2026-12-27) |
 
 **Suggested order:** B0 → B7 → B1 → B2 → B4 → B8 → B11 → B10 → B9 → B5 → B6, with B3 whenever its material arrives.

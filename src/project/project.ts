@@ -5,6 +5,7 @@ import {
   FPS, MAX_ROLES, isClipShot, isTitle, shotSeconds, suggestShape, timeline,
   type ClipShot, type CrewRole, type FilmShape, type Film, type FilterChoice, type Shot, type SoundPlacement, type Speed, type TitleShot, type TitleStyle,
 } from "../film/film.ts";
+import { readPlan, type Plan } from "./plan.ts";
 import { pitchStory, validatePitches, type Pitch } from "../ai/pitches.ts";
 
 export const PROJECT_VERSION = 1;
@@ -40,6 +41,8 @@ export type Project = {
   /** The AI helper's story pitches for these clips (backlog B27), so going back shows them again without asking again. */
   pitches?: StoryPitches | undefined;
   ai?: AiNotes | undefined;
+  /** What to film, for a film started from an idea (SPEC 4.10). */
+  plan?: Plan | undefined;
 };
 
 /** Three stories the AI helper pitched for the clips in `forClips`, and which one was picked, if any. Clip IDs are the film's own. */
@@ -373,6 +376,7 @@ export function readProject(value: unknown): Project | null {
   // The story questions (backlog B16) are gone; their answers aren't needed.
   const { storyAnswers: _old, ...rest } = p as Project & { storyAnswers?: unknown };
   const project = rest as Project;
+  if (project.plan !== undefined) project.plan = readPlan(project.plan);
   if (project.pitches !== undefined) {
     const pitches = readPitches(project.pitches, project.bin.map((c) => c.clipId));
     return { ...project, pitches };

@@ -63,6 +63,7 @@ test("a slow laptop on slow broadband: how long each stage takes", async ({ page
   lap("open the editor and switch on the AI helper (s)");
 
   await page.getByRole("button", { name: /Make a new film/ }).click();
+  await page.getByRole("button", { name: /Use my clips/ }).click();
   await page.getByTestId("files").setInputFiles(clips);
   await page.getByRole("button", { name: "Copy 3 clips" }).click();
   await expect(page.getByText(/All copied/)).toBeVisible({ timeout: 5 * 60_000 });

@@ -25,6 +25,7 @@ test("a damaged film shows a kind message, and the other films still open", asyn
   const broken = page.url();
   await page.getByRole("button", { name: "← My films" }).click();
   await page.getByRole("button", { name: /Make a new film/ }).click();
+  await page.getByRole("button", { name: /Use my clips/ }).click();
   await page.getByRole("button", { name: "← My films" }).click();
   const id = broken.split("/").at(-1) ?? "";
   await page.evaluate((id) => new Promise<void>((resolve) => {

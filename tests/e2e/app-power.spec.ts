@@ -14,6 +14,7 @@ const pretend = (page: Page, memoryGb: number, cores: number) =>
 
 async function makeFilm(page: Page): Promise<{ width: number; height: number; preview: number }> {
   await page.getByRole("button", { name: /Make a new film/ }).click();
+  await page.getByRole("button", { name: /Use my clips/ }).click();
   await page.getByTestId("files").setInputFiles([clip]);
   await page.getByRole("button", { name: "Copy 1 clip" }).click();
   await expect(page.getByText(/All copied/)).toBeVisible({ timeout: 60_000 });
@@ -71,6 +72,7 @@ test("when Make My Movie is slower than the film, smaller films are used next ti
   await pretend(page, 16, 12);
   await page.goto("/");
   await page.getByRole("button", { name: /Make a new film/ }).click();
+  await page.getByRole("button", { name: /Use my clips/ }).click();
   await page.getByTestId("files").setInputFiles([clip]);
   await page.getByRole("button", { name: "Copy 1 clip" }).click();
   await expect(page.getByText(/All copied/)).toBeVisible({ timeout: 60_000 });

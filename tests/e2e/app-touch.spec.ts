@@ -14,6 +14,7 @@ const MIN = 44;
 async function filmWithClips(page: Page) {
   await page.goto("/");
   await page.getByRole("button", { name: /Make a new film/ }).click();
+  await page.getByRole("button", { name: /Use my clips/ }).click();
   await page.getByTestId("files").setInputFiles(clips);
   await page.getByRole("button", { name: "Copy 3 clips" }).click();
   await expect(page.getByText(/All copied/)).toBeVisible({ timeout: 60_000 });
@@ -153,6 +154,7 @@ test("on a tablet, the finished film goes to the share sheet (Photos or Files), 
   await page.goto("/");
   await expect(page.getByTestId("home-screen-tip")).toContainText("Add to Home Screen");
   await page.getByRole("button", { name: /Make a new film/ }).click();
+  await page.getByRole("button", { name: /Use my clips/ }).click();
   await page.getByTestId("files").setInputFiles([clips[0] as string]);
   await page.getByRole("button", { name: "Copy 1 clip" }).click();
   await expect(page.getByText(/All copied/)).toBeVisible({ timeout: 60_000 });

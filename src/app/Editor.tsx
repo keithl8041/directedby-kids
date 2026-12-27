@@ -12,20 +12,26 @@ import { fetchEarly } from "../ai/early.ts";
 import { ChangeStep } from "./ChangeStep.tsx";
 import { refreshClips } from "./media.ts";
 import { PremiereStep } from "./PremiereStep.tsx";
+import { PlanReminder, PlanStep } from "./PlanStep.tsx";
 import { Preview } from "./Preview.tsx";
 import { StoryStep } from "./StoryStep.tsx";
 import { Message } from "./ui/Message.tsx";
 
-export type Step = "clips" | "story" | "change" | "premiere";
-const STEPS: { id: Step; label: string; next: string; back: string }[] = [
-  { id: "clips", label: "1. Clips", next: "", back: "Back to the clips" },
+export type Step = "plan" | "clips" | "story" | "change" | "premiere";
+const ALL_STEPS: { id: Step; label: string; next: string; back: string }[] = [
+  // Only for a film started from an idea (SPEC 4.10).
+  { id: "plan", label: "📝 Plan", next: "", back: "Back to the plan" },
+  { id: "clips", label: "1. Clips", next: "Next: get your clips →", back: "Back to the clips" },
   { id: "story", label: "2. Story", next: "Next: tell your story →", back: "Back to the story" },
   { id: "change", label: "3. Change it", next: "Next: change it →", back: "Back to changing it" },
   { id: "premiere", label: "4. Premiere", next: "Next: the premiere →", back: "" },
 ];
 
+const stepsFor = (p: Project) => ALL_STEPS.filter((s) => s.id !== "plan" || p.plan);
+
 /** Whether a step has what it needs, so it gets a tick on the path (backlog B15). */
 function stepDone(id: Step, p: Project): boolean {
+  if (id === "plan") return !!p.plan?.parts.length;
   if (id === "clips") return p.bin.length > 0;
   if (id === "story") return p.film.shots.length > 0 || !!p.story?.trim();
   if (id === "change") return p.film.shots.length > 0;
@@ -57,9 +63,9 @@ export type StepProps = {
 
 const SAVE_DELAY = 400;
 
-/** Where a film opens: no clips yet, its story, or straight to changing it once there's a film. */
+/** Where a film opens: its plan or no clips yet, its story, or straight to changing it once there's a film. */
 function firstStep(p: Project): Step {
-  if (!p.bin.length) return "clips";
+  if (!p.bin.length) return p.plan ? "plan" : "clips";
   // Films made before the AI helper have no story field; they open where they left off.
   if (p.ai || p.story === undefined) return "change";
   return "story";
@@ -191,6 +197,7 @@ export function Editor({ filmId, onClose, onAiSetup }: { filmId: string; onClose
   };
   // The player shows the AI's version while the directors decide, and their own film otherwise.
   const shown = pending?.project ?? present;
+  const STEPS = stepsFor(present);
   const showPlayer = step === "change" || (step === "story" && !!pending);
 
   return (
@@ -231,6 +238,8 @@ export function Editor({ filmId, onClose, onAiSetup }: { filmId: string; onClose
       </nav>
       <main className={`workspace${showPlayer ? "" : " wide"}`}>
         <div>
+          {step === "plan" ? <PlanStep project={present} edit={edit} /> : null}
+          {(step === "clips" || step === "change") && present.plan?.parts.length ? <PlanReminder plan={present.plan} edit={edit} /> : null}
           {step === "clips" ? <ClipsStep {...props} /> : null}
           {step === "story" ? <StoryStep {...props} /> : null}
           {step === "change" ? <ChangeStep {...props} /> : null}
@@ -253,10 +262,11 @@ export function Editor({ filmId, onClose, onAiSetup }: { filmId: string; onClose
  * wobbles once when it becomes ready.
  */
 function StepBar({ step, project, busy, remake, goTo }: { step: Step; project: Project; busy: boolean; remake: boolean; goTo: (s: Step) => void }) {
+  const STEPS = stepsFor(project);
   const at = STEPS.findIndex((s) => s.id === step);
   const prev = STEPS[at - 1];
   const next = STEPS[at + 1];
-  const blocked = step === "clips" && !project.bin.length;
+  const blocked = (step === "clips" && !project.bin.length) || (step === "plan" && !project.plan?.parts.length);
   const ready = !!next && !blocked && !busy;
   // Wobble when Next turns from not ready to ready, not when a step opens ready.
   const [wobble, setWobble] = useState(false);
@@ -266,14 +276,14 @@ function StepBar({ step, project, busy, remake, goTo }: { step: Step; project: P
     was.current = ready;
   }, [ready]);
   useEffect(() => setWobble(false), [step]);
-  // On Story, ✨ Make my film is the main button.
-  const main = step !== "story";
+  // On Story, ✨ Make my film is the main button. On Plan, it's Print until something is filmed.
+  const main = step !== "story" && (step !== "plan" || project.plan?.parts.some((x) => x.done));
   return (
     <nav className="stepbar" aria-label="Back and next">
       {prev ? <button type="button" onClick={() => goTo(prev.id)}>← {prev.back}</button> : <span />}
       {next ? (
         <span className="stepbar-next">
-          {blocked ? <span className="note">Add a clip first.</span> : null}
+          {blocked ? <span className="note">{step === "plan" ? "Pick an idea first." : "Add a clip first."}</span> : null}
           {remake && next.id === "premiere" ? <span className="note" role="status">Your changes aren't in your movie yet.</span> : null}
           <button type="button" className={`${main ? "main big" : "big"}${wobble ? " wobble" : ""}`} disabled={!ready}
             onAnimationEnd={() => setWobble(false)} onClick={() => goTo(next.id)}>{remake && next.id === "premiere" ? "Next: make it again →" : next.next}</button>

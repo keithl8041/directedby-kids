@@ -16,6 +16,8 @@ One word for each thing and one icon for each idea, everywhere. Short sentences,
 | sound | A sound effect from the library | SFX, audio |
 | music | A song, from the library or the directors' own | track, soundtrack |
 | voiceover | The directors talking over the film | narration, VO |
+| idea | What a new film could be about, before anything is filmed | concept, prompt |
+| plan | The list of parts to film, to print and tick off | storyboard, shot list, script |
 | story | What the film is about, typed by the directors | prompt, brief |
 | the AI helper | Claude, making suggestions | AI, model, Claude, assistant |
 | grown-up | Parent, carer or teacher | parent, admin, user |
@@ -57,6 +59,10 @@ An icon always comes before words, never on its own (SPEC 9).
 | 💾 | Save |
 | ↶ ↷ | Undo, redo |
 | 📷 💻 | From my camera, From this laptop |
+| 📝 | The plan |
+| 🎞️ | Clips already filmed |
+| 🖨 | Print |
+| 🎲 | Different ideas |
 | 💡 ✅ ⚠️ | Messages: info, good, problem (ui/Message.tsx) |
 
 ## Buttons

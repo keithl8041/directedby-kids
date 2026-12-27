@@ -18,6 +18,7 @@ test("real phone clips import, preview and make a film of the right length", { t
   const out = join(repoRoot, "screens", "private");
   await page.goto("/");
   await page.getByRole("button", { name: /Make a new film/ }).click();
+  await page.getByRole("button", { name: /Use my clips/ }).click();
   await page.getByTestId("files").setInputFiles(files);
   const copy = page.getByRole("button", { name: /^Copy \d+ clips?$/ });
   await expect(copy).toBeVisible({ timeout: 120_000 });

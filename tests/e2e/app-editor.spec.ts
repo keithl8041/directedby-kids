@@ -22,6 +22,7 @@ function watchErrors(page: Page): string[] {
 async function newFilmWithClips(page: Page) {
   await page.goto("/");
   await page.getByRole("button", { name: /Make a new film/ }).click();
+  await page.getByRole("button", { name: /Use my clips/ }).click();
   await expect(page.getByRole("heading", { name: "Get your clips" })).toBeVisible();
   await page.getByTestId("files").setInputFiles(clips);
   await page.getByRole("button", { name: "Copy 3 clips" }).click();
@@ -154,6 +155,7 @@ test("clips can be watched before copying, and nothing is copied until asked", a
   const errors = watchErrors(page);
   await page.goto("/");
   await page.getByRole("button", { name: /Make a new film/ }).click();
+  await page.getByRole("button", { name: /Use my clips/ }).click();
   await page.getByTestId("files").setInputFiles(clips);
   await expect(page.getByRole("button", { name: "Copy 3 clips" })).toBeVisible({ timeout: 60_000 });
   await page.getByRole("button", { name: "▶ Watch them all" }).click();

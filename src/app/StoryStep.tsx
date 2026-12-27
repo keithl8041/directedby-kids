@@ -11,6 +11,7 @@ import type { ClaudeProvider } from "../ai/claude.ts";
 import { formatBytes } from "../import/messages.ts";
 import { OUT_OF_ROOM, isQuotaError } from "../render/space.ts";
 import { pickPitch, pitchesFresh, setPitches, setStory, tidyStory } from "../project/project.ts";
+import { planStory } from "../project/plan.ts";
 import type { StepProps } from "./Editor.tsx";
 import { clipRecord } from "./media.ts";
 import { PictureCheck } from "./PictureCheck.tsx";
@@ -272,6 +273,13 @@ export function StoryStep(props: StepProps) {
               </div>
               {money && !overLimit ? <p className="note">For grown-ups: this film has used about ${money.spent.toFixed(2)} of its ${money.limit.toFixed(2)} AI limit.</p> : null}
               <div className="row">
+                {project.plan && planStory(project.plan) ? (
+                  <button type="button" onClick={() => {
+                    const story = planStory(project.plan ?? { parts: [] });
+                    edit((p) => setStory(p, story));
+                    setView("story");
+                  }}>📝 Use the story from my plan</button>
+                ) : null}
                 <button type="button" className="quiet" onClick={() => setView("story")}>✏️ I'll tell my own story</button>
               </div>
             </div>

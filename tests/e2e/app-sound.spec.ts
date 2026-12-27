@@ -20,6 +20,7 @@ test("library sounds and voiceover play at the right times in the finished film"
 
   await page.goto("/");
   await page.getByRole("button", { name: /Make a new film/ }).click();
+  await page.getByRole("button", { name: /Use my clips/ }).click();
   await page.getByTestId("files").setInputFiles([clip]);
   await page.getByRole("button", { name: "Copy 1 clip" }).click();
   await expect(page.getByText(/All copied\. 1 added/)).toBeVisible({ timeout: 60_000 });

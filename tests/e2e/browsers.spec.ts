@@ -33,6 +33,7 @@ test("open, bring in a clip, watch it, and make the film, as far as this browser
   }
 
   await page.getByRole("button", { name: /Make a new film/ }).click();
+  await page.getByRole("button", { name: /Use my clips/ }).click();
   await page.getByTestId("files").setInputFiles([clip]);
   // If this browser can't play the clip, it says so on the clip rather than offering to copy it.
   const copy = page.getByRole("button", { name: "Copy 1 clip" });

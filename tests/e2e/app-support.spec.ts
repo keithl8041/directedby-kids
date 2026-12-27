@@ -29,6 +29,7 @@ test("no video making: editing works, and Premiere says films can't be saved her
   await hide(page, ["VideoEncoder"]);
   await page.goto("/");
   await page.getByRole("button", { name: /Make a new film/ }).click();
+  await page.getByRole("button", { name: /Use my clips/ }).click();
   await page.getByTestId("files").setInputFiles([join(fakeCard, "DCIM", "100MEDIA", "MOV_0001.MP4")]);
   await page.getByRole("button", { name: "Copy 1 clip" }).click();
   await expect(page.getByText(/All copied/)).toBeVisible({ timeout: 60_000 });
@@ -44,6 +45,7 @@ test("if the clip checker can't start, the clip says so instead of the page wait
   await page.route(/inspect\.worker/, (route) => route.fulfill({ status: 500, body: "no" }));
   await page.goto("/");
   await page.getByRole("button", { name: /Make a new film/ }).click();
+  await page.getByRole("button", { name: /Use my clips/ }).click();
   await page.getByTestId("files").setInputFiles([join(fakeCard, "DCIM", "100MEDIA", "MOV_0001.MP4")]);
   await expect(page.getByText("This browser couldn't check this clip. Try Chrome or Edge on a laptop.")).toBeVisible({ timeout: 30_000 });
 });

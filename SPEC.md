@@ -30,6 +30,8 @@ A free website where children aged 7 to 11 turn a pile of video clips into a fin
 | **3. Change it** | Sees the film as one strip of parts, with the AI helper's reason under each part it chose. Taps a part to change it, one tool at a time: shorter or longer (two large handles), speed, sound, words (a caption, or words on their own after it), its look, move or copy, or play just that part. With no part open, changes the whole film's look (filters and transitions), words (titles, credits, narrator) and sounds (music, sound effects, voiceover) from three big buttons. A part's tools and the whole film's are never open together. The player stays on screen while the tools scroll. | Film plays start to finish, and the preview matches the final export |
 | **4. Premiere** | Presses Make My Movie, watches it full screen, saves the MP4. The file is named after the film if the directors named it, otherwise its opening title, then the story they picked. | File is on the laptop |
 
+**Make a new film** asks how to start: **Use my clips**, for the four steps above, or **Start a new idea**, which adds a **Plan** step before them (4.10).
+
 Steps can be visited in any order. The film can be played from any step. A bar along the bottom always shows Back and Next (backlog B15).
 
 ## 4. Features
@@ -182,6 +184,17 @@ A storyteller for the film: "Deep in the garden, something was moving..."
 - It only knows American pronunciation. Test British voices with it and let the directors judge. If it sounds wrong, look for another GPL-free British option.
 - Run it in a worker. Store the finished audio in the project so export never depends on the model.
 - If the laptop can't run it, hide the narrator and point to voiceover.
+
+### 4.10 Planning a film to shoot
+
+For directors who haven't filmed anything yet. No AI, no key and no internet needed.
+
+- Offer three built-in ideas at a time, with **3 more ideas**, or **Use my own idea** for blank parts.
+- An idea becomes a plan: parts to film in a beginning, middle and end, each with what to film and how. Every part can be changed, moved, deleted or added to.
+- **Print my plan** prints only the plan, with a box to tick and a box to draw in for each part. Blank parts print as lines to write on.
+- Ticks are kept with the film. A film with a plan and no clips opens on its plan. The plan can be opened again on Clips and Change it.
+- Ideas follow the safety rules in 5.3 and the tone in 5.4.
+- With the AI helper on, **Use the story from my plan** copies the plan's words into the story box, where they can be read and changed. Nothing is sent until the directors ask for a film.
 
 ## 5. The AI crew
 

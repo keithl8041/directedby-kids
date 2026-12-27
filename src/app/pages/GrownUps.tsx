@@ -11,6 +11,7 @@ export function GrownUps() {
           A free movie maker for children aged 7 to 11. They bring in clips from a camera, put them in order, add words, music and
           sounds, and save a finished movie. There is nothing to install or sign up for.
         </p>
+        <p>Nothing filmed yet? <strong>Start a new idea</strong> helps them plan a film, with a list to print and tick off.</p>
         <h2>What you need</h2>
         <ul>
           <li>A laptop or computer. Phones are too small.</li>

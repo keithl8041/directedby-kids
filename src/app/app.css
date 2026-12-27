@@ -2009,3 +2009,130 @@ input[type="range"] {
 .whole-film .tabs {
   border-radius: calc(var(--target-big) / 2 + var(--s1));
 }
+
+dialog.chooser {
+  width: min(680px, 95vw);
+  max-width: none;
+}
+
+/* Planning a film to shoot (PlanStep.tsx, SPEC 4.10). */
+.plan-section {
+  margin-bottom: var(--s4);
+}
+
+.plan-parts {
+  display: grid;
+  gap: var(--s2);
+  margin: 0 0 var(--s2);
+  padding: 0;
+  list-style: none;
+}
+
+.plan-part {
+  padding: var(--s2) var(--s3);
+  border: var(--border) solid var(--line);
+  border-radius: var(--radius);
+}
+
+.plan-part.done {
+  background: var(--good-tint);
+  border-color: var(--good-line);
+}
+
+.plan-line {
+  display: flex;
+  gap: var(--s3);
+  align-items: center;
+}
+
+.plan-line .check {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.plan-line button {
+  flex: none;
+}
+
+.plan-what, .plan-how {
+  display: block;
+}
+
+.plan-change {
+  margin-top: var(--s3);
+}
+
+.plan-reminder {
+  margin-bottom: var(--s4);
+}
+
+/* On paper: only the plan, in black on white, with room to tick and draw. */
+.printed {
+  display: none;
+}
+
+@media print {
+  html:has(> body > .printed), body:has(> .printed) {
+    background: none;
+  }
+
+  body:has(> .printed) > :not(.printed) {
+    display: none;
+  }
+
+  .printed {
+    display: block;
+  }
+
+  .printed h1 {
+    margin: 0 0 var(--s2);
+  }
+
+  .printed h2 {
+    margin: var(--s3) 0 var(--s1);
+    break-after: avoid;
+  }
+
+  .printed p {
+    margin: 0 0 var(--s1);
+  }
+
+  .printed-part {
+    display: grid;
+    grid-template-columns: 9mm 42mm 1fr;
+    gap: 4mm;
+    align-items: start;
+    padding: 2mm 0;
+    break-inside: avoid;
+  }
+
+  .printed-tick {
+    width: 9mm;
+    height: 9mm;
+    border: 0.6mm solid var(--ink);
+    border-radius: 1.5mm;
+    text-align: center;
+    font-weight: bold;
+  }
+
+  .printed-draw {
+    height: 25mm;
+    padding: 1mm 2mm;
+    border: 0.3mm solid var(--ink-soft);
+    border-radius: 1.5mm;
+    color: var(--ink-soft);
+    font-size: var(--text-small);
+  }
+
+  .printed-what {
+    font-weight: bold;
+  }
+
+  .write-line {
+    display: inline-block;
+    width: 80mm;
+    height: 7mm;
+    border-bottom: 0.3mm solid var(--ink-soft);
+  }
+}

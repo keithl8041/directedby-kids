@@ -10,11 +10,13 @@ test("the first clip added takes the empty place, without moving the screen", as
   await page.goto("/");
   // Film 1 copies the clip; Film 2 adds it from the clips copied before.
   await page.getByRole("button", { name: /Make a new film/ }).click();
+  await page.getByRole("button", { name: /Use my clips/ }).click();
   await page.getByTestId("files").setInputFiles([clip]);
   await page.getByRole("button", { name: "Copy 1 clip" }).click();
   await expect(page.getByText(/All copied/)).toBeVisible({ timeout: 60_000 });
   await page.getByRole("button", { name: "← My films" }).click();
   await page.getByRole("button", { name: /Make a new film/ }).click();
+  await page.getByRole("button", { name: /Use my clips/ }).click();
 
   const inFilm = page.getByRole("region", { name: "Clips in this film" });
   await expect(inFilm).toContainText("Your clips go here");

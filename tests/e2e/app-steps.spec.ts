@@ -17,6 +17,7 @@ for (const [w, h] of [[1366, 768], [700, 800]] as const) {
     await page.setViewportSize({ width: w, height: h });
     await page.goto("/");
     await page.getByRole("button", { name: /Make a new film/ }).click();
+    await page.getByRole("button", { name: /Use my clips/ }).click();
     const next = page.getByRole("navigation", { name: "Back and next" });
     // No clips yet: Next waits.
     await expect(next.getByRole("button", { name: "Next: tell your story →" })).toBeDisabled();

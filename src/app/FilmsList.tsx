@@ -1,6 +1,7 @@
 // The list of films (SPEC 4.5): make a new one, open, rename, duplicate or delete.
 import { useEffect, useRef, useState } from "react";
 import { formatSeconds } from "../import/messages.ts";
+import { filmed, startPlan } from "../project/plan.ts";
 import { duplicateProject, filmSeconds, newProject, rename, type Project } from "../project/project.ts";
 import { askToKeepStorage, projects } from "../project/store.ts";
 import { Instruction } from "./ui/Say.tsx";
@@ -21,6 +22,9 @@ export function FilmsList({ onOpen, onAiSetup }: { onOpen: (id: string) => void;
   /** Why making or saving a film didn't work, so the button never fails silently. */
   const [problem, setProblem] = useState<string | null>(null);
   const dialog = useRef<HTMLDialogElement>(null);
+  /** Choosing how a new film starts: from clips, or from an idea. */
+  const [choosing, setChoosing] = useState(false);
+  const chooser = useRef<HTMLDialogElement>(null);
 
   const load = () => void projects.all().then(setFilms);
   useEffect(load, []);
@@ -31,15 +35,21 @@ export function FilmsList({ onOpen, onAiSetup }: { onOpen: (id: string) => void;
     if (deleting) dialog.current?.showModal();
     else dialog.current?.close();
   }, [deleting]);
+  useEffect(() => {
+    if (choosing) chooser.current?.showModal();
+    else chooser.current?.close();
+  }, [choosing]);
 
   const failed = (e: unknown) => {
     console.error(e);
     setProblem(isQuotaError(e) ? OUT_OF_ROOM : "Something went wrong saving the film. Try again.");
   };
 
-  const create = async () => {
+  const create = async (from: "clips" | "idea") => {
     setProblem(null);
-    const p = newProject(`Film ${(films?.length ?? 0) + 1}`);
+    setChoosing(false);
+    const blank = newProject(`Film ${(films?.length ?? 0) + 1}`);
+    const p = from === "idea" ? startPlan(blank) : blank;
     try {
       await projects.save(p);
     } catch (e) {
@@ -65,12 +75,14 @@ export function FilmsList({ onOpen, onAiSetup }: { onOpen: (id: string) => void;
     <main className="films">
       <Brand />
       <Instruction>
-        <p className="lead">Make a film from your clips. You're the director.</p>
+        <p className="lead">Make a film. You're the director.</p>
         {films?.length === 0 ? <p className="note">No films yet. Press Make a new film to start.</p> : null}
       </Instruction>
-      <ReadAloudSwitch />
       <div className="actions">
-        <button type="button" className="main big" onClick={() => void create()}>
+        <button type="button" className="main big" onClick={() => {
+          setProblem(null);
+          setChoosing(true);
+        }}>
           ＋ Make a new film
         </button>
       </div>
@@ -89,6 +101,7 @@ export function FilmsList({ onOpen, onAiSetup }: { onOpen: (id: string) => void;
           </ul>
         </>
       )}
+      <ReadAloudSwitch />
       <section className="panel" aria-labelledby="grown-ups">
         <h2 id="grown-ups">For grown-ups</h2>
         <p><a href="#/grown-ups">New here? Read the short guide</a></p>
@@ -106,6 +119,26 @@ export function FilmsList({ onOpen, onAiSetup }: { onOpen: (id: string) => void;
         <RoomPanel films={films} />
         <button type="button" onClick={onAiSetup}>✨ The AI helper</button>
       </section>
+      <dialog ref={chooser} className="chooser" onClose={() => setChoosing(false)} aria-labelledby="choose-title">
+        {choosing ? (
+          <>
+            <Instruction>
+              <h2 id="choose-title">How do you want to start?</h2>
+              <div className="pitch-cards">
+                <button type="button" className="pitch-card" onClick={() => void create("clips")}>
+                  <span className="pitch-head"><span className="pitch-emoji" aria-hidden="true">🎞️</span><span className="pitch-title">Use my clips</span></span>
+                  <span>You've already filmed something. Put it together.</span>
+                </button>
+                <button type="button" className="pitch-card" onClick={() => void create("idea")}>
+                  <span className="pitch-head"><span className="pitch-emoji" aria-hidden="true">📝</span><span className="pitch-title">Start a new idea</span></span>
+                  <span>Plan a film and print your plan. Then go and film it.</span>
+                </button>
+              </div>
+            </Instruction>
+            <button type="button" className="quiet" onClick={() => setChoosing(false)}>← My films</button>
+          </>
+        ) : null}
+      </dialog>
       <dialog ref={dialog} onClose={() => setDeleting(null)} aria-labelledby="delete-title">
         <h2 id="delete-title">Delete “{deleting?.name}”?</h2>
         <p>This can't be undone. Clips only this film uses are deleted from this computer too. The camera keeps its own.</p>
@@ -145,7 +178,7 @@ function FilmCard({ film, onOpen, onRename, onDuplicate, onDelete }: {
         <h3>{film.name}</h3>
       )}
       <p className="note">
-        {shots === 0 ? "No clips yet" : `${shots} ${shots === 1 ? "part" : "parts"}, ${formatSeconds(filmSeconds(film))}`}
+        {shots === 0 ? (film.plan?.parts.length ? `📝 Plan: ${filmed(film.plan)} of ${film.plan.parts.length} filmed` : "No clips yet") : `${shots} ${shots === 1 ? "part" : "parts"}, ${formatSeconds(filmSeconds(film))}`}
       </p>
       <div className="row">
         <button type="button" className="main" onClick={onOpen}>Open</button>
