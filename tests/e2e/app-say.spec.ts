@@ -60,7 +60,7 @@ test("🔊 reads exactly the words on screen", async ({ page }) => {
   const instruction = page.locator(".instruction").first();
   await sayButton(instruction).click();
   // With the AI helper off there are no story questions, just the heading.
-  expect((await said(page)).at(-1)).toBe("What's your film about?");
+  expect((await said(page)).at(-1)).toBe("Your clips are ready! Now put them in order. Then add words, music and sounds.");
   // Pressing it again while it's reading stops it.
   await page.getByRole("button", { name: "Stop reading" }).first().click();
   await expect(sayButton(instruction)).toBeVisible();

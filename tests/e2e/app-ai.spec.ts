@@ -126,7 +126,7 @@ test("storage full while making the film: says how to make room, not 'something 
 test("with no key, the directors make it themselves", async ({ page }) => {
   await page.goto("/");
   await newFilm(page, clips.slice(0, 1));
-  await expect(page.getByText("The AI helper isn't switched on.")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Your clips are ready!" })).toBeVisible();
   await page.getByRole("button", { name: "Make it myself" }).click();
   await expect(page.getByTestId("row").locator("button.shot")).toHaveCount(1);
 });

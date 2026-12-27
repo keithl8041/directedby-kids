@@ -1,5 +1,6 @@
 import { defineConfig } from "vitest/config";
 import react from "@vitejs/plugin-react";
+import { execSync } from "node:child_process";
 import { createReadStream, readdirSync, statSync } from "node:fs";
 import { join, normalize, sep } from "node:path";
 import type { Plugin } from "vite";
@@ -59,14 +60,25 @@ function modelHost(): Plugin {
 /**
  * `vite build --mode lab` builds the editor (at /) and the phase 0 lab pages (at /lab/) into
  * dist-lab/, for the separate lab Worker (wrangler.lab.jsonc). The production build never
- * includes the lab pages, and shows "coming soon" instead of the editor until launch.
+ * includes the lab pages.
  */
 const labPages = () => ({
   index: "index.html",
   ...Object.fromEntries(readdirSync("lab").filter((f) => f.endsWith(".html")).map((f) => [`lab-${f.slice(0, -5)}`, join("lab", f)])),
 });
 
+/** The date and commit, shown at the foot of the page for problem reports. */
+function buildName(): string {
+  const day = new Date().toISOString().slice(0, 10);
+  try {
+    return `${day} ${execSync("git rev-parse --short HEAD", { stdio: ["ignore", "pipe", "ignore"] }).toString().trim()}`;
+  } catch {
+    return day;
+  }
+}
+
 export default defineConfig(({ mode }) => ({
+  define: { __BUILD__: JSON.stringify(buildName()) },
   plugins: [react(), modelHost()],
   server: { headers: devHeaders() },
   // Scan the lab pages too, so the dev server doesn't find their packages late and reload mid-test.

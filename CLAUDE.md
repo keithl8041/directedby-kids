@@ -4,7 +4,7 @@ A browser-only movie maker for children aged 7 to 11, at directedby.kids. `SPEC.
 
 ## Where we are
 
-Phase 1, the editor without AI. Work from `docs/phase-1.md`. Agreed next items are in `docs/backlog.md`. Phase 0's results are in `docs/phase-0.md`. Don't start phase 2 until Keith has seen phase 1 and said go.
+Quiet launch of the main site for Keith's children and their friends (`docs/launch-checks.md`): open to anyone with the link, not listed by search engines. Agreed next items are in `docs/backlog.md`. History is in `docs/phase-0.md` and `docs/phase-1.md`. Try changes on lab first. Deploy the main site only when Keith says so.
 
 ## Rules that can't be traded away
 
@@ -41,9 +41,10 @@ Keep this list correct.
 - `npm run test:e2e`: Playwright, the quick set that CI runs on every push. Tests tagged `@full` (each makes whole films, so they take minutes) are left out. `npm run test:e2e:full` runs everything, as the nightly CI does (`.github/workflows/full.yml`, also started by hand from the Actions tab), with `LONG_EXPORT=1` there. The speech test needs `fake-speech/` (`scripts/make-speech-clip.sh`, needs espeak-ng) and the tiny model (`node scripts/fetch-models.ts --model tiny --device wasm`), and skips without them. The `site` project serves `dist/` through `wrangler dev` so `_headers` applies; the `lab` project runs the lab pages and the `app` project runs the editor, both on the Vite dev server. The `chromium`, `firefox` and `webkit` projects run one short journey (`browsers.spec.ts`) in each engine; they need `npx playwright install chromium firefox webkit`. Set `APP_URL=https://lab.directedby.kids` to run the `app` tests against the deployed editor. Set `PW_CHROMIUM_PATH` to use an installed Chromium. Set `LONG_EXPORT=1` to add the 5-minute export test (about 10 minutes). Set `SLOW=1` to run `app-slow.spec.ts`, which times each stage with the processor slowed 4 times and the listening tool's download at 10 Mbit/s (about 4 minutes); it prints a table. Set `TOUR=1` to run `app-tour.spec.ts`, which photographs every screen at laptop and iPad size into `test-results/tour/`, for checking how each step looks. `app-offline.spec.ts` needs a real build with its service worker: run `npm run build:lab`, then `npx wrangler dev -c wrangler.lab.jsonc --port 8789`, then the app project with `APP_URL=http://127.0.0.1:8789`.
 - `npm run typecheck`: strict TypeScript.
 - `npm run licences`: fails on any shipped package with a licence outside the allow list, unreviewed WebAssembly, or no row in `THIRD_PARTY.md`.
-- `npm run build`: production build to `dist/`, then `scripts/make-sw.ts` writes the offline service worker (`sw.js`), listing every built file. `lab/` is never included, and the home page shows "coming soon" instead of the editor until launch. Fails if a library sound lacks its licence details (`scripts/check-sounds.ts`).
+- `npm run build`: production build to `dist/`, then `scripts/make-sw.ts` writes the offline service worker (`sw.js`), listing every built file. `lab/` is never included. Also writes every shipped package's licence text (`scripts/make-notices.ts`; add missing ones to `scripts/licence-texts/`). Fails if a library sound lacks its licence details (`scripts/check-sounds.ts`).
 - `npm run sounds`: remake the sound library in `public/sounds/` from `scripts/make-sounds.ts` (needs ffmpeg).
-- `npm run deploy`: build and deploy the real site to directedby.kids with Wrangler. Needs Cloudflare access.
+- `npm run deploy`: build and deploy the real site to directedby.kids with Wrangler. Needs Cloudflare access. Refuses unless on `main`, with nothing uncommitted, pushed, and with CI green for that commit (`scripts/check-release.ts`). To go back: `npx wrangler rollback`.
+- `node scripts/make-share.ts`: remake `public/share.png`, the picture shown when someone sends a link.
 - `node scripts/upload-models.ts [--skip-existing]`: upload the speech models and runtime in `models/` to the R2 model host, assets.directedby.kids. Fetch them first with `node scripts/fetch-models.ts --model all --device all`.
 - `npm run build:lab` / `npm run deploy:lab`: build the editor (at `/`) and the lab pages (at `/lab/`) into `dist-lab/` and deploy them to lab.directedby.kids, on a separate Worker (`wrangler.lab.jsonc`).
 

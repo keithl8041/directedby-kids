@@ -64,13 +64,28 @@ export async function standIn(page: Page, sent: Sent[], thinkMs = 0) {
   });
 }
 
-export async function switchOnAi(page: Page) {
+/** Marks the pictures as already checked on this laptop, so a test can go straight to the AI. */
+export const picturesChecked = (page: Page) => page.evaluate(() => new Promise<void>((resolve, reject) => {
+  const open = indexedDB.open("directedby-kids");
+  open.onerror = () => reject(open.error);
+  open.onsuccess = () => {
+    const tx = open.result.transaction("settings", "readwrite");
+    tx.objectStore("settings").put(true, "aiPicturesChecked");
+    tx.oncomplete = () => {
+      open.result.close();
+      resolve();
+    };
+  };
+}));
+
+export async function switchOnAi(page: Page, { checked = true } = {}) {
   await page.goto("/");
   await page.getByRole("button", { name: "✨ The AI helper" }).click();
   await expect(page.getByRole("heading", { name: "For grown-ups: the AI helper" })).toBeVisible();
   await page.getByLabel("API key").fill(KEY);
   await page.getByRole("button", { name: "Check and switch on" }).click();
   await expect(page.getByTestId("key-status")).toHaveText("The key works. The AI helper is on.");
+  if (checked) await picturesChecked(page);
   await page.getByRole("button", { name: "← My films" }).click();
 }
 

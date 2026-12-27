@@ -311,7 +311,8 @@ The project is a plain JSON document. Preview, export, undo and the AI all work 
 - Version-hash assets and cache them long term. Never cache `index.html` long term.
 - Deploy previews for branches, production from `main`.
 - `directedby.kids` is the only production address, HTTPS only. Redirect `www` to it.
-- During phase 0 only, the lab pages may run on `lab.directedby.kids`, as a separate Worker. They are never in the production build.
+- `lab.directedby.kids` is the test site, on a separate Worker, and says so on every page. The lab pages are never in the production build. Films are kept per address, so films made on lab stay there.
+- Quiet launch: every page is sent with `X-Robots-Tag: noindex`, until the advice in section 8 has been taken.
 - Keep Cloudflare's bot checks (Bot Fight Mode, JavaScript detections) off for this zone: they add a third-party script to every page.
 - The sound and model host is `assets.directedby.kids`, an R2 bucket with a custom domain. Files are stored under pinned paths (model revision or runtime version) and cached for good.
 - If the domain was bought outside Cloudflare, add it as a zone there and change its nameservers at the registrar.
@@ -331,7 +332,9 @@ The project is a plain JSON document. Preview, export, undo and the AI all work 
 ## 8. Privacy
 
 - A one-page notice children can read, plus a fuller one for adults.
-- AI is off by default. Show the exact stills before the first send, and let the grown-up remove any.
+- AI is off by default. Show the exact stills before the first send on each laptop, and let the grown-up remove any. If one is removed, only the stills they kept from that clip are ever sent; if all are, nothing said in the clip is sent either.
+- Say plainly, wherever the AI helper is used, that it's a computer program and not a person.
+- The launch checks are in `docs/launch-checks.md`.
 - No analytics or cookies. Check whether Cloudflare's default logs and any enabled features match what the notice says.
 - Before promoting it publicly, check the UK Children's Code and the AI provider's terms on services used by under-18s. This needs proper advice, not an assumption in code.
 
@@ -341,7 +344,7 @@ The project is a plain JSON document. Preview, export, undo and the AI all work 
 - They cover explicit sexual content, violence, substance abuse and profanity, so the limits in 5.4 are a condition of keeping the domain as well as a design choice. "Spooky" must stay mild in filters, sounds, examples and AI suggestions.
 - Read the full text before launch, along with the registry's content guide and data protection policy.
 - Films never leave the laptop, so the site publishes nothing children make. Adding sharing or a gallery later would change that and needs a fresh look at these rules.
-- Publish a contact address for reports, and check it.
+- Publish a contact address for reports, and check it: hello@directedby.kids, on every page outside the editor.
 
 ## 9. Design
 
@@ -408,6 +411,6 @@ Narrator voice first, then remaining filters and sounds, project backup, privacy
 
 ## 13. Still open
 
-1. Real CS-8 files, once the camera arrives. Until then, the fake card's folder layout and file names are guesses.
+1. The real CS-8 works with **From my camera** (Keith, December 2026). Its drive name, folder layout, file names, size and codecs still need writing down in 4.8, and in the fake card.
 2. Whether directors see a simpler interface at 7 than at 11. Assumed no.
-3. Contact address for reports, required before launch (section 8).
+3. Advice on the Children's Code and children's pictures going to the AI, before going fully public (section 8).

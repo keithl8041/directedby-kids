@@ -87,10 +87,10 @@ function FolderWindow({ system }: { system: System }) {
   );
 }
 
-export function CameraGuide() {
+export function CameraGuide({ startOpen = false }: { startOpen?: boolean }) {
   const [system, setSystem] = useState<System>(guessSystem);
   return (
-    <details className="field guide">
+    <details className="field guide" open={startOpen}>
       <summary>How to get clips off your camera</summary>
       <ol className="guide-steps">
         <li><PlugIn /><span>Plug the camera into the laptop with its cable.</span></li>

@@ -4,6 +4,8 @@ import { formatSeconds } from "../import/messages.ts";
 import { duplicateProject, filmSeconds, newProject, rename, type Project } from "../project/project.ts";
 import { askToKeepStorage, projects } from "../project/store.ts";
 import { Instruction } from "./ui/Say.tsx";
+import { Crash } from "./ui/Crash.tsx";
+import { Footer } from "./ui/Footer.tsx";
 import { Brand } from "./ui/Brand.tsx";
 import { Message } from "./ui/Message.tsx";
 import { OUT_OF_ROOM, isQuotaError } from "../render/space.ts";
@@ -78,14 +80,18 @@ export function FilmsList({ onOpen, onAiSetup }: { onOpen: (id: string) => void;
           <h2>Your films</h2>
           <ul className="film-grid" aria-label="Your films">
             {films.map((f) => (
-              <FilmCard key={f.id} film={f} onOpen={() => onOpen(f.id)} onRename={(name) => void save(rename(f, name))}
-                onDuplicate={() => void save(duplicateProject(f))} onDelete={() => setDeleting(f)} />
+              // One damaged film mustn't hide all the others.
+              <Crash key={f.id} fallback={<li><Message kind="problem" live={false}>“{f.name}” is damaged, so it can't be shown.</Message></li>}>
+                <FilmCard film={f} onOpen={() => onOpen(f.id)} onRename={(name) => void save(rename(f, name))}
+                  onDuplicate={() => void save(duplicateProject(f))} onDelete={() => setDeleting(f)} />
+              </Crash>
             ))}
           </ul>
         </>
       )}
       <section className="panel" aria-labelledby="grown-ups">
         <h2 id="grown-ups">For grown-ups</h2>
+        <p><a href="#/grown-ups">New here? Read the short guide</a></p>
         <p className="note">
           Your films and clips are kept in this browser on this computer. Nothing is uploaded.{" "}
           {kept === false ? "Clearing the browser's history or site data will delete them." : "The browser has agreed to keep them, but clearing its site data will still delete them."}
@@ -112,6 +118,7 @@ export function FilmsList({ onOpen, onAiSetup }: { onOpen: (id: string) => void;
           <button type="button" onClick={() => setDeleting(null)}>Keep it</button>
         </div>
       </dialog>
+      <Footer />
     </main>
   );
 }

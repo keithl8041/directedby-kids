@@ -13,6 +13,8 @@ import { OUT_OF_ROOM, isQuotaError } from "../render/space.ts";
 import { pickPitch, pitchesFresh, setPitches, setStory, tidyStory } from "../project/project.ts";
 import type { StepProps } from "./Editor.tsx";
 import { clipRecord } from "./media.ts";
+import { PictureCheck } from "./PictureCheck.tsx";
+import type { Still } from "../ai/prompt.ts";
 import { Storyboard } from "./Storyboard.tsx";
 import { Message } from "./ui/Message.tsx";
 import { CrewAtWork, type Crew } from "./CrewAtWork.tsx";
@@ -51,6 +53,8 @@ export function StoryStep(props: StepProps) {
   }, [making.phase, setBusy]);
   const [money, setMoney] = useState<{ spent: number; limit: number } | null>(null);
   const online = useOnline();
+  /** The pictures waiting for a grown-up to check, before the first send on this laptop. */
+  const [checking, setChecking] = useState<{ pictures: Still[]; send: (removed: ReadonlySet<number>) => void } | null>(null);
   const abort = useRef<AbortController | null>(null);
   // The stills shown while the crew works, as object URLs: let go of them when done.
   const [stills, setStills] = useState<string[]>([]);
@@ -94,6 +98,13 @@ export function StoryStep(props: StepProps) {
             setStills([...stillUrls.current]);
           } else setMaking({ phase: "making", ...stageText(s) });
         },
+        checkPictures: (pictures) => new Promise((resolve, reject) => {
+          controller.signal.addEventListener("abort", () => reject(controller.signal.reason), { once: true });
+          setChecking({ pictures, send: (removed) => {
+            setChecking(null);
+            resolve(removed);
+          } });
+        }),
         signal: controller.signal,
       });
     } catch (e) {
@@ -103,6 +114,7 @@ export function StoryStep(props: StepProps) {
         setMaking({ phase: "error", text: isQuotaError(e) ? OUT_OF_ROOM : "Something went wrong. Your clips are fine. Try again." });
       }
     } finally {
+      setChecking(null);
       clearStills();
     }
   };
@@ -192,13 +204,14 @@ export function StoryStep(props: StepProps) {
       {helper === undefined ? null : helper === null ? (
         <>
           <Instruction>
-            <h2 id="story-title">What's your film about?</h2>
+            <h2 id="story-title">Your clips are ready!</h2>
+            <p>Now put them in order. Then add words, music and sounds.</p>
           </Instruction>
-          <Message live={false}>The AI helper isn't switched on. A grown-up can switch it on, or you can make the film yourself.</Message>
           <div className="actions">
             <button type="button" className="main big" onClick={() => goTo("change")}>Make it myself</button>
             <button type="button" className="quiet" onClick={onAiSetup}>For grown-ups: switch on the AI helper</button>
           </div>
+          <p className="note">The AI helper is a computer program that can suggest stories. You can make a great film without it.</p>
         </>
       ) : (
         <>
@@ -208,7 +221,9 @@ export function StoryStep(props: StepProps) {
           ) : null}
           {overLimit ? <Message kind="problem" live={false}>This film has used up its AI helper money. A grown-up can raise the limit, or you can make it yourself.</Message> : null}
           {making.phase === "error" ? <Message kind="problem">{making.text}</Message> : null}
-          {working ? (
+          {checking ? (
+            <PictureCheck pictures={checking.pictures} onSend={checking.send} onStop={() => abort.current?.abort()} />
+          ) : working ? (
             <CrewAtWork crew={making.crew} text={making.text} fraction={making.fraction} stills={stills} onStop={() => abort.current?.abort()} />
           ) : consent === null ? (
             // Asked once, before the crew first watches, so it isn't in the way later.
@@ -249,6 +264,7 @@ export function StoryStep(props: StepProps) {
               <Instruction>
                 <h2>Let's see what you filmed!</h2>
                 <p>The AI helper watches your clips. Then it thinks up three stories they could tell, and you pick one.</p>
+                <p className="note">The AI helper is a computer program, not a person. It can get things wrong. You're the director.</p>
               </Instruction>
               {project.pitches?.list.length && !fresh ? <p className="note">Your clips have changed, so the AI helper will watch them again.</p> : null}
               <div className="actions">

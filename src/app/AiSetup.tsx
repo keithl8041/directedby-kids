@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { ClaudeProvider } from "../ai/claude.ts";
 import { DEFAULT_MODEL } from "../ai/config.ts";
 import { LIMIT_CHOICES, aiKey, aiLimit } from "../ai/keyStore.ts";
+import { pictureCheck } from "../ai/pictures.ts";
 import { Message } from "./ui/Message.tsx";
 
 export function AiSetup({ onClose }: { onClose: () => void }) {
@@ -46,7 +47,7 @@ export function AiSetup({ onClose }: { onClose: () => void }) {
       <section className="panel">
         <h2>What it does</h2>
         <p>
-          The AI helper watches the children's clips, reads the story they type, and makes a first version of their film:
+          The AI helper is a computer program called Claude, not a person, and it can get things wrong. It watches the children's clips, reads the story they type, and makes a first version of their film:
           which clips to use, where to trim them, titles, filters and sounds. The children then change whatever they like.
           Everything else in Directed by Kids works without it.
         </p>
@@ -56,7 +57,9 @@ export function AiSetup({ onClose }: { onClose: () => void }) {
           <li>The story the children type.</li>
           <li>It goes straight from this browser to Anthropic, the company that makes Claude. It doesn't pass through our servers.</li>
           <li>The videos themselves, the clips' file names and the children's names on the “Directed by” card are never sent.</li>
+          <li>You check the pictures before the first ones are sent. <a href="#/privacy">Read more about privacy</a>.</li>
         </ul>
+        <CheckAgain />
         <h2>Who pays</h2>
         <p>
           The AI needs an API key from your own Anthropic account, and that account pays for what it uses. Making one film
@@ -112,5 +115,16 @@ export function AiSetup({ onClose }: { onClose: () => void }) {
         </div>
       </section>
     </main>
+  );
+}
+
+/** Shows the pictures again before the next send, with any that were left out put back to choose from. */
+function CheckAgain() {
+  const [done, setDone] = useState(false);
+  return (
+    <div className="row">
+      <button type="button" disabled={done} onClick={() => void pictureCheck.again().then(() => setDone(true))}>Check the pictures again next time</button>
+      {done ? <span className="note" role="status">You'll see the pictures before the next ones are sent.</span> : null}
+    </div>
   );
 }

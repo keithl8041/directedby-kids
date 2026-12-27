@@ -327,6 +327,66 @@ label, .label {
   font-weight: 700;
 }
 
+/* The foot of the pages outside the editor. */
+.site-footer {
+  margin-top: var(--s6);
+  padding-top: var(--s4);
+  border-top: 1px solid var(--line);
+  text-align: center;
+}
+
+.site-footer nav {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--s2) var(--s5);
+}
+
+.site-footer nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target);
+}
+
+.words-page li {
+  margin-bottom: var(--s2);
+}
+
+.lab-note {
+  margin: 0;
+  padding: var(--s2) var(--s4);
+  text-align: center;
+  background: var(--info-tint);
+}
+
+/* The pictures a grown-up checks before they're sent. */
+.picture-check {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: var(--s3);
+  padding: 0;
+  list-style: none;
+}
+
+.picture-check button {
+  display: grid;
+  justify-items: center;
+  border-radius: var(--radius);
+  width: 100%;
+  gap: var(--s2);
+  padding: var(--s2);
+}
+
+.picture-check img {
+  width: 100%;
+  height: 100px;
+  object-fit: contain;
+}
+
+.picture-check button[aria-pressed="false"] img {
+  opacity: 0.25;
+}
+
 /* A checkbox with its words. */
 .check {
   display: flex;

@@ -6,6 +6,7 @@ import { analyseClips, pickStills, type AnalyseStage } from "./analyse.ts";
 import { applyPlan, type Applied } from "./apply.ts";
 import { makeCatalog, type Catalog } from "./catalog.ts";
 import { STILLS } from "./config.ts";
+import { allowed, pictureCheck, takeOut } from "./pictures.ts";
 import type { Pitch } from "./pitches.ts";
 import type { ClipSound, Still } from "./prompt.ts";
 import type { AiProvider, Usage } from "./provider.ts";
@@ -24,7 +25,13 @@ export type PitchesResult =
   | { ok: true; pitches: Pitch[]; usage: Usage }
   | { ok: false; message: string; usage: Usage | null; safety?: boolean };
 
-type Options = { listen: boolean; onStage: (s: MakeStage) => void; signal: AbortSignal };
+type Options = {
+  listen: boolean;
+  onStage: (s: MakeStage) => void;
+  /** Shows a grown-up the pictures before the first send on this laptop (SPEC 8). Gives back the ones to leave out, by place. */
+  checkPictures: (pictures: Still[]) => Promise<ReadonlySet<number>>;
+  signal: AbortSignal;
+};
 
 type Footage = {
   catalog: Catalog;
@@ -49,17 +56,29 @@ async function gather(project: Project, facts: (clipId: string) => ClipFacts | u
   options.signal.throwIfAborted();
 
   const per = sharePerClip(clips.length, STILLS.perFilm, STILLS.perClip);
-  const stills: Still[] = [];
+  const kept = await pictureCheck.kept();
+  let stills: Still[] = [];
   const sounds: Record<string, ClipSound> = {};
   for (const c of clips) {
     const a = analysis.get(c.clipId);
     const id = shortId.get(c.clipId) ?? c.clipId;
     if (!a) continue;
-    for (const s of pickStills(a.stills, per)) stills.push({ clipId: id, timeSec: s.timeSec, jpegBase64: await toBase64(s.jpeg) });
+    for (const s of pickStills(allowed(c.clipId, a.stills, kept), per)) stills.push({ clipId: id, timeSec: s.timeSec, jpegBase64: await toBase64(s.jpeg) });
     sounds[id] = a.sound;
   }
+  stills = stills.slice(0, STILLS.perFilm);
+  if (stills.length && !(await pictureCheck.done())) {
+    const removed = await options.checkPictures(stills);
+    options.signal.throwIfAborted();
+    const shown = stills.map((s) => ({ clipId: realId.get(s.clipId) ?? s.clipId, timeSec: s.timeSec }));
+    await pictureCheck.save(takeOut(shown, removed, kept));
+    stills = stills.filter((_, i) => !removed.has(i));
+  }
+  // A clip with every picture taken out is private: what's said in it isn't sent either.
+  const seen = new Set(stills.map((s) => s.clipId));
+  for (const id of Object.keys(sounds)) if (!seen.has(id)) sounds[id] = { lines: [], loudAt: [], quiet: [], listened: false };
   const catalog = makeCatalog(clips.map((c) => ({ id: shortId.get(c.clipId) ?? c.clipId, durationSec: c.durationSec, width: c.width, height: c.height, fps: c.fps })));
-  return { catalog, stills: stills.slice(0, STILLS.perFilm), sounds, realId };
+  return { catalog, stills, sounds, realId };
 }
 
 const NO_CLIPS = "There are no clips to make a film from. Get some clips first.";
