@@ -42,7 +42,7 @@ Keep this list correct.
 - `npm run typecheck`: strict TypeScript.
 - `npm run licences`: fails on any shipped package with a licence outside the allow list, unreviewed WebAssembly, or no row in `THIRD_PARTY.md`.
 - `npm run build`: production build to `dist/`, then `scripts/make-sw.ts` writes the offline service worker (`sw.js`), listing every built file. `lab/` is never included. Also writes every shipped package's licence text (`scripts/make-notices.ts`; add missing ones to `scripts/licence-texts/`). Fails if a library sound lacks its licence details (`scripts/check-sounds.ts`).
-- `npm run sounds`: remake the sound library in `public/sounds/` from `scripts/make-sounds.ts` (needs ffmpeg).
+- `npm run sounds`: remake the sound library in `public/sounds/` from `scripts/make-sounds.ts` (needs ffmpeg). Add an id, as in `npm run sounds -- applause`, to remake just that one. Real recordings are cut from the originals in `scripts/recordings/`.
 - `npm run deploy`: build and deploy the real site to directedby.kids with Wrangler. Needs Cloudflare access. Refuses unless on `main`, with nothing uncommitted, pushed, and with CI green for that commit (`scripts/check-release.ts`). To go back: `npx wrangler rollback`.
 - `node scripts/make-share.ts`: remake `public/share.png`, the picture shown when someone sends a link.
 - `node scripts/upload-models.ts [--skip-existing]`: upload the speech models and runtime in `models/` to the R2 model host, assets.directedby.kids. Fetch them first with `node scripts/fetch-models.ts --model all --device all`.

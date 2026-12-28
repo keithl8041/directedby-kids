@@ -496,10 +496,11 @@ The full before and after table is in `docs/phase-1.md`.
 - Screenshots of the end card and the curtains, checked by eye.
 
 **Not verified:**
-- **How Applause sounds,** by ear.
 - **Full screen on a real iPad or Chromebook.**
 
-**Note:** re-running `npm run sounds` rewrites every .ogg file with different bytes (the Ogg stream number is random), even though the sound is the same. Only `applause.ogg` was added; the others were kept as they were.
+**Applause is a real recording.** Two versions made from code sounded like static, so Keith chose a CC0 recording of about 40 people (Joseph Sardin, BigSoundBank). The original is in `scripts/recordings/`.
+
+**Note:** to remake one sound, run `node scripts/make-sounds.ts applause`. Re-running `npm run sounds` rewrites every .ogg file with different bytes (the Ogg stream number is random), even though the sound is the same. Only `applause.ogg` was added; the others were kept as they were.
 
 ---
 

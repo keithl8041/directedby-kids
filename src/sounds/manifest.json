@@ -204,9 +204,9 @@
     "name": "Applause",
     "group": "Things",
     "file": "applause.ogg",
-    "durationSec": 3.5,
-    "source": "Made by scripts/make-sounds.ts in this repo",
-    "author": "Directed by Kids",
-    "licence": "Own work, same terms as this repo"
+    "durationSec": 6.5,
+    "source": "https://bigsoundbank.com/applause-from-40-people-7-s3523.html (cut from the original)",
+    "author": "Joseph Sardin, BigSoundBank",
+    "licence": "CC0 1.0 (public domain)"
   }
 ]

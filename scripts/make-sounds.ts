@@ -1,7 +1,8 @@
-// Makes the phase 1 sound library from code: simple synthesised effects and short
-// music loops. Because we make them, there's no licence question (SPEC 4.4).
+// Makes the sound library. Most of it is made from code: simple synthesised effects and
+// short music loops, so there's no licence question (SPEC 4.4). A few are real recordings,
+// cut from the originals in scripts/recordings/, each with its own source and licence.
 // Writes public/sounds/*.ogg (Opus) and src/sounds/manifest.json. Needs ffmpeg.
-// Usage: node scripts/make-sounds.ts
+// Usage: node scripts/make-sounds.ts [id ...]   With ids, only those .ogg files are rewritten.
 import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -204,17 +205,18 @@ const SOUNDS: Sound[] = [
       for (const n of ch) tone(b, t0, 4 * beat, () => note(n) * (1 + 0.003 * Math.sin(TAU * 0.5 * bar)), (t) => Math.sin((Math.PI * t) / (4 * beat)) * 0.15, [1, 0.2]);
       [0, 1, 2, 3].forEach((k) => tone(b, t0 + k * beat, beat, () => note((ch[k % 3] ?? 57) + 12), (t) => env(t, 0.002, 0.3) * 0.2, [1, 0, 0.2]));
     }, 8) },
-  // Last, so adding it didn't change the random numbers (and so the sound) of any before it.
-  { id: "applause", name: "Applause", group: "Things", make: () => {
-    const b = buffer(3.5);
-    // Lots of hands: short bright bursts, thick in the middle, thinning out at the end.
-    for (let i = 0; i < 320; i++) {
-      const at = Math.abs(rand()) * 3.3;
-      const loud = at < 0.3 ? at / 0.3 : at > 2.4 ? Math.max(0, 1 - (at - 2.4) / 0.9) : 1;
-      noise(b, at, 0.03, (t) => loud * (0.6 + 0.4 * Math.abs(rand())) * Math.exp(-t * 120), 2200 + Math.abs(rand()) * 2500);
-    }
-    return b;
-  } },
+];
+
+// Real recordings, for sounds that code can't make convincingly.
+const RECORDINGS = [
+  {
+    id: "applause", name: "Applause", group: "Things", from: "applause-40-people.ogg", sec: 6.5,
+    // Turned up with the peaks held, no low rumble, and faded out before the room noise.
+    filter: "aformat=channel_layouts=mono,aresample=48000,highpass=f=100,volume=6dB,alimiter=limit=0.85:level=false,afade=t=in:d=0.05,afade=t=out:st=5.5:d=1",
+    source: "https://bigsoundbank.com/applause-from-40-people-7-s3523.html (cut from the original)",
+    author: "Joseph Sardin, BigSoundBank",
+    licence: "CC0 1.0 (public domain)",
+  },
 ];
 
 function wav(samples: Float32Array): Buffer {
@@ -237,15 +239,22 @@ function wav(samples: Float32Array): Buffer {
 }
 
 mkdirSync(out, { recursive: true });
+const only = process.argv.slice(2);
+const unknown = only.filter((id) => ![...SOUNDS, ...RECORDINGS].some((s) => s.id === id));
+if (unknown.length) throw new Error(`No sound called ${unknown.join(", ")}`);
+const wanted = (id: string) => !only.length || only.includes(id);
 const tmp = mkdtempSync(join(tmpdir(), "sounds-"));
 const manifest = [];
 try {
   for (const s of SOUNDS) {
     const samples = normalise(s.make(), s.group === "Music" ? 0.7 : 0.85);
-    const wavPath = join(tmp, `${s.id}.wav`);
-    writeFileSync(wavPath, wav(samples));
     const file = `${s.id}.ogg`;
-    execFileSync("ffmpeg", ["-nostdin", "-v", "error", "-y", "-i", wavPath, "-c:a", "libopus", "-b:a", s.group === "Music" ? "48k" : "40k", join(out, file)]);
+    if (wanted(s.id)) {
+      const wavPath = join(tmp, `${s.id}.wav`);
+      writeFileSync(wavPath, wav(samples));
+      execFileSync("ffmpeg", ["-nostdin", "-v", "error", "-y", "-i", wavPath, "-c:a", "libopus", "-b:a", s.group === "Music" ? "48k" : "40k", join(out, file)]);
+      console.log(`made ${file}`);
+    }
     manifest.push({
       id: s.id, name: s.name, group: s.group, file,
       durationSec: Math.round((samples.length / RATE) * 1000) / 1000,
@@ -253,10 +262,18 @@ try {
       author: "Directed by Kids",
       licence: "Own work, same terms as this repo",
     });
-    console.log(`made ${file}`);
+  }
+  for (const { from, sec, filter, ...s } of RECORDINGS) {
+    const file = `${s.id}.ogg`;
+    if (wanted(s.id)) {
+      // -map_metadata -1: the credit is in the manifest, not in tags inside the file.
+      execFileSync("ffmpeg", ["-nostdin", "-v", "error", "-y", "-t", String(sec), "-i", join(process.cwd(), "scripts", "recordings", from), "-map_metadata", "-1", "-af", filter, "-c:a", "libopus", "-b:a", "64k", join(out, file)]);
+      console.log(`made ${file}`);
+    }
+    manifest.push({ id: s.id, name: s.name, group: s.group, file, durationSec: sec, source: s.source, author: s.author, licence: s.licence });
   }
 } finally {
   rmSync(tmp, { recursive: true, force: true });
 }
 writeFileSync(join(process.cwd(), "src", "sounds", "manifest.json"), JSON.stringify(manifest, null, 2) + "\n");
-console.log(`${manifest.length} sounds in public/sounds/`);
+console.log(`${manifest.length} sounds in the library`);
