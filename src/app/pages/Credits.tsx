@@ -7,7 +7,7 @@ export function Credits() {
         <h2>Made with</h2>
         <ul>
           <li>Letters: Andika by SIL International, and Fredoka by The Fredoka Project Authors.</li>
-          <li>Sounds and music: made for Directed by Kids.</li>
+          <li>Sounds and music: made for Directed by Kids, except the applause, recorded by Joseph Sardin (BigSoundBank).</li>
           <li>Reading and making videos: Mediabunny.</li>
           <li>Listening to clips: Whisper by OpenAI, run on your laptop with Transformers.js and ONNX Runtime.</li>
           <li>The AI helper: Claude by Anthropic.</li>

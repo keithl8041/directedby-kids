@@ -22,6 +22,35 @@ async function filmWithCrew(page: Page) {
   await page.getByLabel("Who did it").fill("Grandma");
 }
 
+test("a new film offers the names and titles from the last one", async ({ page }) => {
+  await filmWithCrew(page);
+  await page.getByRole("button", { name: /Add an opening title/ }).click();
+  await page.locator("#opening").fill("The Den Detectives");
+  await page.getByRole("button", { name: "← My films" }).click();
+
+  await page.getByRole("button", { name: /Make a new film/ }).click();
+  await page.getByRole("button", { name: /Use my clips/ }).click();
+  await page.getByTestId("files").setInputFiles([join(fakeCard, "DCIM", "100MEDIA", "MOV_0002.MP4")]);
+  await page.getByRole("button", { name: "Copy 1 clip" }).click();
+  await expect(page.getByText(/All copied/)).toBeVisible({ timeout: 60_000 });
+  await page.getByRole("button", { name: "3. Change it" }).click();
+  await page.getByRole("tab", { name: "🔤 Words" }).click();
+  // Offered, but not filled in until they tap it.
+  const same = page.getByRole("button", { name: "👋 Same people as last time" });
+  await expect(same).toBeVisible();
+  await expect(page.locator("#names")).toHaveValue("");
+  await expect(page.locator("#used-names option")).toHaveCount(4);
+  await page.screenshot({ path: test.info().outputPath("same-people.png") });
+  await same.click();
+  await expect(page.locator("#names")).toHaveValue("Ada");
+  await expect(page.getByLabel("🎥 Camera")).toHaveValue("Sam");
+  await expect(page.getByLabel("Who did it")).toHaveValue("Grandma");
+  await expect(same).toHaveCount(0);
+  await page.getByRole("button", { name: /Add an opening title/ }).click();
+  await page.getByRole("button", { name: "The Den Detectives" }).click();
+  await expect(page.locator("#opening")).toHaveValue("The Den Detectives");
+});
+
 test("the film crew goes on the end card, which stays up longer to read", { tag: "@full" }, async ({ page }) => {
   test.setTimeout(3 * 60_000);
   await filmWithCrew(page);

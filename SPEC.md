@@ -64,6 +64,7 @@ Steps can be visited in any order. The film can be played from any step. A bar a
   - Directors type their own names and choose a style. Suggest first names or made-up director names.
   - It can be edited or removed, and it is never a forced watermark.
   - If they leave it blank, it reads "Directed by kids".
+  - Names, jobs, titles and captions from the other films on the laptop are offered again, so they match from film to film. Nothing is filled in until the directors tap it, and nothing extra is stored: deleting a film forgets its words.
   - Names stay on the laptop and are never sent to the AI.
 - Avoid rapid flashing in all effects: no more than three flashes in any second.
 

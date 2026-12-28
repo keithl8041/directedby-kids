@@ -317,7 +317,7 @@ export function duplicateProject(p: Project, now = new Date()): Project {
 }
 
 /** The name a new film gets by itself, or a copy of one: nobody has typed a name yet. */
-const UNNAMED = /^Film \d+( \(copy\))*$/;
+export const UNNAMED = /^Film \d+( \(copy\))*$/;
 
 /** Whether the film's name is one the app gave it (or a copy's), so it can still change. A typed name never does. */
 const namedByApp = (p: Project) => UNNAMED.test(p.name) || p.name.replace(/( \(copy\))+$/, "") === p.autoName;

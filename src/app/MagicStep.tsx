@@ -1,10 +1,11 @@
 // Step 3, Change it: the look, the words and the sound tabs (SPEC 4.3 and 4.4).
 import { useEffect, useRef, useState } from "react";
-import { TITLE_STYLES, isClipShot, isTitle, type CrewRole, type SoundPlacement, type TitleStyle } from "../film/film.ts";
+import { TITLE_STYLES, creditsText, isClipShot, isTitle, type CrewRole, type SoundPlacement, type TitleStyle } from "../film/film.ts";
 import {
   LOUDER, addSound, addTitle, removeSound, setAllClipVolumes, setClipSettings, setCredits, setFilmFilter, setSound, setTitle, voicesLouder,
 } from "../project/project.ts";
-import { saveSoundFile } from "../project/store.ts";
+import { NOTHING, hasCrew, remember, type Remembered } from "../project/remember.ts";
+import { projects, saveSoundFile } from "../project/store.ts";
 import { CHOOSABLE_FILTERS, FILTERS } from "../render/filters.ts";
 import { TITLE_LOOKS } from "../render/titles.ts";
 import { LIBRARY, SOUND_GROUPS, librarySound, soundUrl } from "../sounds/library.ts";
@@ -49,17 +50,53 @@ export function PartLook(props: StepProps) {
   return <Look {...props} only="part" />;
 }
 
+/** Words used in the other films on this laptop, read once when the words are opened. */
+function useRemembered(projectId: string): Remembered {
+  const [found, setFound] = useState(NOTHING);
+  useEffect(() => {
+    let open = true;
+    // Only a help: if the films can't be read, there's just nothing to offer.
+    projects.all().then((all) => open && setFound(remember(all, projectId)), () => undefined);
+    return () => {
+      open = false;
+    };
+  }, [projectId]);
+  return found;
+}
+
+/** Words to tap instead of typing them again. */
+function UsedBefore({ words, value, onPick, label }: { words: string[]; value: string; onPick: (w: string) => void; label: string }) {
+  const others = words.filter((w) => w !== value.trim());
+  if (!others.length) return null;
+  return (
+    <div className="field">
+      <span className="note">From your other films:</span>
+      <div className="choices" role="group" aria-label={label}>
+        {others.map((w) => <button key={w} type="button" onClick={() => onPick(w)}>{w}</button>)}
+      </div>
+    </div>
+  );
+}
+
+/** Suggestions the browser shows under a text box while typing. */
+function Suggestions({ id, words }: { id: string; words: string[] }) {
+  return <datalist id={id}>{words.map((w) => <option key={w} value={w} />)}</datalist>;
+}
+
 /** One part's words (backlog B18): a caption along the bottom of a clip, or the words of words on their own. */
 export function PartWords({ project, edit, selected, select, player }: StepProps) {
+  const before = useRemembered(project.id);
   const shot = selected !== null ? project.film.shots[selected] : undefined;
   if (!shot || selected === null) return null;
   if (isTitle(shot)) {
+    const setText = (text: string, mergeKey?: string) => {
+      edit((p) => setTitle(p, selected, { text }), mergeKey);
+      seekTo(project, player, selected);
+    };
     return (
       <>
-        <TextField id={`card-${selected}`} label="The words" value={shot.text} multiline onChange={(text) => {
-          edit((p) => setTitle(p, selected, { text }), `card-text-${shot.id}`);
-          seekTo(project, player, selected);
-        }} />
+        <TextField id={`card-${selected}`} label="The words" value={shot.text} multiline onChange={(text) => setText(text, `card-text-${shot.id}`)} />
+        <UsedBefore label="Words from your other films" words={selected === 0 ? before.openings : before.cards} value={shot.text} onPick={(w) => setText(w)} />
         <span id="part-style" className="label">How they look</span>
         <StylePicker id="part-style" value={shot.style} onChange={(style) => edit((p) => setTitle(p, selected, { style }))} />
       </>
@@ -67,9 +104,10 @@ export function PartWords({ project, edit, selected, select, player }: StepProps
   }
   return (
     <>
-      <TextField id="caption" label="Words along the bottom of this part" value={shot.caption ?? ""} onChange={(caption) => {
+      <TextField id="caption" label="Words along the bottom of this part" value={shot.caption ?? ""} list="used-captions" onChange={(caption) => {
         edit((p) => setClipSettings(p, selected, { caption }), `caption-${shot.id}`);
       }} />
+      <Suggestions id="used-captions" words={before.captions} />
       <div className="row">
         <button type="button" onClick={() => {
           edit((p) => addTitle(p, selected + 1, "Meanwhile..."));
@@ -136,13 +174,13 @@ function StylePicker({ value, onChange, id }: { value: TitleStyle; onChange: (s:
 }
 
 /** A text box that saves as you type, with typing joined into one undo step. */
-function TextField({ id, label, value, onChange, multiline, max = 120 }: { id: string; label: string; value: string; onChange: (v: string) => void; multiline?: boolean; max?: number }) {
+function TextField({ id, label, value, onChange, multiline, list, max = 120 }: { id: string; label: string; value: string; onChange: (v: string) => void; multiline?: boolean; list?: string; max?: number }) {
   return (
     <div className="field">
       <label htmlFor={id}>{label}</label>
       {multiline
         ? <textarea id={id} rows={2} maxLength={max} value={value} onChange={(e) => onChange(e.target.value)} />
-        : <input id={id} type="text" maxLength={max} value={value} onChange={(e) => onChange(e.target.value)} />}
+        : <input id={id} type="text" list={list} maxLength={max} value={value} onChange={(e) => onChange(e.target.value)} />}
     </div>
   );
 }
@@ -153,6 +191,8 @@ function Words({ project, edit, player }: StepProps) {
   const credits = project.film.credits ?? { show: true, names: "", style: "bold" as const };
   const cards = shots.map((s, i) => ({ s, i })).filter(({ s, i }) => isTitle(s) && !(i === 0 && opening));
   const show = (i: number) => seekTo(project, player, i);
+  const before = useRemembered(project.id);
+  const last = before.credits;
   return (
     <>
       <h3>Opening title</h3>
@@ -160,6 +200,10 @@ function Words({ project, edit, player }: StepProps) {
         <>
           <TextField id="opening" label="Title" value={opening.text} multiline onChange={(text) => {
             edit((p) => setTitle(p, 0, { text }), "opening-text");
+            show(0);
+          }} />
+          <UsedBefore label="Titles from your other films" words={before.openings} value={opening.text} onPick={(text) => {
+            edit((p) => setTitle(p, 0, { text }));
             show(0);
           }} />
           <span id="opening-style" className="label">How it looks</span>
@@ -183,6 +227,10 @@ function Words({ project, edit, player }: StepProps) {
             edit((p) => setTitle(p, i, { text }), `card-text-${s.id}`);
             show(i);
           }} />
+          <UsedBefore label={`Words from your other films, for part ${i + 1}`} words={before.cards} value={s.text} onPick={(text) => {
+            edit((p) => setTitle(p, i, { text }));
+            show(i);
+          }} />
           <span id={`card-style-${i}`} className="sr-only">Style</span>
           <StylePicker id={`card-style-${i}`} value={s.style} onChange={(style) => edit((p) => setTitle(p, i, { style }))} />
         </div>
@@ -195,9 +243,19 @@ function Words({ project, edit, player }: StepProps) {
       <h3>Directed by</h3>
       {credits.show ? (
         <>
-          <TextField id="names" label="Directors' names (first names or made-up director names)" max={80} value={credits.names}
+          {last && !hasCrew(credits) ? (
+            <div className="field">
+              <button type="button" onClick={() => edit((p) => setCredits(p, { names: last.names, roles: last.roles ?? [], style: last.style }))}>
+                👋 Same people as last time
+              </button>
+              <p className="note">{creditsText(last).split("\n").slice(1).filter(Boolean).join(" · ")}</p>
+            </div>
+          ) : null}
+          <TextField id="names" list="used-names" label="Directors' names (first names or made-up director names)" max={80} value={credits.names}
             onChange={(names) => edit((p) => setCredits(p, { names }), "credits-names")} />
           <p className="note">Leave it empty and it says “Directed by kids”. Names stay on this computer.</p>
+          <Suggestions id="used-names" words={before.names} />
+          <Suggestions id="used-jobs" words={before.jobs} />
           <Crew roles={credits.roles ?? []} onChange={(roles) => edit((p) => setCredits(p, { roles }), "credits-roles")} />
           <span id="credits-style" className="label">How the end card looks</span>
           <StylePicker id="credits-style" value={credits.style} onChange={(style) => edit((p) => setCredits(p, { style }))} />
@@ -244,15 +302,15 @@ function Crew({ roles, onChange }: { roles: CrewRole[]; onChange: (roles: CrewRo
       {CREW_ROLES.map((c) => (
         <div key={c.role} className="field">
           <label htmlFor={`role-${c.role}`}>{c.icon} {c.role}</label>
-          <input id={`role-${c.role}`} type="text" maxLength={80} value={namesFor(c.role)} onChange={(e) => set(c.role, e.target.value)} />
+          <input id={`role-${c.role}`} type="text" list="used-names" maxLength={80} value={namesFor(c.role)} onChange={(e) => set(c.role, e.target.value)} />
         </div>
       ))}
       <div className="field">
         <label htmlFor="role-own">Another job</label>
         <div className="row">
-          <input id="role-own" type="text" maxLength={24} placeholder="Snacks" value={custom.role} onChange={(e) => setCustom({ role: e.target.value })} />
+          <input id="role-own" type="text" list="used-jobs" maxLength={24} placeholder="Snacks" value={custom.role} onChange={(e) => setCustom({ role: e.target.value })} />
           <label className="sr-only" htmlFor="role-own-names">Who did it</label>
-          <input id="role-own-names" type="text" maxLength={80} placeholder="Who did it" value={custom.names} onChange={(e) => setCustom({ names: e.target.value })} />
+          <input id="role-own-names" type="text" list="used-names" maxLength={80} placeholder="Who did it" value={custom.names} onChange={(e) => setCustom({ names: e.target.value })} />
         </div>
       </div>
     </details>
