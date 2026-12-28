@@ -20,7 +20,7 @@ export function Privacy() {
         <p>
           Clips, films, voice recordings and settings are kept in this browser, on this laptop. We never upload them.
           If you press Share my movie, the finished movie goes to the app you pick, and that app's own rules cover it from there.
-          Names and words from your other films are offered again when you add words to a new one. Delete a film and its words go too.
+          A new film starts with the names from your last one, and words from your other films are offered again. You can change or clear them. Delete a film and its words go too, but names already in a newer film stay there.
           There are no accounts, cookies, adverts or analytics, and no code from other companies runs on the page.
         </p>
         <h3>What is sent if you switch on the AI helper</h3>

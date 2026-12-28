@@ -4,7 +4,7 @@ import { TITLE_STYLES, creditsText, isClipShot, isTitle, type CrewRole, type Sou
 import {
   LOUDER, addSound, addTitle, removeSound, setAllClipVolumes, setClipSettings, setCredits, setFilmFilter, setSound, setTitle, voicesLouder,
 } from "../project/project.ts";
-import { NOTHING, hasCrew, remember, type Remembered } from "../project/remember.ts";
+import { NOTHING, hasCrew, remember, sameCrew, type Remembered } from "../project/remember.ts";
 import { projects, saveSoundFile } from "../project/store.ts";
 import { CHOOSABLE_FILTERS, FILTERS } from "../render/filters.ts";
 import { TITLE_LOOKS } from "../render/titles.ts";
@@ -249,6 +249,12 @@ function Words({ project, edit, player }: StepProps) {
                 👋 Same people as last time
               </button>
               <p className="note">{creditsText(last).split("\n").slice(1).filter(Boolean).join(" · ")}</p>
+            </div>
+          ) : null}
+          {last && hasCrew(credits) && sameCrew(credits, last) ? (
+            <div className="row">
+              <span className="note">These are the same people as last time.</span>
+              <button type="button" className="quiet" onClick={() => edit((p) => setCredits(p, { names: "", roles: [] }))}>Different people this time</button>
             </div>
           ) : null}
           <TextField id="names" list="used-names" label="Directors' names (first names or made-up director names)" max={80} value={credits.names}

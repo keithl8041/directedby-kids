@@ -1,8 +1,8 @@
 // Words from the other films on this laptop, offered again so names are spelled the same from
 // film to film. Read from the saved films, so nothing extra is kept: delete a film and its
 // words go too. Never sent to the AI.
-import { filledRoles, isClipShot, isTitle, type Credits } from "../film/film.ts";
-import { UNNAMED, type Project } from "./project.ts";
+import { creditsText, filledRoles, isClipShot, isTitle, type Credits } from "../film/film.ts";
+import { UNNAMED, setCredits, type Project } from "./project.ts";
 
 export type Remembered = {
   /** The end card of the newest other film that has anyone on it. */
@@ -32,6 +32,14 @@ export function remember(films: Project[], current: string): Remembered {
     captions: distinct(others.flatMap((p) => p.film.shots.filter(isClipShot).map((s) => s.caption ?? "")), 12),
   };
 }
+
+/** A new film starts with the same end card as the last one: its names, jobs and look. */
+export function withLastCrew(p: Project, films: Project[]): Project {
+  const last = remember(films, p.id).credits;
+  return last ? setCredits(p, { names: last.names, roles: last.roles ?? [], style: last.style }) : p;
+}
+
+export const sameCrew = (a: Credits, b: Credits) => creditsText(a) === creditsText(b);
 
 /** Each one once, however it was capitalised, without blanks or the app's own starting words. */
 function distinct(words: string[], max: number): string[] {

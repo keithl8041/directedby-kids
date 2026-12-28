@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { formatSeconds } from "../import/messages.ts";
 import { filmed, startPlan } from "../project/plan.ts";
 import { duplicateProject, filmSeconds, newProject, rename, type Project } from "../project/project.ts";
+import { withLastCrew } from "../project/remember.ts";
 import { askToKeepStorage, projects } from "../project/store.ts";
 import { Instruction } from "./ui/Say.tsx";
 import { Crash } from "./ui/Crash.tsx";
@@ -48,7 +49,9 @@ export function FilmsList({ onOpen, onAiSetup }: { onOpen: (id: string) => void;
   const create = async (from: "clips" | "idea") => {
     setProblem(null);
     setChoosing(false);
-    const blank = newProject(`Film ${(films?.length ?? 0) + 1}`);
+    // Read again, as the last film may only just have been saved. If it can't be, the end card starts empty.
+    const before = await projects.all().catch(() => []);
+    const blank = withLastCrew(newProject(`Film ${(films?.length ?? 0) + 1}`), before);
     const p = from === "idea" ? startPlan(blank) : blank;
     try {
       await projects.save(p);

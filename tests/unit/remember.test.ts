@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { addClips, addTitle, newProject, setClipSettings, setCredits } from "../../src/project/project.ts";
-import { remember } from "../../src/project/remember.ts";
+import { remember, withLastCrew } from "../../src/project/remember.ts";
 
 const film = (name: string) => addClips(newProject(name), [{ clipId: "a", name: "a", durationSec: 5, width: 1280, height: 720 }]);
 
@@ -14,6 +14,15 @@ describe("words from other films", () => {
     expect(r.credits?.names).toBe("Ada and Sam");
     expect(r.names).toEqual(["Ada and Sam", "Zed", "Grandma"]);
     expect(r.jobs).toEqual(["Snacks"]);
+  });
+
+  it("starts a new film with the last film's names, jobs and look, and nothing else", () => {
+    const last = addTitle(setCredits(film("Last"), { names: "Ada", roles: [{ role: "Camera", names: "Sam" }], style: "fun" }), 0, "The Den");
+    const p = withLastCrew(newProject("Film 2"), [film("Blank"), last]);
+    expect(p.film.credits).toEqual({ show: true, names: "Ada", style: "fun", roles: [{ role: "Camera", names: "Sam" }] });
+    expect(p.film.shots).toEqual([]);
+    const first = newProject("Film 1");
+    expect(withLastCrew(first, [])).toBe(first);
   });
 
   it("offers titles, cards and captions once each, without the app's own starting words", () => {

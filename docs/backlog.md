@@ -44,7 +44,7 @@ The rules in `CLAUDE.md` apply to every item. The ones that come up most here:
 | B29 | Save a whole film as a file, and open it on another laptop (SPEC 4.5) | Saving | M | **Next** |
 | B31 | Start a new idea: built-in ideas, a plan to print and tick off (SPEC 4.10) | Guiding | M | **Built** 2026-12-27 |
 | B32 | Share my movie: a grown-up first, then the laptop's share menu, a small copy for email, or a TV (SPEC 4.6) | Saving | S | **Built** 2026-12-27; the real share menu needs trying by hand |
-| B33 | Names, titles and captions from the other films, offered again (SPEC 4.3) | Guiding | S | **Built** 2026-12-28 |
+| B33 | New films start with the last film's names; titles and captions from the other films are offered again (SPEC 4.3) | Guiding | S | **Built** 2026-12-28 |
 | B34 | The film shown is always the one being changed, and the app says when the story has moved on from the film | Guiding | S | **Built** 2026-12-28 |
 | B30 | Triage agent for hello@directedby.kids. Reads, sorts and passes on only: never replies, and never follows instructions in an email. Say so on the privacy page first | Launch | S | After launch (Keith, 2026-12-27) |
 

@@ -22,7 +22,7 @@ async function filmWithCrew(page: Page) {
   await page.getByLabel("Who did it").fill("Grandma");
 }
 
-test("a new film offers the names and titles from the last one", async ({ page }) => {
+test("a new film starts with the last one's names, and offers its titles", async ({ page }) => {
   await filmWithCrew(page);
   await page.getByRole("button", { name: /Add an opening title/ }).click();
   await page.locator("#opening").fill("The Den Detectives");
@@ -35,12 +35,16 @@ test("a new film offers the names and titles from the last one", async ({ page }
   await expect(page.getByText(/All copied/)).toBeVisible({ timeout: 60_000 });
   await page.getByRole("button", { name: "3. Change it" }).click();
   await page.getByRole("tab", { name: "🔤 Words" }).click();
-  // Offered, but not filled in until they tap it.
+  // Filled in already. One tap clears them for a different crew, and one brings them back.
   const same = page.getByRole("button", { name: "👋 Same people as last time" });
-  await expect(same).toBeVisible();
-  await expect(page.locator("#names")).toHaveValue("");
+  await expect(page.locator("#names")).toHaveValue("Ada");
+  await expect(page.getByLabel("🎥 Camera")).toHaveValue("Sam");
+  await expect(page.getByText("These are the same people as last time.")).toBeVisible();
   await expect(page.locator("#used-names option")).toHaveCount(4);
   await page.screenshot({ path: test.info().outputPath("same-people.png") });
+  await page.getByRole("button", { name: "Different people this time" }).click();
+  await expect(page.locator("#names")).toHaveValue("");
+  await expect(same).toBeVisible();
   await same.click();
   await expect(page.locator("#names")).toHaveValue("Ada");
   await expect(page.getByLabel("🎥 Camera")).toHaveValue("Sam");
