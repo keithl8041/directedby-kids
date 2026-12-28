@@ -21,6 +21,8 @@ export type AiNotes = {
   unused: { clipId: string; reason: string }[];
   /** The film exactly as the AI helper made it, for going back to it (backlog B5). */
   film?: Film | undefined;
+  /** The story this film tells, and the film's name then. The directors may pick another story before making it. */
+  from?: { story: string; name: string; autoName?: string | undefined; pitch?: string | undefined } | undefined;
   model: string;
   costUsd: number;
   madeAt: string;
@@ -392,6 +394,42 @@ export function backToAi(p: Project): Project {
   const made = p.ai?.film;
   if (!made) return p;
   return { ...p, film: { ...made, ...(p.film.credits ? { credits: p.film.credits } : {}) } };
+}
+
+/**
+ * The directors press Use this film: the AI helper's version becomes the film, as one undoable
+ * change. `made` was built from the project as it was then, so anything they changed while it
+ * waited (the name, the end card, the shape, their own sounds, the clips) is kept.
+ */
+export function takeAiFilm(p: Project, made: Project): Project {
+  const inBin = new Set(p.bin.map((c) => c.clipId));
+  const own = (s: SoundPlacement) => s.source.kind !== "library";
+  const film: Film = {
+    ...p.film,
+    shots: made.film.shots.filter((s) => isTitle(s) || inBin.has(s.clipId)),
+    sounds: [...(p.film.sounds ?? []).filter(own), ...(made.film.sounds ?? []).filter((s) => !own(s))],
+  };
+  const picked = made.pitches?.picked;
+  const from = { story: made.story ?? "", name: made.name, autoName: made.autoName, pitch: picked === undefined ? undefined : made.pitches?.list[picked]?.title };
+  return { ...p, story: made.story, film, ...(made.ai ? { ai: { ...made.ai, film, from } } : {}) };
+}
+
+/** Whether the story has been changed, or another picked, since the AI helper made this film. */
+export function storyMovedOn(p: Project): boolean {
+  const told = p.ai?.from?.story;
+  return typeof told === "string" && tidyStory(told) !== tidyStory(p.story ?? "");
+}
+
+/** Goes back to the story this film tells, and its name unless the directors typed one. */
+export function backToFilmStory(p: Project): Project {
+  const from = p.ai?.from;
+  if (!from) return p;
+  const at = p.pitches?.list.findIndex((x) => x.title === from.pitch) ?? -1;
+  return {
+    ...setStory(p, from.story),
+    ...(namedByApp(p) ? { name: from.name, autoName: from.autoName } : {}),
+    ...(p.pitches ? { pitches: { ...p.pitches, picked: at < 0 ? undefined : at } } : {}),
+  };
 }
 
 /** The parts the directors have changed or added since the AI helper made the film, by shot id. */

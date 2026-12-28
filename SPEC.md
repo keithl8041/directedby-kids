@@ -32,7 +32,7 @@ A free website where children aged 7 to 11 turn a pile of video clips into a fin
 
 **Make a new film** asks how to start: **Use my clips**, for the four steps above, or **Start a new idea**, which adds a **Plan** step before them (4.10).
 
-Steps can be visited in any order. The film can be played from any step. A bar along the bottom always shows Back and Next (backlog B15).
+Steps can be visited in any order. The film can be played from any step. The film shown is always the one the tools on that step change. If the AI helper's new film is still waiting for a yes or no, or another story has been picked but not made, the app says so and offers both ways out. A bar along the bottom always shows Back and Next (backlog B15).
 
 ## 4. Features
 

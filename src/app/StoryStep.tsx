@@ -10,7 +10,7 @@ import { MOODS, type MoodId } from "../ai/pitches.ts";
 import type { ClaudeProvider } from "../ai/claude.ts";
 import { formatBytes } from "../import/messages.ts";
 import { OUT_OF_ROOM, isQuotaError } from "../render/space.ts";
-import { pickPitch, pitchesFresh, setPitches, setStory, tidyStory } from "../project/project.ts";
+import { pickPitch, pitchesFresh, setPitches, setStory, tidyStory, takeAiFilm } from "../project/project.ts";
 import { planStory } from "../project/plan.ts";
 import type { StepProps } from "./Editor.tsx";
 import { clipRecord } from "./media.ts";
@@ -170,7 +170,7 @@ export function StoryStep(props: StepProps) {
         <div className="actions">
           <button type="button" className="main" onClick={() => {
             const next = pending.project;
-            edit(() => next);
+            edit((p) => takeAiFilm(p, next));
             setPending(null);
             goTo("change");
           }}>✅ Use this film</button>

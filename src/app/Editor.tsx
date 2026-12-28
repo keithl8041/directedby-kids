@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Player } from "../player/player.ts";
 import { apply, canRedo, canUndo, redo, startHistory, undo, type History } from "../project/history.ts";
-import { rename, type Project } from "../project/project.ts";
+import { backToFilmStory, rename, storyMovedOn, takeAiFilm, type Project } from "../project/project.ts";
 import { projects } from "../project/store.ts";
 import { OUT_OF_ROOM, isQuotaError } from "../render/space.ts";
 import { ClipsStep } from "./ClipsStep.tsx";
@@ -195,8 +195,9 @@ export function Editor({ filmId, onClose, onAiSetup }: { filmId: string; onClose
     onAiSetup,
     setBusy,
   };
-  // The player shows the AI's version while the directors decide, and their own film otherwise.
-  const shown = pending?.project ?? present;
+  // The player shows the AI's version on the Story step while the directors decide. On every other
+  // step it shows their own film, because that's the one the tools there change.
+  const shown = (step === "story" && pending?.project) || present;
   const STEPS = stepsFor(present);
   const showPlayer = step === "change" || (step === "story" && !!pending);
 
@@ -240,6 +241,7 @@ export function Editor({ filmId, onClose, onAiSetup }: { filmId: string; onClose
         <div>
           {step === "plan" ? <PlanStep project={present} edit={edit} /> : null}
           {(step === "clips" || step === "change") && present.plan?.parts.length ? <PlanReminder plan={present.plan} edit={edit} /> : null}
+          <WhichFilm step={step} project={present} edit={edit} pending={pending} setPending={setPending} goTo={setStep} />
           {step === "clips" ? <ClipsStep {...props} /> : null}
           {step === "story" ? <StoryStep {...props} /> : null}
           {step === "change" ? <ChangeStep {...props} /> : null}
@@ -251,8 +253,44 @@ export function Editor({ filmId, onClose, onAiSetup }: { filmId: string; onClose
           <Preview film={shown.film} bin={shown.bin} clipsVersion={clipsVersion} onPlayer={setPlayer} onTime={onTime} time={time} playing={playing} />
         </div>
       </main>
-      <StepBar step={step} project={present} busy={!!pending || busy} remake={remake} goTo={setStep} />
+      <StepBar step={step} project={present} busy={(step === "story" && !!pending) || busy} remake={remake} goTo={setStep} />
     </div>
+  );
+}
+
+/**
+ * Says so when the film being changed isn't the one the directors may think it is: a new one is
+ * waiting for their yes or no, or they've picked another story and not made it yet.
+ */
+function WhichFilm({ step, project, edit, pending, setPending, goTo }: Pick<StepProps, "project" | "edit" | "pending" | "setPending" | "goTo"> & { step: Step }) {
+  if (step !== "story" && step !== "change" && step !== "premiere") return null;
+  if (pending) {
+    if (step === "story") return null;
+    return (
+      <Message testId="which-film">
+        <p>This is the film you had before. Your new film is waiting. Which one do you want?</p>
+        <div className="row">
+          <button type="button" className="main" onClick={() => {
+            edit((p) => takeAiFilm(p, pending.project));
+            setPending(null);
+          }}>✅ Use the new film</button>
+          <button type="button" onClick={() => goTo("story")}>👀 Look at the new film</button>
+          <button type="button" className="quiet" onClick={() => setPending(null)}>Keep this one</button>
+        </div>
+      </Message>
+    );
+  }
+  if (!storyMovedOn(project)) return null;
+  return (
+    <Message live={false} testId="which-film">
+      <p>{step === "story"
+        ? "Your film still tells the story you had before. Press ✨ Make my film to make it tell this one."
+        : "This film tells the story you had before, not your new one."}</p>
+      <div className="row">
+        {step === "story" ? null : <button type="button" className="main" onClick={() => goTo("story")}>✨ Make the new story</button>}
+        <button type="button" onClick={() => edit(backToFilmStory)}>↩ Keep the story in my film</button>
+      </div>
+    </Message>
   );
 }
 

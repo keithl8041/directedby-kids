@@ -3,7 +3,7 @@ import { AI_FILTER_STRENGTH, applyPlan } from "../../src/ai/apply.ts";
 import { makeCatalog } from "../../src/ai/catalog.ts";
 import type { EditPlan } from "../../src/ai/editPlan.ts";
 import { isClipShot, isTitle, timeline } from "../../src/film/film.ts";
-import { addClips, addSound, backToAi, changedSinceAi, deleteShot, differsFromAi, duplicateShot, newProject, setClipSettings, setCredits } from "../../src/project/project.ts";
+import { addClips, addSound, backToAi, backToFilmStory, changedSinceAi, pickPitch, rename, setPitches, storyMovedOn, takeAiFilm, deleteShot, differsFromAi, duplicateShot, newProject, setClipSettings, setCredits } from "../../src/project/project.ts";
 
 const catalog = makeCatalog([
   { id: "c1", durationSec: 8, width: 1920, height: 1080, fps: 30 },
@@ -121,5 +121,35 @@ describe("going back to the AI's version (backlog B5)", () => {
     const p = project();
     expect(backToAi(p)).toBe(p);
     expect(differsFromAi(p)).toBe(false);
+  });
+});
+
+describe("the film and its story stay together", () => {
+  const pitch = (title: string) => ({ emoji: "x", title, start: "It starts.", middle: "", end: "It ends.", clipIds: [] });
+  const start = () => pickPitch(setPitches(project(), [pitch("One"), pitch("Two")]), 0);
+  const make = (p: ReturnType<typeof project>) => applyPlan(p, plan, catalog, realId, { model: "m", costUsd: 0 }).project;
+
+  it("using the AI's film keeps what the directors changed while it waited", () => {
+    const before = start();
+    const made = make(before);
+    const now = rename(setCredits(before, { names: "Ada" }), "Our film");
+    const used = takeAiFilm(now, made);
+    expect(used.film.shots).toEqual(made.film.shots);
+    expect(used.name).toBe("Our film");
+    expect(used.film.credits?.names).toBe("Ada");
+    expect(differsFromAi(used)).toBe(false);
+  });
+
+  it("notices when another story is picked, and can go back to the film's own", () => {
+    const p = start();
+    const used = takeAiFilm(p, make(p));
+    expect(storyMovedOn(used)).toBe(false);
+    const other = pickPitch(used, 1);
+    expect(other.film).toBe(used.film);
+    expect(storyMovedOn(other)).toBe(true);
+    const back = backToFilmStory(other);
+    expect(storyMovedOn(back)).toBe(false);
+    expect([back.name, back.pitches?.picked]).toEqual([used.name, 0]);
+    expect(storyMovedOn(project())).toBe(false); // never made by the AI helper
   });
 });
