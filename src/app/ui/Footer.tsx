@@ -11,8 +11,11 @@ export function Footer() {
         <a href={`mailto:${CONTACT}`}>Contact</a>
       </nav>
       <p className="note">
-        Version {BUILD} · <a href="https://www.psyclone.co.za/#directed-by-kids" target="_blank" rel="noopener">by psyclone</a>
+        Version {BUILD}
       </p>
+      <a href="https://www.psyclone.co.za/#directed-by-kids" target="_blank" rel="noopener">
+        <picture><source media="(prefers-reduced-motion: reduce)" srcSet="/by-psyclone-still.svg" /><img src="/by-psyclone.svg" alt="by psyclone" width="126" height="28" /></picture>
+      </a>
     </footer>
   );
 }
