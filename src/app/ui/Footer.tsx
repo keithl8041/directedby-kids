@@ -10,7 +10,9 @@ export function Footer() {
         <a href="#/credits">Credits</a>
         <a href={`mailto:${CONTACT}`}>Contact</a>
       </nav>
-      <p className="note">Version {BUILD}</p>
+      <p className="note">
+        Version {BUILD} · <a href="https://www.psyclone.co.za/#directed-by-kids" target="_blank" rel="noopener">by psyclone</a>
+      </p>
     </footer>
   );
 }
